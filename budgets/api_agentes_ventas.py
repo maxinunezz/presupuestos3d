@@ -317,7 +317,12 @@ class PresupuestoDetalleAgentes(_VistaAgentes):
             "entregado_por": p.delivered_by,
             "items": [{"id": i.id, "producto_id": i.producto_id, "producto": i.producto.name, "cantidad": i.quantity,
                        "precio": _dinero(i.unit_price if i.unit_price is not None else i.producto.sale_price),
-                       "esperando_diseno": p.stock_provisioned and not i.produccion_generada,
+                       # 01/12: una línea confirmada puede esperar el diseño, la ficha de costeo o las dos cosas.
+                       "esperando_diseno": p.stock_provisioned and not i.produccion_generada
+                       and not i.producto.diseno_listo,
+                       "esperando_costeo": p.stock_provisioned and not i.produccion_generada
+                       and not i.producto.producto_piezas.exists(),
+                       "sin_ficha": not i.producto.producto_piezas.exists(),
                        "precio_provisorio": i.precio_provisorio}
                       for i in p.items.all()],
             # Lo que este presupuesto movió en el stock (al aprobarlo se descuenta; al cancelarlo se devuelve), y

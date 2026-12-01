@@ -38,6 +38,7 @@ from budgets.api_agentes_circuito import (
     VencerPresupuestosEscritura,
 )
 from budgets.api_agentes_escritura import (
+    CargarFichaEscritura,
     CrearProductoEscritura,
     CorregirCosteoEscritura,
     VerificarCosteoEscritura,
@@ -98,6 +99,8 @@ urlpatterns = router.urls + [
     path("agentes/escritura/compras/", CrearCompraEscritura.as_view(), name="agentes-escritura-compra"),
     path("agentes/escritura/gastos/", CrearGastoEscritura.as_view(), name="agentes-escritura-gasto"),
     path("agentes/escritura/productos/", CrearProductoEscritura.as_view(), name="agentes-escritura-producto"),
+    path("agentes/escritura/productos/<int:pk>/ficha/", CargarFichaEscritura.as_view(),
+         name="agentes-escritura-ficha"),
     path("agentes/escritura/productos/<int:pk>/verificar-costeo/", VerificarCosteoEscritura.as_view(),
          name="agentes-escritura-verificar-costeo"),
     path("agentes/escritura/piezas/<int:pk>/corregir-costeo/", CorregirCosteoEscritura.as_view(),
