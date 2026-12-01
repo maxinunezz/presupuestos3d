@@ -16,6 +16,7 @@ from .models import (
     AreaResponsable,
     CategoriaGasto,
     Gasto,
+    GastoRecurrente,
     MedioPagoGasto,
     PanelGastos,
     TopeGasto,
@@ -81,9 +82,9 @@ class GastoAdmin(admin.ModelAdmin):
         "proveedor",
         "medio_pago",
     )
-    list_filter = ("tipo", "categoria", "area", "es_recurrente", "periodicidad", "medio_pago")
+    list_filter = ("tipo", "categoria", "area", "es_recurrente", "periodicidad", "medio_pago", "recurrente")
     search_fields = ("concepto", "proveedor", "notas")
-    autocomplete_fields = ("categoria", "area", "medio_pago")
+    autocomplete_fields = ("categoria", "area", "medio_pago", "recurrente")
     date_hierarchy = "fecha"
     formfield_overrides = DECIMAL_LOCALIZE
     fieldsets = (
@@ -92,7 +93,7 @@ class GastoAdmin(admin.ModelAdmin):
         (
             _("Recurrencia"),
             {
-                "fields": ("es_recurrente", "periodicidad", "cuota_actual", "cuotas_totales"),
+                "fields": ("recurrente", "es_recurrente", "periodicidad", "cuota_actual", "cuotas_totales"),
                 "description": _(
                     "Marcá los gastos fijos (suscripciones, abonos) para que entren "
                     "en el compromiso mensual del panel. Si es un plan de pagos en "
@@ -116,6 +117,120 @@ class GastoAdmin(admin.ModelAdmin):
         if obj.cuotas_totales and obj.cuota_actual:
             return f"{obj.cuota_actual}/{obj.cuotas_totales}"
         return "-"
+
+
+class EstadoRecurrenteFilter(admin.SimpleListFilter):
+    title = _("este mes")
+    parameter_name = "estado"
+
+    def lookups(self, request, model_admin):
+        return GastoRecurrente.Estado.choices
+
+    def queryset(self, request, queryset):
+        if not self.value():
+            return queryset
+        hoy = timezone.localdate()
+        ids = [r.pk for r in queryset if r.estado(hoy) == self.value()]
+        return queryset.filter(pk__in=ids)
+
+
+@admin.register(GastoRecurrente)
+class GastoRecurrenteAdmin(admin.ModelAdmin):
+    """
+    Gastos que se repiten (suscripciones, abonos, planes en cuotas). Se cargan
+    una sola vez; cada mes se tildan los que ya se pagaron y se elige la acción
+    «Ya lo pagué»: crea el gasto del mes completo y su egreso de caja.
+    El monto se puede corregir directo en la lista (si cambió por el dólar)
+    con «Guardar» antes de usar la acción.
+    """
+
+    list_display = (
+        "concepto",
+        "monto",
+        "periodicidad",
+        "duracion_display",
+        "estado_display",
+        "ultimo_pago",
+        "medio_pago",
+        "activo",
+    )
+    list_editable = ("monto",)
+    list_filter = (EstadoRecurrenteFilter, "activo", "duracion", "periodicidad", "categoria")
+    search_fields = ("concepto", "proveedor", "notas")
+    autocomplete_fields = ("categoria", "area", "medio_pago")
+    formfield_overrides = DECIMAL_LOCALIZE
+    actions = ("ya_lo_pague",)
+    fieldsets = (
+        (None, {"fields": ("concepto", "monto", "categoria", "area")}),
+        (_("Pago"), {"fields": ("medio_pago", "proveedor", "periodicidad", "dia_de_pago")}),
+        (
+            _("Duración"),
+            {
+                "fields": ("duracion", "cuotas_totales", "activo"),
+                "description": _(
+                    "Sin fin: una suscripción o abono, se pide hasta que lo des de "
+                    "baja (desmarcá «Activo»). Con fin: un plan en cuotas (ej: una "
+                    "impresora en 12 cuotas), deja de pedirse al pagar la última."
+                ),
+            },
+        ),
+        (_("Notas"), {"fields": ("notas",)}),
+    )
+
+    @admin.display(description=_("Duración"))
+    def duracion_display(self, obj):
+        if not obj.tiene_fin:
+            return gettext("Sin fin")
+        return gettext("Cuota %(n)s de %(t)s") % {
+            "n": obj.ultima_cuota, "t": obj.cuotas_totales,
+        }
+
+    @admin.display(description=_("Este mes"))
+    def estado_display(self, obj):
+        from django.utils.html import format_html
+
+        estado = obj.estado()
+        color = {
+            GastoRecurrente.Estado.PENDIENTE: "#b45309",
+            GastoRecurrente.Estado.CARGADO: "#15803d",
+        }.get(estado, "#6b7280")
+        return format_html(
+            '<b style="color:{}">{}</b>', color, GastoRecurrente.Estado(estado).label
+        )
+
+    @admin.display(description=_("Último pago"))
+    def ultimo_pago(self, obj):
+        g = obj.gastos.order_by("-fecha").first()
+        if not g:
+            return "-"
+        from budgets.pdf import format_money
+
+        return f"{g.fecha:%d/%m/%Y} · $ {format_money(g.monto)}"
+
+    @admin.action(description=_("Ya lo pagué: cargar el gasto de este mes"))
+    def ya_lo_pague(self, request, queryset):
+        from django.contrib import messages
+        from django.core.exceptions import ValidationError
+
+        hoy = timezone.localdate()
+        cargados, salteados = [], []
+        quien = request.user.get_full_name() or request.user.get_username()
+        for r in queryset:
+            try:
+                g = r.cargar_pago(hoy=hoy, quien=quien)
+            except ValidationError as e:
+                salteados.append(" ".join(e.messages))
+                continue
+            extra = f" (cuota {g.cuota_actual}/{g.cuotas_totales})" if g.cuota_actual else ""
+            cargados.append(f"{g.concepto}{extra}")
+        if cargados:
+            self.message_user(
+                request,
+                gettext("Cargados: %(l)s.") % {"l": ", ".join(cargados)},
+                messages.SUCCESS,
+            )
+        for s in salteados:
+            self.message_user(request, s, messages.WARNING)
 
 
 @admin.register(TopeGasto)
