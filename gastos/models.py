@@ -2,6 +2,7 @@ import unicodedata
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext, gettext_lazy as _
@@ -220,6 +221,18 @@ class Gasto(models.Model):
             "pagarse. Dejalo vacío si no aplica (gasto recurrente indefinido)."
         ),
     )
+    recurrente = models.ForeignKey(
+        "GastoRecurrente",
+        verbose_name=_("Gasto recurrente"),
+        on_delete=models.SET_NULL,
+        related_name="gastos",
+        null=True,
+        blank=True,
+        help_text=_(
+            "De qué gasto recurrente (suscripción, plan en cuotas) es el pago de "
+            "este mes. Se completa solo al cargarlo desde «Gastos recurrentes»."
+        ),
+    )
     notas = models.TextField(_("Notas"), blank=True)
     created_at = models.DateTimeField(_("Creado"), auto_now_add=True)
     updated_at = models.DateTimeField(_("Actualizado"), auto_now=True)
@@ -238,6 +251,11 @@ class Gasto(models.Model):
             if self.pk
             else None
         )
+        if not self.pk and not self.recurrente_id:
+            # Gasto nuevo cargado a mano o por Roque con el mismo nombre que un
+            # gasto recurrente activo → queda vinculado a esa plantilla (así el
+            # mes figura como cargado y no se carga dos veces).
+            GastoRecurrente.vincular_si_corresponde(self)
         super().save(*args, **kwargs)
         self._autogenerar_movimiento_caja()
         if old_fecha and old_fecha != self.fecha:
@@ -264,15 +282,22 @@ class Gasto(models.Model):
 
         from caja.models import CuentaCaja, MovimientoCaja
 
-        if MovimientoCaja.objects.filter(gasto=self, origen_automatico=True).exists():
+        # Si el gasto ya tiene CUALQUIER movimiento de caja (automático o
+        # cargado a mano en el Panel de caja), no se agrega otro: sería un
+        # egreso duplicado.
+        if MovimientoCaja.objects.filter(gasto=self).exists():
             return
 
-        cuentas = CuentaCaja.objects.filter(medio_pago_default=codigo, is_active=True)
-        if cuentas.count() != 1:
+        # Misma regla que usa Roque (01/12/2026): con una sola cuenta para el
+        # medio, esa; con varias (ej. «Mercado Pago», «Horas maquinas» y
+        # «Mano de obra» con medio Mercado Pago), la que se llama como el
+        # medio. Antes, con varias cuentas no se generaba nada.
+        cuenta = CuentaCaja.para_medio(codigo, self.medio_pago.nombre)
+        if not cuenta:
             return
 
         MovimientoCaja.crear_borrador_automatico(
-            cuenta=cuentas.first(),
+            cuenta=cuenta,
             tipo=MovimientoCaja.Tipo.EGRESO,
             monto=self.monto,
             fecha=self.fecha,
@@ -320,6 +345,263 @@ class Gasto(models.Model):
             return (monto / Decimal("12")).quantize(Decimal("0.01"))
         # Mensual (o recurrente sin periodicidad clara): cuenta el monto completo.
         return monto.quantize(Decimal("0.01"))
+
+
+class GastoRecurrente(models.Model):
+    """
+    Plantilla de un gasto que se repite (01/12/2026): una suscripción (Claude,
+    Tripo, Meli+), un abono anual (dominio) o un plan en cuotas (impresora en
+    12 cuotas). Se carga UNA vez con sus datos de siempre; después, cada mes,
+    desde la lista de «Gastos recurrentes» se marca «Ya lo pagué» y se crea el
+    Gasto del mes con todo completo (categoría, área, medio, número de cuota)
+    y su egreso de caja.
+
+    `duracion` distingue lo que tiene fin (plan en cuotas: deja de pedirse al
+    pagar la última) de lo que no (suscripción: se pide todos los meses hasta
+    que se desmarca «Activo»).
+    """
+
+    class Periodicidad(models.TextChoices):
+        MENSUAL = "MENSUAL", _("Mensual")
+        ANUAL = "ANUAL", _("Anual")
+
+    class Duracion(models.TextChoices):
+        INDEFINIDA = "INDEFINIDA", _("Sin fin (suscripción, abono)")
+        EN_CUOTAS = "EN_CUOTAS", _("Con fin (plan en cuotas)")
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", _("Falta cargar")
+        CARGADO = "CARGADO", _("Cargado")
+        TERMINADO = "TERMINADO", _("Terminado (se pagó la última cuota)")
+        PAUSADO = "PAUSADO", _("Dado de baja")
+
+    concepto = models.CharField(
+        _("Concepto"),
+        max_length=150,
+        help_text=_(
+            "Nombre del gasto, igual que lo cargás siempre (ej: Suscripción "
+            "Claude). Un gasto nuevo con este mismo nombre queda vinculado solo."
+        ),
+    )
+    categoria = models.ForeignKey(
+        CategoriaGasto,
+        verbose_name=_("Categoría"),
+        on_delete=models.PROTECT,
+        related_name="recurrentes",
+    )
+    area = models.ForeignKey(
+        AreaResponsable,
+        verbose_name=_("Área responsable"),
+        on_delete=models.PROTECT,
+        related_name="recurrentes",
+        null=True,
+        blank=True,
+    )
+    medio_pago = models.ForeignKey(
+        MedioPagoGasto,
+        verbose_name=_("Medio de pago"),
+        on_delete=models.PROTECT,
+        related_name="recurrentes",
+        null=True,
+        blank=True,
+    )
+    proveedor = models.CharField(_("Proveedor"), max_length=150, blank=True)
+    monto = models.DecimalField(
+        _("Monto habitual ($)"),
+        max_digits=12,
+        decimal_places=2,
+        help_text=_(
+            "Lo que se paga normalmente. Si un mes cambia (ej: por el dólar), "
+            "corregilo acá antes de marcar «Ya lo pagué»."
+        ),
+    )
+    periodicidad = models.CharField(
+        _("Cada cuánto se paga"),
+        max_length=10,
+        choices=Periodicidad.choices,
+        default=Periodicidad.MENSUAL,
+    )
+    dia_de_pago = models.PositiveSmallIntegerField(
+        _("Día de pago"),
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+        help_text=_("Día del mes en que se cobra (para la fecha del gasto)."),
+    )
+    duracion = models.CharField(
+        _("Duración"),
+        max_length=12,
+        choices=Duracion.choices,
+        default=Duracion.INDEFINIDA,
+        help_text=_(
+            "Sin fin: suscripciones y abonos, se piden hasta que lo des de baja. "
+            "Con fin: planes en cuotas, dejan de pedirse al pagar la última."
+        ),
+    )
+    cuotas_totales = models.PositiveSmallIntegerField(
+        _("Cuotas totales"),
+        null=True,
+        blank=True,
+        help_text=_("Solo si tiene fin: cuántas cuotas tiene el plan (ej: 12)."),
+    )
+    activo = models.BooleanField(
+        _("Activo"),
+        default=True,
+        help_text=_("Desmarcalo cuando des de baja la suscripción: deja de pedirse."),
+    )
+    notas = models.TextField(_("Notas"), blank=True)
+    created_at = models.DateTimeField(_("Creado"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("Actualizado"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Gasto recurrente")
+        verbose_name_plural = _("Gastos recurrentes")
+        ordering = ["-activo", "concepto"]
+
+    def __str__(self):
+        return self.concepto
+
+    def clean(self):
+        super().clean()
+        if self.duracion == self.Duracion.EN_CUOTAS and not self.cuotas_totales:
+            raise ValidationError(
+                {"cuotas_totales": _("Si tiene fin, decí cuántas cuotas tiene el plan.")}
+            )
+        if self.duracion == self.Duracion.INDEFINIDA:
+            self.cuotas_totales = None
+
+    # --- cuotas ---------------------------------------------------------
+
+    @property
+    def tiene_fin(self) -> bool:
+        return self.duracion == self.Duracion.EN_CUOTAS
+
+    @property
+    def ultima_cuota(self) -> int:
+        """Número de la última cuota cargada (0 si todavía ninguna)."""
+        if not self.pk:
+            return 0
+        maxima = self.gastos.aggregate(m=models.Max("cuota_actual"))["m"]
+        return maxima or self.gastos.count()
+
+    @property
+    def proxima_cuota(self) -> int | None:
+        return self.ultima_cuota + 1 if self.tiene_fin else None
+
+    @property
+    def terminado(self) -> bool:
+        return bool(self.tiene_fin and self.cuotas_totales and self.ultima_cuota >= self.cuotas_totales)
+
+    @property
+    def monthly_equivalent(self) -> Decimal:
+        monto = Decimal(self.monto or 0)
+        if self.periodicidad == self.Periodicidad.ANUAL:
+            return (monto / Decimal("12")).quantize(Decimal("0.01"))
+        return monto.quantize(Decimal("0.01"))
+
+    # --- período --------------------------------------------------------
+
+    def gasto_del_periodo(self, hoy=None):
+        """El gasto ya cargado que cubre el período actual: mismo mes si es
+        mensual; los últimos 12 meses si es anual. None si falta."""
+        hoy = hoy or timezone.localdate()
+        if not self.pk:
+            return None
+        if self.periodicidad == self.Periodicidad.ANUAL:
+            try:
+                desde = hoy.replace(year=hoy.year - 1)
+            except ValueError:  # 29 de febrero
+                desde = hoy.replace(year=hoy.year - 1, day=28)
+            return self.gastos.filter(fecha__gt=desde, fecha__lte=hoy).order_by("-fecha").first()
+        return self.gastos.filter(fecha__year=hoy.year, fecha__month=hoy.month).first()
+
+    def estado(self, hoy=None) -> str:
+        if not self.activo:
+            return self.Estado.PAUSADO
+        if self.terminado:
+            return self.Estado.TERMINADO
+        if self.gasto_del_periodo(hoy):
+            return self.Estado.CARGADO
+        return self.Estado.PENDIENTE
+
+    def fecha_sugerida(self, hoy=None):
+        """El día de pago de este mes (si todavía no llegó, hoy)."""
+        import calendar
+
+        hoy = hoy or timezone.localdate()
+        ultimo = calendar.monthrange(hoy.year, hoy.month)[1]
+        fecha = hoy.replace(day=min(self.dia_de_pago, ultimo))
+        return min(fecha, hoy)
+
+    # --- acciones -------------------------------------------------------
+
+    def cargar_pago(self, hoy=None, quien=""):
+        """
+        «Ya lo pagué»: crea el Gasto del período con los datos de la plantilla
+        (y el número de cuota si tiene fin) y deja su egreso de caja
+        CONFIRMADO (el que lo marca es quien confirma que la plata salió).
+        No hace nada dos veces: si el período ya está cargado, terminado o
+        dado de baja, avisa y no crea nada.
+        """
+        from django.db import transaction
+
+        hoy = hoy or timezone.localdate()
+        estado = self.estado(hoy)
+        if estado != self.Estado.PENDIENTE:
+            raise ValidationError(
+                gettext("«%(c)s»: %(e)s, no hay nada para cargar.")
+                % {"c": self.concepto, "e": self.Estado(estado).label.lower()}
+            )
+        with transaction.atomic():
+            cuota = self.proxima_cuota
+            g = Gasto(
+                recurrente=self,
+                categoria=self.categoria,
+                area=self.area,
+                medio_pago=self.medio_pago,
+                proveedor=self.proveedor,
+                concepto=self.concepto,
+                monto=self.monto,
+                fecha=self.fecha_sugerida(hoy),
+                tipo=Gasto.Tipo.OPERATIVO,
+                es_recurrente=True,
+                periodicidad=self.periodicidad,
+                cuota_actual=cuota,
+                cuotas_totales=self.cuotas_totales if cuota else None,
+                notas=(
+                    gettext("Cargado desde Gastos recurrentes")
+                    + (f" · {quien}" if quien else "")
+                ),
+            )
+            g.full_clean()
+            g.save()
+            from caja.models import MovimientoCaja
+
+            MovimientoCaja.objects.filter(
+                gasto=g, origen_automatico=True, estado=MovimientoCaja.Estado.BORRADOR
+            ).update(estado=MovimientoCaja.Estado.CONFIRMADO)
+        return g
+
+    @classmethod
+    def vincular_si_corresponde(cls, gasto):
+        """Si un gasto NUEVO se llama igual que un único gasto recurrente activo
+        y sin terminar, lo vincula (y le pone el número de cuota)."""
+        nombre = _normalizar(gasto.concepto)
+        if not nombre:
+            return None
+        candidatos = [
+            r for r in cls.objects.filter(activo=True)
+            if _normalizar(r.concepto) == nombre and not r.terminado
+        ]
+        if len(candidatos) != 1:
+            return None
+        r = candidatos[0]
+        gasto.recurrente = r
+        gasto.es_recurrente = True
+        gasto.periodicidad = r.periodicidad
+        if r.tiene_fin and not gasto.cuota_actual:
+            gasto.cuota_actual = r.proxima_cuota
+            gasto.cuotas_totales = r.cuotas_totales
+        return r
 
 
 class TopeGasto(models.Model):

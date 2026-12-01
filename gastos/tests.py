@@ -262,3 +262,187 @@ class PanelGastosViewTests(TestCase):
         resp = self.client.get(url, {"year": 2026, "month": 6, "export": "xlsx"})
         self.assertEqual(resp.status_code, 200)
         self.assertIn("spreadsheetml", resp["Content-Type"])
+
+
+# ---------------------------------------------------------------- gastos recurrentes (01/12/2026)
+
+from io import StringIO
+
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+
+from caja.models import CuentaCaja, MovimientoCaja
+
+from .models import GastoRecurrente, MedioPagoGasto
+
+
+class GastoRecurrenteTests(TestCase):
+    def setUp(self):
+        self.cat = categoria("Suscripciones")
+        self.mp = MedioPagoGasto.objects.create(nombre="Mercado Pago")
+        # Tres cuentas con medio Mercado Pago, como en producción.
+        self.cuenta_mp = CuentaCaja.objects.create(nombre="Mercado Pago", medio_pago_default="MERCADOPAGO",
+                                                   saldo_inicial=Decimal("0"), fecha_saldo_inicial=date(2026, 1, 1))
+        for n in ("Horas maquinas", "Mano de obra"):
+            CuentaCaja.objects.create(nombre=n, medio_pago_default="MERCADOPAGO", saldo_inicial=Decimal("0"),
+                                      fecha_saldo_inicial=date(2026, 1, 1))
+
+    def plantilla(self, **kw):
+        datos = dict(concepto="Suscripción Claude", categoria=self.cat, medio_pago=self.mp,
+                     monto=Decimal("42517.37"), dia_de_pago=11)
+        datos.update(kw)
+        r = GastoRecurrente(**datos)
+        r.full_clean()
+        r.save()
+        return r
+
+    def test_sin_fin_se_pide_todos_los_meses(self):
+        r = self.plantilla()
+        self.assertEqual(r.estado(date(2026, 12, 15)), GastoRecurrente.Estado.PENDIENTE)
+        g = r.cargar_pago(hoy=date(2026, 12, 15))
+        self.assertEqual((g.fecha, g.es_recurrente, g.periodicidad, g.cuota_actual, g.recurrente),
+                         (date(2026, 12, 11), True, "MENSUAL", None, r))
+        self.assertEqual(r.estado(date(2026, 12, 20)), GastoRecurrente.Estado.CARGADO)
+        self.assertEqual(r.estado(date(2027, 1, 2)), GastoRecurrente.Estado.PENDIENTE)
+        self.assertFalse(r.terminado)
+
+    def test_no_carga_dos_veces_el_mismo_mes(self):
+        r = self.plantilla()
+        r.cargar_pago(hoy=date(2026, 12, 15))
+        with self.assertRaises(ValidationError):
+            r.cargar_pago(hoy=date(2026, 12, 28))
+        self.assertEqual(Gasto.objects.count(), 1)
+
+    def test_con_fin_numera_cuotas_y_termina(self):
+        r = self.plantilla(concepto="Cuota impresora", duracion=GastoRecurrente.Duracion.EN_CUOTAS,
+                           cuotas_totales=2)
+        g1 = r.cargar_pago(hoy=date(2026, 11, 20))
+        g2 = r.cargar_pago(hoy=date(2026, 12, 20))
+        self.assertEqual([(g1.cuota_actual, g1.cuotas_totales), (g2.cuota_actual, g2.cuotas_totales)],
+                         [(1, 2), (2, 2)])
+        self.assertTrue(r.terminado)
+        self.assertEqual(r.estado(date(2027, 1, 20)), GastoRecurrente.Estado.TERMINADO)
+        with self.assertRaises(ValidationError):
+            r.cargar_pago(hoy=date(2027, 1, 20))
+
+    def test_con_fin_exige_cantidad_de_cuotas(self):
+        with self.assertRaises(ValidationError):
+            self.plantilla(duracion=GastoRecurrente.Duracion.EN_CUOTAS)
+
+    def test_sin_fin_ignora_cuotas(self):
+        r = self.plantilla(cuotas_totales=5)
+        self.assertIsNone(r.cuotas_totales)
+
+    def test_dado_de_baja_no_se_pide(self):
+        r = self.plantilla(activo=False)
+        self.assertEqual(r.estado(date(2026, 12, 15)), GastoRecurrente.Estado.PAUSADO)
+        with self.assertRaises(ValidationError):
+            r.cargar_pago(hoy=date(2026, 12, 15))
+
+    def test_anual_se_pide_a_los_doce_meses(self):
+        r = self.plantilla(concepto="Dominio", periodicidad=GastoRecurrente.Periodicidad.ANUAL, dia_de_pago=8)
+        r.cargar_pago(hoy=date(2026, 10, 8))
+        self.assertEqual(r.estado(date(2027, 3, 1)), GastoRecurrente.Estado.CARGADO)
+        self.assertEqual(r.estado(date(2027, 10, 8)), GastoRecurrente.Estado.PENDIENTE)
+
+    def test_ya_lo_pague_deja_el_egreso_confirmado_en_la_cuenta_mercado_pago(self):
+        r = self.plantilla()
+        g = r.cargar_pago(hoy=date(2026, 12, 15))
+        mov = MovimientoCaja.objects.get(gasto=g)
+        self.assertEqual((mov.cuenta, mov.estado, mov.monto), (self.cuenta_mp, "CONFIRMADO", g.monto))
+
+    def test_gasto_del_admin_con_mp_y_varias_cuentas_deja_borrador(self):
+        g = Gasto.objects.create(categoria=self.cat, concepto="Hosting", monto=Decimal("100"),
+                                 fecha=date(2026, 12, 1), medio_pago=self.mp)
+        mov = MovimientoCaja.objects.get(gasto=g)
+        self.assertEqual((mov.cuenta, mov.estado), (self.cuenta_mp, "BORRADOR"))
+
+    def test_no_agrega_borrador_si_ya_tiene_egreso_a_mano(self):
+        g = Gasto.objects.create(categoria=self.cat, concepto="Hosting", monto=Decimal("100"),
+                                 fecha=date(2026, 12, 1))
+        MovimientoCaja.objects.create(cuenta=self.cuenta_mp, tipo="EGRESO", monto=Decimal("100"),
+                                      fecha=date(2026, 12, 1), concepto="Hosting", estado="CONFIRMADO", gasto=g)
+        g.medio_pago = self.mp
+        g.save()
+        self.assertEqual(MovimientoCaja.objects.filter(gasto=g).count(), 1)
+
+    def test_gasto_nuevo_con_el_mismo_nombre_queda_vinculado(self):
+        r = self.plantilla(concepto="Cuota impresora", duracion=GastoRecurrente.Duracion.EN_CUOTAS,
+                           cuotas_totales=12)
+        g = Gasto.objects.create(categoria=self.cat, concepto="cuota IMPRESORA", monto=Decimal("1"),
+                                 fecha=date(2026, 12, 3))
+        self.assertEqual((g.recurrente, g.es_recurrente, g.cuota_actual, g.cuotas_totales), (r, True, 1, 12))
+        self.assertEqual(r.estado(date(2026, 12, 20)), GastoRecurrente.Estado.CARGADO)
+
+
+class PrepararGastosRecurrentesTests(TestCase):
+    """El comando arma las plantillas desde lo cargado sin crear ni borrar gastos."""
+
+    def setUp(self):
+        self.maq = categoria("Maquinaria")
+        self.sus = categoria("Suscripciones")
+        self.mp = MedioPagoGasto.objects.create(nombre="Mercado Pago")
+        self.cuenta = CuentaCaja.objects.create(nombre="Mercado Pago", medio_pago_default="MERCADOPAGO",
+                                                saldo_inicial=Decimal("0"), fecha_saldo_inicial=date(2026, 1, 1))
+
+        def g(cat, concepto, monto, fecha, **kw):
+            return Gasto.objects.create(categoria=cat, concepto=concepto, monto=Decimal(monto), fecha=fecha, **kw)
+
+        self.b4 = g(self.maq, "Cuota impresora Bambu A1", "113665", date(2026, 9, 11), es_recurrente=True,
+                    periodicidad="MENSUAL", cuota_actual=4, cuotas_totales=12)
+        self.b5 = g(self.maq, "Cuota impresora Bambu A1", "115593.76", date(2026, 10, 11), es_recurrente=True,
+                    periodicidad="MENSUAL", cuota_actual=5, cuotas_totales=12)
+        self.b6 = g(self.maq, "Cuota impresora Bambu A1", "115593.76", date(2026, 11, 2), medio_pago=self.mp)
+        self.c_oct = g(self.sus, "Suscripción Claude", "42517.37", date(2026, 10, 11), es_recurrente=True,
+                       periodicidad="MENSUAL")
+        self.c_nov = g(self.sus, "Claude", "42517.37", date(2026, 11, 2), es_recurrente=True, periodicidad="MENSUAL")
+        self.uber = g(self.sus, "Uber", "15000", date(2026, 11, 26))
+        # Egresos cargados a mano en caja, atados al gasto equivocado (como en producción).
+        MovimientoCaja.objects.filter(gasto=self.b6).delete()
+        self.m_bambu = MovimientoCaja.objects.create(cuenta=self.cuenta, tipo="EGRESO", monto=Decimal("115593.76"),
+                                                     fecha=date(2026, 11, 21), concepto="Bambu A1 Combo",
+                                                     estado="CONFIRMADO", gasto=self.b5)
+        self.m_claude = MovimientoCaja.objects.create(cuenta=self.cuenta, tipo="EGRESO", monto=Decimal("42517.38"),
+                                                      fecha=date(2026, 11, 21), concepto="Suscripción Claude",
+                                                      estado="CONFIRMADO", gasto=self.c_oct)
+
+    def correr(self, *args):
+        out = StringIO()
+        call_command("preparar_gastos_recurrentes", *args, stdout=out)
+        return out.getvalue()
+
+    def test_sin_aplicar_no_guarda_nada(self):
+        self.correr()
+        self.assertFalse(GastoRecurrente.objects.exists())
+        self.b6.refresh_from_db()
+        self.assertIsNone(self.b6.cuota_actual)
+
+    def test_aplicar_arma_plantillas_y_ordena_lo_cargado(self):
+        antes = set(Gasto.objects.values_list("pk", "monto", "fecha", "concepto"))
+        caja_antes = MovimientoCaja.objects.count()
+        self.correr("--aplicar")
+        self.assertEqual(set(Gasto.objects.values_list("pk", "monto", "fecha", "concepto")), antes)
+        self.assertEqual(MovimientoCaja.objects.count(), caja_antes)
+
+        bambu = GastoRecurrente.objects.get(concepto="Cuota impresora Bambu A1")
+        self.assertEqual((bambu.duracion, bambu.cuotas_totales, bambu.monto), ("EN_CUOTAS", 12, Decimal("115593.76")))
+        self.b6.refresh_from_db()
+        self.assertEqual((self.b6.recurrente, self.b6.es_recurrente, self.b6.cuota_actual, self.b6.cuotas_totales),
+                         (bambu, True, 6, 12))
+        claude = GastoRecurrente.objects.get(concepto="Suscripción Claude")
+        self.assertEqual((claude.duracion, claude.cuotas_totales), ("INDEFINIDA", None))
+        self.assertEqual(set(claude.gastos.all()), {self.c_oct, self.c_nov})
+        self.uber.refresh_from_db()
+        self.assertIsNone(self.uber.recurrente)
+
+        self.m_bambu.refresh_from_db()
+        self.m_claude.refresh_from_db()
+        self.assertEqual((self.m_bambu.gasto, self.m_claude.gasto), (self.b6, self.c_nov))
+        # Sin gastos cargados → no se crea la plantilla.
+        self.assertFalse(GastoRecurrente.objects.filter(concepto="Suscripción Meli+").exists())
+
+    def test_correrlo_dos_veces_no_cambia_nada(self):
+        self.correr("--aplicar")
+        salida = self.correr("--aplicar")
+        self.assertIn("Listo: 0 cambios", salida)
+        self.assertEqual(GastoRecurrente.objects.count(), 2)
