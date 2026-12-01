@@ -4,6 +4,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext, gettext_lazy as _
 
@@ -335,11 +337,7 @@ class Producto(models.Model):
             )
 
         if just_marked_ready:
-            for presupuesto in Presupuesto.objects.filter(
-                items__producto=self, items__produccion_generada=False, stock_provisioned=True,
-                status__in=[Presupuesto.Status.APPROVED, Presupuesto.Status.IN_PRODUCTION],
-            ).distinct():
-                presupuesto.provisionar_items_listos()
+            self.liberar_pedidos_esperando()
 
             from config.slack import notificar
 
@@ -1121,6 +1119,21 @@ class PiezaFilamentLine(models.Model):
         return (self.grams_used * self.effective_unit_cost).quantize(Decimal("0.01"))
 
 
+def _liberar_pedidos_esperando(producto):
+    """Pedidos ya confirmados con líneas de este producto que esperaban (Diseño listo o la ficha de costeo): las
+    que ya pueden, descuentan su material y entran a la cola. Idempotente. Devuelve [(presupuesto_id, resultado)]."""
+    hechos = []
+    for presupuesto in Presupuesto.objects.filter(
+        items__producto=producto, items__produccion_generada=False, stock_provisioned=True,
+        status__in=[Presupuesto.Status.APPROVED, Presupuesto.Status.IN_PRODUCTION],
+    ).distinct():
+        hechos.append((presupuesto.pk, presupuesto.provisionar_items_listos()))
+    return hechos
+
+
+Producto.liberar_pedidos_esperando = _liberar_pedidos_esperando
+
+
 class ProductoPieza(models.Model):
     """
     Cuántas unidades de una `Pieza` (ítem de catálogo) lleva UN `Producto`
@@ -1833,6 +1846,21 @@ class Presupuesto(models.Model):
                 return True
         return False
 
+    def _item_espera_costeo(self, item) -> bool:
+        """La línea necesita producirse (no se cubre con stock de terminados) y su producto no tiene ficha de costeo
+        (ninguna pieza cargada): no se sabe qué imprimir, así que espera a que se cargue la ficha."""
+        producto = item.producto
+        if item.quantity <= 0 or producto.producto_piezas.exists():
+            return False
+        qty = item.quantity if self.para_stock else max(item.quantity - producto.stock_quantity, 0)
+        return qty > 0
+
+    def productos_sin_costeo(self):
+        """Como productos_sin_diseno_listo, pero para la ficha de costeo: productos que habría que producir y no
+        tienen piezas cargadas."""
+        return sorted({item.producto.name for item in self.items.select_related("producto").all()
+                       if not item.produccion_generada and self._item_espera_costeo(item)})
+
     @property
     def tiene_items_esperando_diseno(self) -> bool:
         return self.stock_provisioned and self.items.filter(produccion_generada=False, quantity__gt=0).exists()
@@ -1879,18 +1907,24 @@ class Presupuesto(models.Model):
 
         from inventory.models import StockMovement
 
-        result = {"from_stock": [], "from_finished": [], "shortages": [], "esperando_diseno": []}
+        result = {"from_stock": [], "from_finished": [], "shortages": [], "esperando_diseno": [], "esperando_costeo": []}
         primera_vez = not self.stock_provisioned
         if not primera_vez and not solo_pendientes:
             return result
 
         # 27/11/2026: las líneas cuyo producto todavía no tiene Diseño listo NO se descuentan ni se encolan (antes
         # bloqueaban la aprobación entera). Quedan esperando y se generan solas cuando Lucas marca Diseño listo.
+        # 01/12/2026: igual con las líneas cuyo producto no tiene ficha de costeo (sin piezas no se sabe qué imprimir
+        # ni cuánto filamento descontar; antes se daban por hechas con 0 trabajos y el pedido quedaba «listo para
+        # entregar»). Se generan solas cuando se carga la ficha (ver ProductoPieza post_save).
         listos = []
         for item in self.items.select_related("producto").filter(produccion_generada=False):
-            if self._item_espera_diseno(item):
+            espera_diseno, espera_costeo = self._item_espera_diseno(item), self._item_espera_costeo(item)
+            if espera_diseno:
                 result["esperando_diseno"].append(item.producto.name)
-            else:
+            if espera_costeo:
+                result["esperando_costeo"].append(item.producto.name)
+            if not (espera_diseno or espera_costeo):
                 listos.append(item)
 
         free = machine_free_times()
@@ -3251,3 +3285,20 @@ class RegistroAgente(models.Model):
 
     def __str__(self):
         return f"{self.creado:%d/%m %H:%M} {self.operacion} #{self.presupuesto_id} ({self.aprobo})"
+
+
+
+@receiver(post_save, sender=ProductoPieza)
+def _ficha_cargada_libera_pedidos(sender, instance, created, **kwargs):
+    """Se cargó (o cambió) una pieza en la ficha de un producto: los pedidos confirmados que esperaban esa ficha
+    entran a la cola. Va al final de la transacción (en el admin, después de guardar todas las piezas juntas)."""
+    if kwargs.get("raw"):
+        return
+    producto_id = instance.producto_id
+
+    def _liberar():
+        prod = Producto.objects.filter(pk=producto_id).first()
+        if prod and prod.producto_piezas.exists():
+            prod.liberar_pedidos_esperando()
+
+    transaction.on_commit(_liberar)

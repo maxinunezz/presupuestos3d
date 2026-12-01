@@ -183,6 +183,7 @@ class AprobarPresupuestoEscritura(_VistaEscritura):
                      "desde_stock": len(r.get("from_stock", [])) + len(r.get("from_finished", [])),
                      "trabajos": len(trabajos), "maquinas": sorted({j.machine.name for j in trabajos if j.machine}),
                      "esperando_diseno": sorted(set(r.get("esperando_diseno", []))),
+                     "esperando_costeo": sorted(set(r.get("esperando_costeo", []))),
                      "aviso_fecha": ("La fecha estimada no cuenta la espera de la compra del material que falta."
                                      if r.get("shortages") else ""),
                      "_antes": {"status": status_antes}}
@@ -524,6 +525,107 @@ class CorregirCosteoEscritura(_VistaEscritura):
         return Response(resultado)
 
 
+class _FichaInvalida(Exception):
+    pass
+
+
+def _validar_ficha(piezas, agregados_d):
+    """Valida piezas y agregados como llegan de Roque. Devuelve (armadas, agregados) o lanza _FichaInvalida."""
+    from inventory.models import Aggregate, Filament
+
+    armadas = []
+    for pz in piezas or []:
+        minutos, por_imp = _decimal(pz.get("minutos")), _decimal(pz.get("piezas_por_impresion") or 1)
+        fils = pz.get("filamentos") or []
+        if not minutos or minutos <= 0 or not por_imp or por_imp < 1 or not fils:
+            raise _FichaInvalida("Cada pieza necesita minutos (>0), piezas_por_impresion (≥1) y filamentos.")
+        lineas = []
+        for f in fils:
+            fil = Filament.objects.filter(pk=f.get("filamento_id"), is_active=True).first()
+            gramos = _decimal(f.get("gramos"))
+            if not fil or not gramos or gramos <= 0:
+                raise _FichaInvalida("Filamento inexistente o gramos inválidos.")
+            lineas.append((fil, gramos))
+        armadas.append((pz, minutos, int(por_imp), lineas))
+    if not armadas:
+        raise _FichaInvalida("Faltan las piezas.")
+    agregados = []
+    for a in agregados_d or []:
+        ag, cant = Aggregate.objects.filter(pk=a.get("insumo_id"), is_active=True).first(), _decimal(a.get("cantidad"))
+        if not ag or not cant or cant <= 0:
+            raise _FichaInvalida("Insumo inexistente o cantidad inválida.")
+        agregados.append((ag, cant))
+    return armadas, agregados
+
+
+def _crear_ficha(prod, armadas, agregados):
+    """Crea piezas, líneas de filamento y agregados de `prod` (dentro de una transacción)."""
+    from .models import Pieza, PiezaFilamentLine, ProductoAggregateLine, ProductoPieza
+
+    for orden, (pz, minutos, por_imp, lineas) in enumerate(armadas):
+        pieza = Pieza.objects.create(name=str(pz.get("nombre") or prod.name)[:150], pieces_per_gcode=por_imp,
+                                     print_time_minutes=minutos, requires_ams=bool(pz.get("ams")))
+        for fil, gramos in lineas:
+            PiezaFilamentLine.objects.create(pieza=pieza, filament=fil, grams_used=gramos)
+        ProductoPieza.objects.create(producto=prod, pieza=pieza, units_needed=int(pz.get("unidades") or 1),
+                                     order=orden)
+    for ag, cant in agregados:
+        ProductoAggregateLine.objects.create(producto=prod, aggregate=ag, quantity=cant)
+    prod.refresh_from_db()
+
+
+class CargarFichaEscritura(_VistaEscritura):
+    """POST escritura/productos/<id>/ficha/ {clave, aprobo, piezas, agregados?, post_minutos?, verificado_por?}
+    (01/12/2026). Carga la ficha de costeo de un producto que existe pero NO tiene piezas (el caso típico: se dio de
+    alta al vender, «producto nuevo»). Mismo formato de piezas que CrearProductoEscritura. Si ya tiene piezas, 409:
+    se corrige con corregir-costeo. Al cargarla, los pedidos confirmados que esperaban esta ficha descuentan su
+    material y entran a la cola, y se devuelve cómo quedaron."""
+
+    def post(self, request, pk):
+        clave, aprobo, resp = self._base(request)
+        if resp:
+            return resp
+        d = request.data
+        prod = Producto.objects.filter(pk=pk, is_active=True).first()
+        if not prod:
+            return Response({"error": "Ese producto no existe."}, status=404)
+        if prod.producto_piezas.exists():
+            return Response({"error": f"«{prod.name}» ya tiene ficha de costeo: corregila pieza por pieza.",
+                             "motivo": "ya_tiene_ficha"}, status=409)
+        try:
+            armadas, agregados = _validar_ficha(d.get("piezas"), d.get("agregados"))
+        except _FichaInvalida as exc:
+            return Response({"error": str(exc)}, status=400)
+        post = None
+        if d.get("post_minutos") not in (None, ""):
+            post = _decimal(d["post_minutos"])
+            if post is None or post < 0:
+                return Response({"error": "'post_minutos' inválido."}, status=400)
+        with transaction.atomic():
+            _crear_ficha(prod, armadas, agregados)
+            if post is not None:
+                prod.post_processing_minutes = post
+                prod.save(update_fields=["post_processing_minutes"])
+            if d.get("verificado_por"):
+                prod.verificar_costeo(str(d["verificado_por"]))
+        liberados = prod.liberar_pedidos_esperando()  # idempotente (la señal ya pudo haberlo hecho al confirmar)
+        pedidos = []
+        for p in Presupuesto.objects.filter(items__producto=prod, stock_provisioned=True).exclude(
+                status=Presupuesto.Status.CANCELLED).distinct():
+            if not p.items.filter(producto=prod, produccion_generada=True).exists():
+                continue
+            pedidos.append({"presupuesto_id": p.pk, "cliente": p.client_name, "estado": p.get_status_display(),
+                            "trabajos": p.jobs.filter(producto=prod).count(),
+                            "sigue_esperando": p.productos_sin_diseno_listo() + p.productos_sin_costeo()})
+        prod.refresh_from_db()
+        resultado = {"producto_id": prod.pk, "nombre": prod.name, "piezas": prod.producto_piezas.count(),
+                     "agregados": prod.aggregate_lines.count(), "verificado": prod.costeo_verificado,
+                     "costo_unitario": _dinero(prod.unit_cost_avg),
+                     "pedidos_en_cola": pedidos, "liberados": [pid for pid, _ in liberados]}
+        self._registrar("ficha", clave, aprobo, None, d, resultado)
+        return Response(resultado, status=201)
+
+
 class CrearProductoEscritura(_VistaEscritura):
     """POST escritura/productos/ {clave, aprobo, nombre, precio_venta, post_minutos, mano_obra_hora, descripcion,
     piezas: [{nombre, piezas_por_impresion, minutos, unidades, ams, filamentos: [{filamento_id, gramos}]}],
@@ -533,10 +635,6 @@ class CrearProductoEscritura(_VistaEscritura):
     datos y los confirmó en dos pasos), el costeo queda verificado. El diseño queda NO listo (lo marca Diseño)."""
 
     def post(self, request):
-        from inventory.models import Aggregate, Filament
-
-        from .models import Pieza, PiezaFilamentLine, ProductoAggregateLine, ProductoPieza
-
         clave, aprobo, resp = self._base(request)
         if resp:
             return resp
@@ -547,27 +645,10 @@ class CrearProductoEscritura(_VistaEscritura):
             return Response({"error": "Faltan 'nombre' y 'piezas'."}, status=400)
         if Producto.objects.filter(name__iexact=nombre, is_active=True).exists():
             return Response({"error": f"Ya existe el producto «{nombre}»."}, status=409)
-        armadas = []
-        for pz in piezas:
-            minutos, por_imp = _decimal(pz.get("minutos")), _decimal(pz.get("piezas_por_impresion") or 1)
-            fils = pz.get("filamentos") or []
-            if not minutos or minutos <= 0 or not por_imp or por_imp < 1 or not fils:
-                return Response({"error": "Cada pieza necesita minutos (>0), piezas_por_impresion (≥1) y filamentos."},
-                                status=400)
-            lineas = []
-            for f in fils:
-                fil = Filament.objects.filter(pk=f.get("filamento_id"), is_active=True).first()
-                gramos = _decimal(f.get("gramos"))
-                if not fil or not gramos or gramos <= 0:
-                    return Response({"error": "Filamento inexistente o gramos inválidos."}, status=400)
-                lineas.append((fil, gramos))
-            armadas.append((pz, minutos, int(por_imp), lineas))
-        agregados = []
-        for a in d.get("agregados") or []:
-            ag, cant = Aggregate.objects.filter(pk=a.get("insumo_id"), is_active=True).first(), _decimal(a.get("cantidad"))
-            if not ag or not cant or cant <= 0:
-                return Response({"error": "Insumo inexistente o cantidad inválida."}, status=400)
-            agregados.append((ag, cant))
+        try:
+            armadas, agregados = _validar_ficha(piezas, d.get("agregados"))
+        except _FichaInvalida as exc:
+            return Response({"error": str(exc)}, status=400)
         extra = {}
         for campo, clave_d in (("sale_price", "precio_venta"), ("post_processing_minutes", "post_minutos"),
                                ("labor_cost_per_hour", "mano_obra_hora")):
@@ -578,16 +659,7 @@ class CrearProductoEscritura(_VistaEscritura):
                 extra[campo] = v
         with transaction.atomic():
             prod = Producto.objects.create(name=nombre, description=str(d.get("descripcion") or "")[:2000], **extra)
-            for orden, (pz, minutos, por_imp, lineas) in enumerate(armadas):
-                pieza = Pieza.objects.create(name=str(pz.get("nombre") or nombre)[:150], pieces_per_gcode=por_imp,
-                                             print_time_minutes=minutos, requires_ams=bool(pz.get("ams")))
-                for fil, gramos in lineas:
-                    PiezaFilamentLine.objects.create(pieza=pieza, filament=fil, grams_used=gramos)
-                ProductoPieza.objects.create(producto=prod, pieza=pieza, units_needed=int(pz.get("unidades") or 1),
-                                             order=orden)
-            for ag, cant in agregados:
-                ProductoAggregateLine.objects.create(producto=prod, aggregate=ag, quantity=cant)
-            prod.refresh_from_db()
+            _crear_ficha(prod, armadas, agregados)
             if d.get("verificado_por"):
                 prod.verificar_costeo(str(d["verificado_por"]))
             resultado = {"producto_id": prod.pk, "nombre": prod.name, "precio_venta": _dinero(prod.sale_price),

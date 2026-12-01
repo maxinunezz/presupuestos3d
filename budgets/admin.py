@@ -2463,6 +2463,18 @@ class PresupuestoAdmin(admin.ModelAdmin):
                 level=messages.WARNING,
             )
 
+        esperando_costeo = result.get("esperando_costeo") or []
+        if esperando_costeo:
+            self.message_user(
+                request,
+                gettext(
+                    "Presupuesto #%(pk)s: estos productos no tienen ficha de costeo (piezas, gramos, minutos) y no "
+                    "entran a la cola ni descuentan material hasta que se cargue: %(productos)s."
+                )
+                % {"pk": obj.pk, "productos": ", ".join(sorted(set(esperando_costeo)))},
+                level=messages.WARNING,
+            )
+
         if from_finished:
             detalle = ", ".join(
                 f'{r["units"]}× {r["producto"]}' for r in from_finished
