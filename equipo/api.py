@@ -12,9 +12,11 @@ API de «Equipo» para Roque, bajo /api/equipo/ (reemplaza a la API de Notion).
 """
 
 import hmac
+from datetime import datetime, time
 
 from django.conf import settings
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
@@ -128,7 +130,11 @@ class EquipoViewSet(_Base, viewsets.ModelViewSet):
                 if p.get(clave):
                     qs = qs.filter(**{lookup: parse_date(p[clave])})
         if p.get("editado_desde"):
-            qs = qs.filter(editado__gte=parse_datetime(p["editado_desde"]))
+            desde = parse_datetime(p["editado_desde"])
+            if desde is None and parse_date(p["editado_desde"]):
+                desde = timezone.make_aware(datetime.combine(parse_date(p["editado_desde"]), time.min))
+            if desde is not None:
+                qs = qs.filter(editado__gte=desde)
         if p.get("q"):
             cond = Q()
             for c in self.busqueda:
