@@ -616,7 +616,7 @@ class ItemBacklog(EquipoBase):
 
 class RevisionSemanal(EquipoBase):
     titulo = models.CharField(_("Semana"), max_length=100)
-    desde = models.DateField(_("Desde (lunes)"), unique=True)
+    desde = models.DateField(_("Desde (lunes)"), db_index=True)
     hasta = models.DateField(_("Hasta"))
     ventas = models.DecimalField(_("Ventas de la semana"), max_digits=14, decimal_places=2, null=True, blank=True)
     pedidos_entregados = models.PositiveIntegerField(_("Pedidos entregados"), null=True, blank=True)
