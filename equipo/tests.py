@@ -171,3 +171,27 @@ class ImportarNotionTests(TestCase):
         self.assertEqual(Actividad.objects.count(), 0)  # la copia no llena el registro de cambios
         self.assertEqual(Tarea.objects.create(titulo="nueva").numero, 41)
         self.assertTrue(Marca.objects.filter(slug="dana").exists())
+
+
+@override_settings(EQUIPO_API_TOKEN=TOKEN)
+class AjustesParaRoqueTests(TestCase):
+    def setUp(self):
+        self.c = APIClient()
+        self.c.credentials(HTTP_X_EQUIPO_TOKEN=TOKEN, HTTP_X_EQUIPO_AUTOR="Roque")
+
+    def test_pedido_se_numera_solo(self):
+        r1 = self.c.post("/api/equipo/pedidos/", {"titulo": "a"}, format="json").json()
+        r2 = self.c.post("/api/equipo/pedidos/", {"titulo": "b"}, format="json").json()
+        self.assertEqual((r1["numero"], r2["numero"]), (1, 2))
+
+    def test_material_con_proveedor_por_nombre(self):
+        r = self.c.post("/api/equipo/proveedores-materiales/", {"proveedor_nombre": "Grilon3", "material": "PLA negro",
+                                                                 "precio_unitario": "18000"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.json()["proveedor_nombre"], "Grilon3")
+        r = self.c.post("/api/equipo/proveedores-materiales/", {"proveedor_nombre": "grilon3", "material": "PETG"},
+                        format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        from .models import Proveedor
+        self.assertEqual(Proveedor.objects.count(), 1)
+        self.assertEqual(self.c.post("/api/equipo/proveedores-materiales/", {"material": "x"}, format="json").status_code, 400)

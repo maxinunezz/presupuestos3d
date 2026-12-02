@@ -235,6 +235,8 @@ class Tarea(EquipoBase):
     def save(self, *args, **kwargs):
         if self.numero is None:
             self.numero = (Tarea.todos.aggregate(m=Max("numero"))["m"] or 0) + 1
+        if self.brief_id and not self.presupuesto_id:
+            self.presupuesto_id = BriefPedido.todos.filter(pk=self.brief_id).values_list("presupuesto_id", flat=True).first()
         if self.estado in self.CERRADAS and not self.terminada_en:
             self.terminada_en = timezone.now()
         elif self.estado not in self.CERRADAS:
@@ -376,6 +378,11 @@ class BriefPedido(EquipoBase):
 
     def __str__(self):
         return self.titulo
+
+    def save(self, *args, **kwargs):
+        if self.numero is None:
+            self.numero = (BriefPedido.todos.aggregate(m=Max("numero"))["m"] or 0) + 1
+        super().save(*args, **kwargs)
 
 
 # ---------------------------------------------------------------- Ideas

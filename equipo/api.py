@@ -137,15 +137,30 @@ class EquipoViewSet(_Base, viewsets.ModelViewSet):
             qs = qs.filter(cond)
         return qs
 
+    def _proveedor_por_nombre(self, datos):
+        """proveedores-materiales acepta «proveedor_nombre»: si el proveedor no existe, se crea."""
+        nombre = (datos.pop("proveedor", None) or {}) if isinstance(datos.get("proveedor"), dict) else None
+        if nombre and nombre.get("nombre"):
+            prov = Proveedor.todos.filter(nombre__iexact=nombre["nombre"]).first()
+            if prov is None:
+                prov = Proveedor(nombre=nombre["nombre"])
+                prov._autor = autor(self.request)
+                prov.save()
+            datos["proveedor"] = prov
+        return datos
+
     def perform_create(self, serializer):
-        obj = serializer.Meta.model(**serializer.validated_data)
+        datos = self._proveedor_por_nombre(dict(serializer.validated_data))
+        if serializer.Meta.model is ProveedorMaterial and "proveedor" not in datos:
+            raise serializers.ValidationError({"proveedor": "Falta el proveedor (id o proveedor_nombre)."})
+        obj = serializer.Meta.model(**datos)
         obj._autor = autor(self.request)
         obj.save()
         serializer.instance = obj
 
     def perform_update(self, serializer):
         obj = serializer.instance
-        for k, v in serializer.validated_data.items():
+        for k, v in self._proveedor_por_nombre(dict(serializer.validated_data)).items():
             setattr(obj, k, v)
         obj._autor = autor(self.request)
         obj.save()
@@ -196,7 +211,10 @@ VIEWSETS = {
     "leads": _viewset(serializer_para(Lead), ("nombre", "contacto", "notas")),
     "pedidos": _viewset(serializer_para(BriefPedido), ("titulo", "que_quiere", "contacto")),
     "proveedores": _viewset(serializer_para(Proveedor), ("nombre", "contacto")),
-    "proveedores-materiales": _viewset(serializer_para(ProveedorMaterial), ("material",)),
+    "proveedores-materiales": _viewset(serializer_para(ProveedorMaterial, {
+        "proveedor": serializers.PrimaryKeyRelatedField(queryset=Proveedor.objects.all(), required=False),
+        "proveedor_nombre": serializers.CharField(source="proveedor.nombre", required=False, max_length=150),
+    }), ("material",)),
     "marcas": _viewset(serializer_para(FichaMarca), ("nombre",)),
     "vidriera": _viewset(serializer_para(FichaVidriera), ("nombre", "notas")),
     "contenido": _viewset(serializer_para(Publicacion), ("titulo", "notas")),
