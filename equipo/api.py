@@ -15,6 +15,7 @@ import hmac
 from datetime import datetime, time
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
@@ -161,15 +162,23 @@ class EquipoViewSet(_Base, viewsets.ModelViewSet):
             raise serializers.ValidationError({"proveedor": "Falta el proveedor (id o proveedor_nombre)."})
         obj = serializer.Meta.model(**datos)
         obj._autor = autor(self.request)
-        obj.save()
+        self._guardar(obj)
         serializer.instance = obj
+
+    @staticmethod
+    def _guardar(obj):
+        try:
+            with transaction.atomic():
+                obj.save()
+        except IntegrityError as e:  # un choque de datos es un 400 claro, nunca un 500
+            raise serializers.ValidationError({"error": f"No se pudo guardar: {e}"}) from e
 
     def perform_update(self, serializer):
         obj = serializer.instance
         for k, v in self._proveedor_por_nombre(dict(serializer.validated_data)).items():
             setattr(obj, k, v)
         obj._autor = autor(self.request)
-        obj.save()
+        self._guardar(obj)
 
     def destroy(self, request, *args, **kwargs):
         obj = self.get_object()

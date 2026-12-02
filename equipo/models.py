@@ -480,7 +480,6 @@ class ProveedorMaterial(EquipoBase):
         verbose_name = _("Material de proveedor")
         verbose_name_plural = _("Materiales de proveedores")
         ordering = ["proveedor__nombre", "material"]
-        constraints = [models.UniqueConstraint(fields=["proveedor", "material"], name="equipo_prov_material_unico")]
 
     def __str__(self):
         return f"{self.proveedor} · {self.material}"
