@@ -192,7 +192,8 @@ def a_markdown(bloques, nivel=0, imagenes=None):
             n = 0
         if b.get("_hijos"):
             lineas.append(a_markdown(b["_hijos"], nivel + 1, imagenes))
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lineas)).strip()
+    texto_md = "\n".join(lineas)
+    return re.sub(r"\n{3,}", "\n\n", texto_md).strip() if nivel == 0 else texto_md
 
 
 # ---------------------------------------------------------------- comando
