@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from budgets.api_views import (
@@ -122,6 +122,8 @@ urlpatterns = router.urls + [
          name="agentes-escritura-prioridad"),
     path("agentes/escritura/prototipos/", PrototipoEscritura.as_view(), name="agentes-escritura-prototipo"),
     path("agentes/escritura/deshacer/", DeshacerEscritura.as_view(), name="agentes-escritura-deshacer"),
+    # «Equipo» (lo que antes estaba en Notion), token propio: ver equipo/api.py
+    path("equipo/", include("equipo.urls")),
     path(
         "productos/costo/",
         ProductoCostoPorSkuView.as_view(),

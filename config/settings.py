@@ -117,6 +117,8 @@ REST_FRAMEWORK = {
 AGENTES_API_TOKEN = os.environ.get('AGENTES_API_TOKEN', '')
 # Token APARTE para que Roque escriba (crear/aprobar/cancelar presupuestos). Vacío = escritura apagada.
 AGENTES_ESCRITURA_TOKEN = os.environ.get('AGENTES_ESCRITURA_TOKEN', '')
+# Token de «Equipo» (lo que antes estaba en Notion) para Roque: lee y escribe. Vacío = /api/equipo/ responde 403.
+EQUIPO_API_TOKEN = os.environ.get('EQUIPO_API_TOKEN', '')
 # Seña mínima (%) para confirmar un pedido de cliente (27/11/2026). 0 = no se exige.
 SENA_MINIMA_PCT = os.environ.get('SENA_MINIMA_PCT', '50')
 # Quién puede marcar «Diseño listo» por Roque (27/11/2026: solo Lucas cierra diseño y cotización).
