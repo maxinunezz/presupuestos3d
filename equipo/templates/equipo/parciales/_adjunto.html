@@ -1,0 +1,9 @@
+<div class="adjunto" id="adjunto-{{ a.pk }}">
+  <a class="adjunto__vista" href="/archivo/{{ a.pk }}/" target="_blank" rel="noopener">
+    {% if a.clase == 'imagen' %}<img src="/archivo/{{ a.pk }}/?mini=1" alt="{{ a.nombre }}" loading="lazy">{% else %}<i data-lucide="box"></i>{% endif %}
+    <span class="formato">{{ a.formato|upper }}</span></a>
+  <span class="adjunto__nombre" title="{{ a.nombre }}">{{ a.nombre }}</span>
+  <span class="adjunto__meta">{{ a.subido_por }} · {{ a.subido|date:"d/m H:i" }}</span>
+  <span class="adjunto__acc"><a class="btn btn--fantasma" style="min-height:34px;padding:0 10px" href="/archivo/{{ a.pk }}/?bajar=1"><i data-lucide="download" class="ico-sm"></i>Bajar</a>
+  <button class="btn btn--fantasma" style="min-height:34px;padding:0 10px" hx-post="/adjunto/{{ a.pk }}/papelera/" hx-target="#adjunto-{{ a.pk }}" hx-swap="delete" hx-confirm="El archivo va a la papelera (se puede recuperar desde el admin)." data-titulo="¿Mandar {{ a.nombre }} a la papelera?" data-si="Mandar a la papelera"><i data-lucide="trash-2" class="ico-sm"></i></button></span>
+</div>

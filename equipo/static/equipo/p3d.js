@@ -1,0 +1,107 @@
+/* presupuestos3d — JS chico: tema, diálogos, avisos, kanban (SortableJS), subida de archivos, Roque IA. */
+(function () {
+  const html = document.documentElement;
+  let tema = null;
+  try { tema = localStorage.getItem('p3d-tema'); } catch (e) { /* sin storage */ }
+  html.classList.toggle('oscuro', (tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro')) === 'oscuro');
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-accion]');
+    if (!t) { if (e.target.tagName === 'DIALOG') e.target.close(); return; }
+    const a = t.dataset.accion;
+    if (a === 'tema') {
+      const o = !html.classList.contains('oscuro'); html.classList.toggle('oscuro', o);
+      try { localStorage.setItem('p3d-tema', o ? 'oscuro' : 'claro'); } catch (err) { /* nada */ }
+    }
+    if (a === 'abrir') document.getElementById(t.dataset.destino)?.showModal();
+    if (a === 'cerrar') t.closest('dialog')?.close();
+    if (a === 'cerrar-aviso') cerrarAviso(t.closest('.aviso'));
+    if (a === 'cerrar-panel') { document.getElementById('panel').innerHTML = ''; history.replaceState(null, '', t.dataset.volver || location.pathname.replace(/T-\d+\/?$/, '')); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('[data-accion="cerrar-panel"]')?.click(); });
+  function cerrarAviso(el) { if (!el) return; el.classList.add('saliendo'); setTimeout(() => el.remove(), 300); }
+
+  // Confirmación propia (en vez de window.confirm) para lo que no se puede deshacer
+  document.addEventListener('htmx:confirm', (e) => {
+    const q = e.detail.question; if (!q) return;
+    e.preventDefault();
+    const d = document.getElementById('confirmar');
+    d.querySelector('[data-texto]').textContent = q;
+    d.querySelector('[data-titulo]').textContent = e.detail.elt.dataset.titulo || '¿Seguro?';
+    d.querySelector('[data-si]').textContent = e.detail.elt.dataset.si || 'Sí';
+    d.querySelector('[data-si]').onclick = () => { d.close(); e.detail.issueRequest(true); };
+    d.showModal();
+  });
+
+  // Kanban: solo se puede soltar en la columna siguiente, y solo si te toca (data-puede="1")
+  function kanban(root) {
+    const tablero = document.querySelector('.kanban');
+    if (!tablero || !window.Sortable || !matchMedia('(pointer: fine)').matches) return;
+    const cols = [...tablero.querySelectorAll('.columna')];
+    tablero.querySelectorAll('.columna__lista:not([data-ok])').forEach((lista) => {
+      lista.dataset.ok = '1';
+      Sortable.create(lista, {
+        group: { name: 'kanban', pull: (to, from, el) => el.dataset.puede === '1', put: true },
+        animation: 160, sort: false, filter: 'a, button, input', preventOnFilter: false,
+        onStart: (e) => {
+          const i = cols.indexOf(lista.closest('.columna')), sig = cols[i + 1];
+          tablero.classList.add('arrastrando'); cols[i].classList.add('columna--origen');
+          if (sig && e.item.dataset.puede === '1') sig.classList.add('columna--valida');
+        },
+        onMove: (e) => e.to === e.from || e.to.closest('.columna').classList.contains('columna--valida'),
+        onEnd: (e) => {
+          tablero.classList.remove('arrastrando'); cols.forEach((c) => c.classList.remove('columna--valida', 'columna--origen'));
+          if (e.from === e.to) return;
+          const boton = e.item.querySelector('[data-avanzar]');
+          if (boton) { boton.click(); } else { e.from.appendChild(e.item); }
+        },
+      });
+    });
+  }
+  function taller() {
+    const t = document.querySelector('.kanban[data-taller]');
+    if (!t || !window.Sortable) return;
+    t.querySelectorAll('.columna__lista:not([data-ok])').forEach((lista) => {
+      lista.dataset.ok = '1';
+      Sortable.create(lista, { group: 'taller', animation: 160, sort: false, filter: 'a, button, input', preventOnFilter: false,
+        onEnd: (e) => { if (e.from === e.to) return;
+          htmx.ajax('POST', `/taller/${e.item.id}/mover/${e.to.dataset.estado}/`, { source: e.item, target: e.item, swap: 'outerHTML' }); } });
+    });
+  }
+  // Indicador de columnas en el celular
+  function indicador() {
+    const t = document.querySelector('.kanban'), bs = document.querySelectorAll('.indicador [data-col]');
+    if (!t || !bs.length || t.dataset.ind) return; t.dataset.ind = '1';
+    bs.forEach((b) => b.addEventListener('click', () => { const c = document.getElementById(b.dataset.col); c && t.scrollTo({ left: c.offsetLeft - t.offsetLeft, behavior: 'smooth' }); }));
+    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) bs.forEach((b) => b.setAttribute('aria-selected', b.dataset.col === en.target.id)); }), { root: t, threshold: .6 });
+    t.querySelectorAll('.columna').forEach((c) => io.observe(c));
+  }
+  // Subida: arrastrar y soltar archivos sobre la zona
+  function subida(root) {
+    root.querySelectorAll('.subida:not([data-ok])').forEach((z) => {
+      z.dataset.ok = '1';
+      const input = z.querySelector('input[type=file]');
+      ['dragenter', 'dragover'].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.add('encima'); }));
+      ['dragleave', 'drop'].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.remove('encima'); }));
+      z.addEventListener('drop', (e) => { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); });
+    });
+  }
+  // Roque IA: siempre mostrar lo último
+  function chatAbajo() { const m = document.getElementById('mensajes'); if (m) m.scrollTop = m.scrollHeight; }
+
+  function iniciar(root) {
+    window.lucide && lucide.createIcons();
+    root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
+    kanban(root); taller(); indicador(); subida(root); chatAbajo();
+    if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
+  }
+  document.addEventListener('DOMContentLoaded', () => iniciar(document));
+  document.addEventListener('htmx:afterSwap', (e) => iniciar(e.target));
+  document.addEventListener('htmx:oobAfterSwap', (e) => iniciar(e.target));
+  document.addEventListener('p3d:visor-listo', () => iniciar(document));
+  document.addEventListener('htmx:responseError', () => {
+    const a = document.createElement('div'); a.className = 'aviso aviso--error';
+    a.innerHTML = '<span>No se guardó. Revisá la conexión y probá de nuevo.</span>';
+    document.getElementById('avisos').appendChild(a); iniciar(document);
+  });
+})();

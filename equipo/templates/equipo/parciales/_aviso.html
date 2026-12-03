@@ -1,0 +1,1 @@
+<div class="aviso{% if error %} aviso--error{% endif %}"{% if oob %} hx-swap-oob="beforeend:#avisos"{% endif %}><i data-lucide="{{ error|yesno:'circle-alert,check' }}"></i><span>{{ texto }}</span><button data-accion="cerrar-aviso" aria-label="Cerrar"><i data-lucide="x" class="ico-sm"></i></button></div>

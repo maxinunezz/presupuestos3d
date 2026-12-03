@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from . import etapas
@@ -35,7 +36,13 @@ def puede(user, permiso):
     (IT) pero no aprueba pedidos (decisión del 26/11/2026). Así el kanban respeta los roles reales."""
     if not user or not user.is_authenticated or not user.is_active:
         return False
-    return permiso in user.get_group_permissions() or permiso in user.get_user_permissions()
+    if not hasattr(user, "_permisos_reales"):
+        # Ojo: user.get_group_permissions() devuelve TODOS los permisos si es superusuario; acá se leen a mano.
+        from django.contrib.auth.models import Permission
+        qs = Permission.objects.filter(Q(group__user=user) | Q(user=user)).values_list(
+            "content_type__app_label", "codename")
+        user._permisos_reales = {f"{app}.{codename}" for app, codename in qs}
+    return permiso in user._permisos_reales
 
 
 def ve_plata(user):
@@ -133,7 +140,7 @@ def acciones(t, user):
             else:
                 out.append(Accion("al_cliente", "Mandar al cliente"))
     elif est.etapa in ("imprimir", "imprimiendo") and (user.is_staff and user.has_perm("production.view_productionjob")):
-        out.append(Accion("cola", "Ver la cola de impresión", url="/admin/production/tablero/"))
+        out.append(Accion("cola", "Ver la cola de impresión", url="/admin/production/colaproduccion/"))
     elif est.etapa == "post" and puede(user, "equipo.terminar_post"):
         out.append(Accion("terminar_post", "Pasar a Listo para entregar", avanza=True))
     elif est.etapa == "listo" and puede(user, "equipo.entregar_pedido"):

@@ -1,0 +1,260 @@
+"""Kanban de producción: la tarjeta refleja el pedido real, las acciones respetan los controles y los roles."""
+from decimal import Decimal
+from io import BytesIO
+
+from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+
+from budgets.models import PagoPresupuesto, Presupuesto, PresupuestoItem, Producto
+from budgets.tests import add_pieza, make_producto
+from inventory.models import Filament
+from production.models import Maquina, ProductionJob
+
+from . import etapas, servicios
+from .models import Adjunto, Evento, Pagina, Persona, Tarjeta, VersionPagina
+
+
+class _Base(TestCase):
+    def setUp(self):
+        Maquina.objects.create(name="Bambu", is_active=True, supports_multicolor=True)
+        self.fil = Filament.objects.create(brand="G", material_type="PLA", color="Rojo", cost_per_kg=Decimal("10000"),
+                                           stock_grams=Decimal("10000"))
+        self.prod = make_producto(name="Cortante", sale_price=Decimal("1000"))
+        add_pieza(self.prod, self.fil, Decimal("100"))
+        self.lucas = self._usuario("admin2", "Dirección", superuser=True)
+        self.maxi = self._usuario("admin", "Producción", superuser=True)
+        self.dana = self._usuario("admin3", "Diseño")
+        self.otro = User.objects.create_user("miguel", password="x")
+
+    def _usuario(self, username, grupo, superuser=False):
+        u = User.objects.create_user(username, password="x", is_staff=True, is_superuser=superuser)
+        u.groups.add(Group.objects.get(name=grupo))
+        nombre = {"admin2": "Lucas", "admin": "Maxi", "admin3": "Dana"}[username]
+        Persona.objects.filter(nombre=nombre).update(usuario=u)
+        return u
+
+    def _pedido(self, cantidad=2, producto=None, vendedor="Lucas", sena=True):
+        p = Presupuesto.objects.create(client_name="Panadería Sol", vendedor=vendedor)
+        PresupuestoItem.objects.create(presupuesto=p, producto=producto or self.prod, quantity=cantidad)
+        if sena:
+            PagoPresupuesto.objects.create(presupuesto=p, tipo="SENA", monto=p.total / 2, medio_pago="TRANSFERENCIA")
+        servicios.sincronizar(p)
+        return p
+
+    def _tarjeta(self, p):
+        return Tarjeta.objects.get(presupuesto=p)
+
+    def _etapa(self, p):
+        p.refresh_from_db()
+        return etapas.calcular(p).etapa
+
+
+class PersonasYGruposTests(_Base):
+    def test_grupos_creados(self):
+        self.assertEqual(set(Group.objects.values_list("name", flat=True)) >= {"Dirección", "Producción", "Diseño", "Ventas"}, True)
+
+    def test_superusuario_sin_grupo_no_aprueba(self):
+        u = User.objects.create_superuser("root", password="x")
+        p = self._pedido()
+        self.assertEqual(servicios.acciones(self._tarjeta(p), u), [])
+
+
+class EtapasTests(_Base):
+    def test_recorrido_completo_refleja_el_pedido(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        self.assertEqual(t.etapa_vista, "confirmar")
+        self.assertEqual(t.dueno.nombre, "Lucas")
+        self.assertGreaterEqual(t.numero, 236)
+
+        servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        t.refresh_from_db()
+        self.assertEqual((t.etapa_vista, t.dueno.nombre), ("imprimir", "Maxi"))
+
+        j = p.jobs.first()
+        j.status = ProductionJob.Status.PRINTING
+        j.save()
+        servicios.sincronizar(p)
+        self.assertEqual(self._etapa(p), "imprimiendo")
+
+        for j in p.jobs.all():
+            j.status = ProductionJob.Status.DONE
+            j.save()
+        p.sync_status_from_jobs()
+        servicios.sincronizar(p)
+        self.assertEqual(self._etapa(p), "post")
+
+        servicios.ejecutar(self._tarjeta(p), "terminar_post", self.maxi)
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Lucas")
+
+        servicios.ejecutar(self._tarjeta(p), "entregar", self.lucas)
+        self.assertEqual(self._etapa(p), "entregado")
+        textos = list(Evento.objects.filter(tarjeta__presupuesto=p, tipo="etapa").values_list("texto", flat=True))
+        self.assertIn("Pasó a Post-impresión", textos)
+
+    def test_sin_sena_no_se_confirma_y_queda_registrado(self):
+        p = self._pedido(sena=False)
+        t = self._tarjeta(p)
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta la seña: cargala para confirmar el pedido")
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "confirmar")
+        self.assertTrue(Evento.objects.filter(tarjeta=t, tipo="rechazo").exists())
+
+    def test_diseno_cliente_y_listo(self):
+        nuevo = make_producto(name="Topper", sale_price=Decimal("1000"), diseno_listo=False)
+        add_pieza(nuevo, self.fil, Decimal("50"))
+        p = self._pedido(producto=nuevo)
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "diseno")
+        t = self._tarjeta(p)
+        self.assertEqual(t.dueno.nombre, "Dana")
+        claves = [a.clave for a in servicios.acciones(t, self.dana)]
+        self.assertEqual(claves, ["al_cliente"])  # Dana no marca diseño listo
+        servicios.ejecutar(t, "al_cliente", self.dana)
+        self.assertTrue(etapas.calcular(p).traba.es_espera)
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(t, "diseno_listo", self.dana)
+        servicios.ejecutar(t, "diseno_listo", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        self.assertTrue(p.jobs.exists())
+
+    def test_maxi_no_confirma_ni_entrega(self):
+        p = self._pedido()
+        self.assertEqual(servicios.acciones(self._tarjeta(p), self.maxi), [])
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(self._tarjeta(p), "confirmar", self.maxi)
+
+    def test_cancelado_sale_del_tablero(self):
+        p = self._pedido()
+        p.status = Presupuesto.Status.CANCELLED
+        p.save()
+        servicios.sincronizar(p)
+        self.assertIsNotNone(self._tarjeta(p).archivada_en)
+
+    def test_numero_no_se_cambia_ni_se_borra(self):
+        t = self._tarjeta(self._pedido())
+        t.numero = 1
+        with self.assertRaises(ValueError):
+            t.save()
+        with self.assertRaises(ValueError):
+            Tarjeta.objects.get(pk=t.pk).delete()
+
+    def test_control_corrige_lo_cambiado_por_fuera(self):
+        p = self._pedido()
+        Tarjeta.objects.filter(presupuesto=p).update(etapa_vista="listo")
+        corregidas = servicios.sincronizar_todo()
+        self.assertIn((self._tarjeta(p).codigo, "listo", "confirmar"), corregidas)
+        self.assertTrue(Evento.objects.filter(tipo="correccion").exists())
+
+    def test_reasignar_solo_lucas_y_vale_hasta_cambiar_de_etapa(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.reasignar(t, Persona.objects.get(nombre="Dana"), self.maxi)
+        servicios.reasignar(t, Persona.objects.get(nombre="Maxi"), self.lucas)
+        servicios.sincronizar(p)
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Maxi")
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Maxi")  # imprimir → Maxi por regla
+
+
+class ComentariosAdjuntosTests(_Base):
+    def test_comentario_y_adjuntos(self):
+        t = self._tarjeta(self._pedido())
+        servicios.comentar(t, "El cliente mandó la foto", self.dana)
+        img = SimpleUploadedFile("remera.HEIC", b"x" * 10)
+        a = servicios.adjuntar(t, img, self.dana)
+        self.assertEqual((a.clase, a.formato, a.almacen, a.subido_por), ("imagen", "heic", "local", "Dana"))
+        stl = servicios.adjuntar(t, SimpleUploadedFile("oso.stl", b"solid x"), self.lucas)
+        self.assertEqual(stl.clase, "modelo")
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.adjuntar(t, SimpleUploadedFile("virus.exe", b"x"), self.lucas)
+        servicios.adjunto_a_papelera(a, self.lucas)
+        self.assertEqual(Adjunto.objects.filter(borrado_en__isnull=True).count(), 1)
+
+    @override_settings(EQUIPO_ADJUNTO_MAX_MB=0)
+    def test_limite_de_tamano(self):
+        t = self._tarjeta(self._pedido())
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.adjuntar(t, SimpleUploadedFile("a.stl", b"x" * 10), self.lucas)
+
+
+class PantallaTests(_Base):
+    def test_hay_que_entrar(self):
+        self.assertEqual(self.client.get("/kanban/").status_code, 302)
+
+    def test_kanban_lo_ven_todos_y_sin_plata(self):
+        self._pedido()
+        self.client.force_login(self.otro)
+        r = self.client.get("/kanban/")
+        self.assertContains(r, "Panadería Sol")
+        self.assertNotContains(r, "$")
+        self.assertNotContains(r, "Confirmar pedido")
+
+    def test_lucas_ve_el_boton_y_confirma_por_htmx(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/kanban/"), "Confirmar pedido")
+        r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self._etapa(p), "imprimir")
+
+    def test_rechazo_vuelve_con_motivo(self):
+        t = self._tarjeta(self._pedido(sena=False))
+        self.client.force_login(self.lucas)
+        r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
+        self.assertContains(r, "tarjeta--rebote")
+        self.assertContains(r, "No se pudo")
+
+    def test_ficha_comentar_y_adjuntar(self):
+        t = self._tarjeta(self._pedido())
+        self.client.force_login(self.dana)
+        self.assertContains(self.client.get(f"/kanban/{t.codigo}/"), t.codigo)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/comentar/", {"texto": "Hola"}), "Hola")
+        r = self.client.post(f"/kanban/{t.codigo}/adjuntar/", {"archivos": [SimpleUploadedFile("a.png", b"png")]})
+        self.assertContains(r, "a.png")
+        a = Adjunto.objects.get()
+        self.assertEqual(self.client.get(f"/archivo/{a.pk}/").status_code, 200)
+
+    def test_taller(self):
+        self.client.force_login(self.maxi)
+        r = self.client.post("/taller/nueva/", {"titulo": "Reparar Ender 3v3", "dueno": Persona.objects.get(nombre="Maxi").pk})
+        self.assertContains(r, "Reparar Ender 3v3")
+        t = Tarjeta.objects.get(tipo="taller")
+        self.client.post(f"/taller/{t.codigo}/mover/en_curso/")
+        t.refresh_from_db()
+        self.assertEqual(t.estado_taller, "en_curso")
+        self.assertContains(self.client.get("/taller/"), "Reparar Ender 3v3")
+
+    def test_manual_solo_con_permiso_y_con_versiones(self):
+        self.client.force_login(self.dana)
+        self.assertEqual(self.client.get("/manual/").status_code, 404)
+        self.client.force_login(self.maxi)
+        self.client.post("/manual/", {"contenido": "## Equipo\n- Lucas decide"})
+        self.assertEqual(Pagina.objects.get(slug="manual-roque").contenido, "## Equipo\n- Lucas decide")
+        self.assertEqual(VersionPagina.objects.count(), 1)
+
+    def test_inicio_y_busqueda(self):
+        p = self._pedido()
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/"), "Esperan tu aprobación")
+        self.assertContains(self.client.get("/buscar/", {"q": f"#{p.pk}"}), "Panadería Sol")
+
+    def test_menu_respeta_permisos(self):
+        self.client.force_login(self.otro)
+        r = self.client.get("/")
+        self.assertNotContains(r, "Manual de Roque")
+        self.assertNotContains(r, "Métricas")
+        self.client.force_login(self.lucas)
+        r = self.client.get("/")
+        self.assertContains(r, "Manual de Roque")
+        self.assertContains(r, "Métricas")
+
+    def test_roque_ia_sin_configurar(self):
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/roque/"), "todavía no está conectado")

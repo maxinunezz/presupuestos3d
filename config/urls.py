@@ -32,6 +32,8 @@ urlpatterns = [
     path('api/', include('config.api_urls')),
     # Vista set_language para el selector de idioma del admin (POST con 'language').
     path('i18n/', include('django.conf.urls.i18n')),
+    # Pantalla propia (kanban, Taller y varios, Roque IA, Manual): ver equipo/views.py
+    path('', include('equipo.urls')),
 ]
 
 # En desarrollo, servir los archivos subidos (ej: los .3mf de los productos).

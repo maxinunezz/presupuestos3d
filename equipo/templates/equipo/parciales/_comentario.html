@@ -1,0 +1,5 @@
+<div class="comentario" id="comentario-{{ c.pk }}">
+  <span class="avatar avatar--sm" data-persona="{{ c.autor|lower }}">{{ c.autor|slice:":2"|upper }}</span>
+  <div><div class="comentario__meta"><b style="color:var(--texto)">{{ c.autor }}</b>{{ c.creado|date:"d/m H:i" }}{% if c.editado %} · editado{% endif %}{% if c.origen == 'telegram' %} · por Telegram{% endif %}</div>
+  <div class="comentario__texto">{{ c.texto }}</div></div>
+</div>

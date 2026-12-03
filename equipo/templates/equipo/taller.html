@@ -1,0 +1,25 @@
+{% extends "equipo/base.html" %}
+{% block titulo %}Taller y varios{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>Taller y varios</h1><p>Lo que no es de un pedido: arreglos, mantenimiento, compras del taller.</p></div>
+  <button class="btn btn--principal" data-accion="abrir" data-destino="nueva-tarea"><i data-lucide="plus"></i>Nueva tarea</button></div>
+<div class="indicador" role="tablist">{% for c in columnas %}<button role="tab" data-col="col-{{ c.clave }}" data-etapa="{{ c.clave }}" aria-selected="{{ forloop.first|yesno:'true,false' }}"><span class="punto"></span>{{ c.nombre }} <b>{{ c.tarjetas|length }}</b></button>{% endfor %}</div>
+<div class="kanban" data-taller>
+{% for c in columnas %}
+  <section class="columna" id="col-{{ c.clave }}" data-etapa="{{ c.clave }}">
+    <div class="columna__cab"><span class="punto"></span>{{ c.nombre }} <span class="n">{{ c.tarjetas|length }}</span></div>
+    <div class="columna__lista" data-estado="{{ c.clave }}" {% if forloop.first %}id="lista-nuevas"{% endif %}>
+      {% for v in c.tarjetas %}{% include "equipo/parciales/_tarjeta_taller.html" %}{% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+<dialog id="nueva-tarea"><h3>Nueva tarea</h3>
+  <form hx-post="/taller/nueva/" hx-target="#lista-nuevas" hx-swap="afterbegin" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('dialog').close()}" style="display:grid;gap:14px">
+    <div class="campo"><label>Qué hay que hacer</label><input class="entrada" name="titulo" required placeholder="Ej.: Reparar Ender 3v3"></div>
+    <div class="campo"><label>De quién</label><select class="entrada" name="dueno"><option value="">Sin dueño</option>{% for p in personas %}<option value="{{ p.pk }}" {% if yo == p %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+    <div class="campo"><label>Para cuándo (opcional)</label><input class="entrada" type="date" name="fecha"></div>
+    <div class="pie"><button type="button" class="btn btn--fantasma" data-accion="cerrar">Cancelar</button><button class="btn btn--principal">Crear tarea</button></div>
+  </form></dialog>
+{% endblock %}
