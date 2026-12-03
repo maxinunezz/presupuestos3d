@@ -1,4 +1,4 @@
-{% if en_panel %}<div class="panel__fondo" data-accion="cerrar-panel" data-volver="{{ volver }}"></div><aside class="panel" role="dialog" aria-label="{{ v.codigo }}">{% endif %}
+{% load equipo_extras %}{% if en_panel %}<div class="panel__fondo" data-accion="cerrar-panel" data-volver="{{ volver }}"></div><aside class="panel" role="dialog" aria-label="{{ v.codigo }}">{% endif %}
 <div class="ficha" data-etapa="{{ v.etapa }}">
   <div class="ficha__cab">
     <span class="codigo" title="Número fijo: no se puede cambiar"><i data-lucide="lock"></i>{{ v.codigo }}</span>
@@ -19,7 +19,7 @@
     {% if v.pedido %}<dt>Productos</dt><dd>{% for i in v.pedido.items.all %}{% if i.quantity %}<div>{{ i.quantity }} × {{ i.producto.name }}</div>{% endif %}{% endfor %}
       {% if v.subestados %}<div class="subestados" style="margin-top:6px">{% for nombre, listo, espera, texto in v.subestados %}<span class="{% if listo %}ok{% elif espera %}espera{% endif %}">{% if listo %}<i data-lucide="check" class="ico-sm"></i>{{ nombre }}{% else %}{{ nombre }}: {{ texto }}{% endif %}</span>{% endfor %}</div>{% endif %}</dd>
       {% if v.pedido.description %}<dt>Notas del pedido</dt><dd style="white-space:pre-wrap">{{ v.pedido.description }}</dd>{% endif %}
-      {% if ve_plata %}<dt>Saldo</dt><dd>$ {{ v.pedido.saldo|floatformat:"0g" }}</dd>{% endif %}
+      {% if ve_plata %}<dt>Saldo</dt><dd>{{ v.pedido.saldo|pesos }}</dd>{% endif %}
     {% endif %}
   </dl>
 

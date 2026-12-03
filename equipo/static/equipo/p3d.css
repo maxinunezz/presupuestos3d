@@ -44,6 +44,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [data-lucide], svg.lucide { width: 18px; height: 18px; stroke-width: 1.6; flex: none; }
 .ico-sm, .ico-sm svg { width: 14px !important; height: 14px !important; }
 .oculto { display: none !important; }
+.logo-oscuro { display: none !important; }
+html.oscuro .logo-claro { display: none !important; }
+html.oscuro .logo-oscuro { display: block !important; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 6px; }
 
 /* ---------------------------------------------------------------- layout */

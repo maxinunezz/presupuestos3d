@@ -8,7 +8,9 @@ window.p3dVisor = async function (el) {
   const url = el.dataset.visor3d, formato = (el.dataset.formato || '').toLowerCase();
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(40, el.clientWidth / el.clientHeight, 0.1, 5000);
-  const render = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let render;
+  try { render = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { el.querySelector('.ayuda').textContent = 'Este navegador no puede mostrar el modelo en 3D: bajalo para verlo.'; return; }
   render.setPixelRatio(Math.min(devicePixelRatio, 2));
   render.setSize(el.clientWidth, el.clientHeight);
   el.prepend(render.domElement);

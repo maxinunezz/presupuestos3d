@@ -44,9 +44,14 @@ def _menu(request, activo):
         for app in admin.site.get_app_list(request):
             if app["app_label"] in ("equipo",):
                 continue
-            secciones.append({"nombre": str(app["name"]), "icono": ICONOS_SECCION.get(app["app_label"], "folder"),
-                              "items": [{"nombre": str(m["name"]), "url": m.get("admin_url") or "#"}
-                                        for m in app["models"] if m.get("admin_url")]})
+            items = [{"nombre": str(m["name"]), "url": m.get("admin_url") or "#"}
+                     for m in app["models"] if m.get("admin_url")]
+            igual = next((x for x in secciones if x["nombre"] == str(app["name"])), None)
+            if igual:  # modelos sueltos de una app que ya tiene sección (ej. Gastos recurrentes)
+                igual["items"] += items
+            else:
+                secciones.append({"nombre": str(app["name"]),
+                                  "icono": ICONOS_SECCION.get(app["app_label"], "folder"), "items": items})
     final = []
     if servicios.puede(u, "equipo.editar_manual"):
         final.append({"clave": "manual", "nombre": "Manual de Roque", "url": "/manual/", "icono": "book-open"})

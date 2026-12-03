@@ -17,7 +17,7 @@
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <div class="app"><div class="marco">
   <aside class="menu-lateral" aria-label="Menú">
-    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="" class="logo-claro"><span>presupuestos3d</span></a>
+    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="" class="logo-claro"><img src="{% static 'equipo/3darg-white.svg' %}" alt="" class="logo-oscuro"><span>presupuestos3d</span></a>
     {% for item in menu %}
       <a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span>{% if item.contador %}<span class="cuenta">{{ item.contador }}</span>{% endif %}</a>
     {% endfor %}
@@ -37,7 +37,7 @@
   </aside>
   <div class="principal">
     <header class="barra">
-      <a class="barra__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="3DARG"></a>
+      <a class="barra__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/3darg-white.svg' %}" alt="3DARG" class="logo-oscuro"></a>
       <div class="buscador"><i data-lucide="search"></i>
         <input class="entrada" type="search" name="q" placeholder="Buscá pedido, cliente o T-0236" autocomplete="off"
                hx-get="{% url 'buscar' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados">
