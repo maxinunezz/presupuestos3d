@@ -214,8 +214,7 @@ def resolver_solicitud(request, pk):
     texto = aprobaciones.resolver(s, request.POST.get("aprobar") == "1", servicios.nombre_de(request.user))
     s.refresh_from_db()
     r = HttpResponse(_aviso(texto, error=s.estado == "fallo"))
-    r["HX-Trigger"] = "tablero-cambio"
-    r["HX-Refresh"] = "true"
+    r["HX-Trigger"] = "tablero-cambio"  # la fila se va (el aviso va aparte, fuera de banda)
     return r
 
 
