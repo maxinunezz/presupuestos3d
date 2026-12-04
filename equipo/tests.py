@@ -669,7 +669,9 @@ class KanbanAjustesTests(_Base):
 
     def test_produccion_puede_entregar(self):
         self.assertTrue(servicios.puede(self.maxi, "equipo.entregar_pedido"))
-        self.assertFalse(servicios.puede(self.dana, "equipo.entregar_pedido"))
+        self.assertTrue(servicios.puede(self.dana, "equipo.entregar_pedido"))
+        self.assertTrue(servicios.puede(self.dana, "equipo.terminar_post"))
+        self.assertFalse(servicios.puede(self.dana, "equipo.ver_plata"))  # Dana sigue sin ver plata
 
     def test_archivar_pedidos_no_toca_el_pedido_ni_el_stock(self):
         from io import StringIO

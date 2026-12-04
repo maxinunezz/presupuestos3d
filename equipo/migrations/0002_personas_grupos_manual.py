@@ -15,7 +15,7 @@ GRUPOS = {
                   "equipo.terminar_post", "equipo.entregar_pedido", "equipo.reasignar_tarjeta", "equipo.ver_plata",
                   "equipo.editar_manual"],
     "Producción": ["equipo.terminar_post", "equipo.ver_plata", "equipo.editar_manual"],  # + entregar_pedido (0005)
-    "Diseño": ["equipo.disenio_cliente"],
+    "Diseño": ["equipo.disenio_cliente"],  # + terminar_post y entregar_pedido (0005)
     "Ventas": [],
 }
 MIEMBROS = {"admin2": "Dirección", "admin": "Producción", "admin3": "Diseño"}
