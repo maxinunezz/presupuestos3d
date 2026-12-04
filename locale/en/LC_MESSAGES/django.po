@@ -662,7 +662,7 @@ msgid "Ej: #FF0000. Opcional, para mostrar una muestra de color en el front."
 msgstr "E.g. #FF0000. Optional, to show a color swatch on the front end."
 
 msgid "Costo por kg"
-msgstr "Cost per kg"
+msgstr "Cost per lb (US$)"
 
 msgid "Stock disponible (g)"
 msgstr "Available stock (oz)"
@@ -1523,7 +1523,7 @@ msgid "Gramos usados (por corrida)"
 msgstr "Filament per run (oz)"
 
 msgid "Costo por gramo (congelado)"
-msgstr "Cost per gram (frozen)"
+msgstr "Cost per oz (US$, frozen)"
 
 msgid "Costo por gramo guardado al momento de costear. Si se deja vacío, se toma el precio actual del filamento."
 msgstr "Cost per gram saved at costing time. If left empty, the filament's current price is used."

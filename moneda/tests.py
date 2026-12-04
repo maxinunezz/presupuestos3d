@@ -143,3 +143,30 @@ class UnidadesTests(TestCase):
         self.client.post(f"/admin/inventory/filament/{fil.pk}/change/", datos)
         fil.refresh_from_db()
         self.assertEqual(fil.min_stock, Decimal("453.59"))
+
+
+class PreciosPorUnidadTests(TestCase):
+    def test_ida_y_vuelta_exacta_en_dolares(self):
+        import random
+
+        from .unidades import CampoConvertido
+        Cotizacion.objects.create(fecha=date(2026, 12, 4), venta=Decimal("1652.70"))
+        servicios._CACHE["cuando"] = 0.0
+        rnd = random.Random(7)
+        with translation.override("en"):
+            kg = CampoConvertido(unidad="$/kg", decimales_modelo=2)
+            g = CampoConvertido(unidad="$/g", decimales_modelo=4)
+            self.assertEqual(kg.prepare_value(Decimal("20000")), "5.489107")   # US$ por libra
+            self.assertEqual(kg.to_python("5.489107"), Decimal("20000.00"))
+            for _ in range(500):
+                p = Decimal(rnd.randint(1, 9_999_999)) / 100
+                self.assertEqual(kg.to_python(kg.prepare_value(p)), p)
+                pg = Decimal(rnd.randint(1, 9_999_999)) / 10000
+                self.assertEqual(g.to_python(g.prepare_value(pg)), pg)
+
+    def test_sin_cotizacion_queda_en_pesos(self):
+        from .unidades import CampoConvertido
+        servicios._CACHE["cuando"] = 0.0
+        with translation.override("en"):
+            kg = CampoConvertido(unidad="$/kg", decimales_modelo=2)
+            self.assertEqual(kg.prepare_value(Decimal("20000")), Decimal("20000"))

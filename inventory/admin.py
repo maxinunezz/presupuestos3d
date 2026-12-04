@@ -140,7 +140,9 @@ class FilamentAdmin(admin.ModelAdmin):
         # Los inputs de "Costo por kg" y "Stock mínimo" en el listado
         # (list_editable) salen muy anchos por defecto; los angostamos.
         if db_field.name in ("cost_per_kg", "min_stock") and formfield is not None:
-            formfield.widget.attrs["style"] = f"width: {self.NARROW_WIDTH};"
+            # en inglés el costo va en US$/lb con 6 decimales (ver moneda/unidades.py): un poco más ancho
+            ancho = "110px" if db_field.name == "cost_per_kg" else self.NARROW_WIDTH
+            formfield.widget.attrs["style"] = f"width: {ancho};"
         return formfield
 
     @admin.display(description=_("Descripción"))

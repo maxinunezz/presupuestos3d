@@ -122,6 +122,14 @@ def sufijo(unidad):
 
 # Cuántas unidades métricas tiene 1 unidad imperial, y cuál se muestra.
 _FACTOR = {"g": (G_POR_OZ, "oz"), "kg": (KG_POR_LB, "lb"), "cm": (CM_POR_IN, "in")}
+# Precios por unidad (pesos por kg / por g) → dólares por lb / por oz, con la cotización MEP vigente.
+_PRECIO = {"$/kg": (KG_POR_LB, "lb", "Cost per lb (US$)"), "$/g": (G_POR_OZ, "oz", "Cost per oz (US$)")}
+
+
+def _venta():
+    from .servicios import vigente
+    cot = vigente()
+    return cot.venta if cot else None
 
 
 class CampoConvertido(forms.DecimalField):
@@ -138,21 +146,30 @@ class CampoConvertido(forms.DecimalField):
         self.widget.attrs.setdefault("step", "any")
 
     def _activo(self):
-        return imperial() and self.unidad in _FACTOR
+        if not imperial():
+            return False
+        return self.unidad in _FACTOR or (self.unidad in _PRECIO and _venta() is not None)
+
+    def _a_metrico(self):
+        """Cuánto vale 1 unidad de lo que se ve, en lo que se guarda."""
+        if self.unidad in _FACTOR:
+            return _FACTOR[self.unidad][0]
+        # US$ por lb → pesos por kg: × cotización ÷ kg por lb
+        return _venta() / _PRECIO[self.unidad][0]
 
     def prepare_value(self, value):
         v = _dec(value)
         if v is None or not self._activo():
             return value
-        factor, _ = _FACTOR[self.unidad]
-        return f"{(v / factor).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP).normalize():f}"
+        # precios: 6 decimales para que, si no se toca, vuelva al mismo valor en pesos
+        q = Decimal("0.000001") if self.unidad in _PRECIO else Decimal("0.0001")
+        return f"{(v / self._a_metrico()).quantize(q, rounding=ROUND_HALF_UP).normalize():f}"
 
     def to_python(self, value):
         v = super().to_python(value)
         if v is None or not self._activo():
             return v
-        factor, _ = _FACTOR[self.unidad]
-        return (v * factor).quantize(Decimal(1).scaleb(-self.decimales_modelo), rounding=ROUND_HALF_UP)
+        return (v * self._a_metrico()).quantize(Decimal(1).scaleb(-self.decimales_modelo), rounding=ROUND_HALF_UP)
 
     def validate(self, value):
         super().validate(value)
@@ -174,6 +191,8 @@ CAMPOS = {
     ("budgets", "producto", "length_cm"): "cm",
     ("budgets", "producto", "width_cm"): "cm",
     ("budgets", "producto", "height_cm"): "cm",
+    ("inventory", "filament", "cost_per_kg"): "$/kg",
+    ("budgets", "piezafilamentline", "unit_cost"): "$/g",
 }
 
 
@@ -183,9 +202,16 @@ def campo_formulario(db_field, formfield):
     unidad = CAMPOS.get((meta.app_label, meta.model_name, db_field.name))
     if not unidad or formfield is None or not imperial():
         return formfield
+    if unidad in _PRECIO and _venta() is None:
+        return formfield  # sin cotización no se puede pasar a dólares: queda en pesos
     nuevo = CampoConvertido(unidad=unidad, decimales_modelo=db_field.decimal_places, required=formfield.required,
                             label=formfield.label, help_text=formfield.help_text, widget=formfield.widget,
-                            initial=formfield.initial, disabled=formfield.disabled)
+                            initial=formfield.initial, disabled=formfield.disabled,
+                            localize=getattr(formfield, "localize", False))
+    if unidad in _PRECIO:
+        nuevo.label = _PRECIO[unidad][2]
+        nuevo.help_text = "Entered in US dollars at the day's MEP rate; it's stored in Argentine pesos."
+        return nuevo
     _, imp = _FACTOR[unidad]
     etiqueta = str(formfield.label or "")
     if f"({imp})" in etiqueta:  # la traducción al inglés ya dice la unidad imperial
