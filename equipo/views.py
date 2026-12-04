@@ -22,7 +22,7 @@ from .models import Adjunto, Comentario, Pagina, Persona, Tarjeta, VersionPagina
 
 ICONOS_SECCION = {"metricas": "chart-no-axes-column", "caja": "wallet", "produccion": "printer",
                   "ventas_presupuestos": "file-text", "ecommerce": "shopping-bag", "inventario_compras": "package",
-                  "gastos": "receipt", "configuracion": "settings"}
+                  "gastos": "receipt", "configuracion": "settings", "otros": "ellipsis"}
 
 
 # ---------------------------------------------------------------- menú y helpers
@@ -30,21 +30,23 @@ ICONOS_SECCION = {"metricas": "chart-no-axes-column", "caja": "wallet", "producc
 def _menu(request, activo):
     """Menú en el orden de siempre: lo nuevo arriba, después las secciones del admin que el usuario puede ver."""
     u = request.user
+    # Orden del menú (05/12/2026): Inicio, Kanban (Producción, Tareas, Instrucciones), Roque AI (Chat, Registros,
+    # Presupuestos, Manual) y después las secciones del admin en el orden de config/admin_dashboard.py.
     propio = [
         {"clave": "inicio", "nombre": "Inicio", "url": "/", "icono": "house"},
-        # Kanban (04/12): desplegable con «Tareas» (las tarjetas de los pedidos) y «Varios» (lo que no es de un pedido)
         {"clave": "kanban_grupo", "nombre": "Kanban", "url": "/kanban/", "icono": "square-kanban",
-         "hijos": [{"clave": "kanban", "nombre": "Tareas", "url": "/kanban/",
+         "hijos": [{"clave": "kanban", "nombre": "Producción", "url": "/kanban/",
                     "contador": Tarjeta.objects.filter(tipo="pedido", archivada_en__isnull=True)
                                                .exclude(etapa_vista__in=["entregado", "cancelado", ""]).count()},
-                   {"clave": "taller", "nombre": "Varios", "url": "/taller/",
+                   {"clave": "taller", "nombre": "Tareas", "url": "/taller/",
                     "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
                                                .exclude(estado_taller__in=["hecha", "idea"]).count()},
                    {"clave": "instrucciones", "nombre": "Instrucciones", "url": "/kanban/instrucciones/"}]},
-        {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot",
+        {"clave": "roque", "nombre": "Roque AI", "url": "/roque/", "icono": "bot",
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
-                   {"clave": "roque_registro", "nombre": "Registro", "url": "/roque/registro/"}]},
+                   {"clave": "roque_registro", "nombre": "Registros", "url": "/roque/registro/"}]},
     ]
+    roque = propio[2]["hijos"]
     secciones, config_url = [], None
     if u.is_staff:
         for app in admin.site.get_app_list(request):
@@ -53,23 +55,29 @@ def _menu(request, activo):
             if app["app_label"] == "configuracion":  # no va en el menú: se entra por el engranaje, al lado de Salir
                 config_url = "/configuracion/"
                 continue
+            if app["app_label"] == "roque":  # «Registros de Roque» del admin = Roque AI → Presupuestos
+                for m in app["models"]:
+                    if m.get("admin_url"):
+                        roque.append({"clave": "roque_presupuestos", "nombre": "Presupuestos", "url": m["admin_url"],
+                                      "admin": True})
+                continue
             items = [{"nombre": str(m["name"]), "url": m.get("admin_url") or "#",
                       "activo": bool(m.get("admin_url")) and request.path.startswith(m["admin_url"])}
                      for m in app["models"] if m.get("admin_url")]
             igual = next((x for x in secciones if x["nombre"] == str(app["name"])), None)
-            if igual:  # modelos sueltos de una app que ya tiene sección (ej. Gastos recurrentes)
+            if igual:  # modelos sueltos de una app que ya tiene sección
                 igual["items"] += items
             else:
                 secciones.append({"nombre": str(app["name"]),
                                   "icono": ICONOS_SECCION.get(app["app_label"], "folder"), "items": items})
     for s in secciones:
         s["abierta"] = any(m["activo"] for m in s["items"])
-    final = []
     if servicios.puede(u, "equipo.editar_manual"):
-        final.append({"clave": "manual", "nombre": "Manual de Roque", "url": "/manual/", "icono": "book-open"})
-    for item in propio + final:
+        roque.append({"clave": "manual", "nombre": "Manual", "url": "/manual/"})
+    final = []
+    for item in propio:
         for h in item.get("hijos", []):
-            h["activo"] = h["clave"] == activo
+            h["activo"] = h["clave"] == activo or (h.get("admin") and request.path.startswith(h["url"]))
         item["activo"] = item["clave"] == activo or any(h["activo"] for h in item.get("hijos", []))
     config_activo = activo == "configuracion" or request.path.startswith(("/admin/auth/", "/admin/authtoken/"))
     return {"menu": propio, "menu_secciones": secciones, "menu_final": final, "yo": Persona.de_usuario(u),
@@ -183,6 +191,14 @@ def inicio(request):
     trabadas = [v for v in tarjetas if v.traba and not v.traba.es_espera and v.etapa != "entregado"]
     taller = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True, dueno=yo)
               .exclude(estado_taller__in=["hecha", "idea"]) if yo else Tarjeta.objects.none())
+    # Diseño listo sin presupuesto (05/12/2026): sin pedido no hay tarjeta en Producción; se avisa para cargarlo
+    sin_presupuesto = []
+    if request.user.is_staff and (servicios.puede(request.user, "equipo.confirmar_pedido")
+                                  or servicios.puede(request.user, "equipo.disenio_cliente")):
+        from budgets.models import Producto
+        sin_presupuesto = list(Producto.objects.filter(
+            estado_diseno=Producto.EstadoDiseno.LISTO, is_active=True, presupuesto_items__isnull=True,
+            created_at__gte=timezone.now() - timedelta(days=14)).order_by("-updated_at")[:8])
     stock_bajo = []
     if request.user.is_staff:
         from django.db.models import F
@@ -197,7 +213,7 @@ def inicio(request):
         if aprobaciones.con_aprobacion(request.user) else []
     return render(request, "equipo/inicio.html", _ctx(
         request, "inicio", mias=mias, entregas=entregas, aprobar=aprobar, trabadas=trabadas,
-        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos,
+        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos, sin_presupuesto=sin_presupuesto,
         taller=[Vista(t, request.user) for t in taller], stock_bajo=stock_bajo, hoy=hoy))
 
 

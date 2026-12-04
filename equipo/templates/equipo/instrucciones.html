@@ -7,10 +7,10 @@
   <section class="bloque">
     <h2><i data-lucide="info"></i>{% translate "Lo primero" %}</h2>
     <ul>
-      <li>{% translate "En «Tareas» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna." %}</li>
+      <li>{% translate "En «Producción» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna." %}</li>
       <li>{% translate "Para que avance, se hace lo que el pedido necesita (cobrar la seña, terminar el diseño, imprimir…). Cuando la acción es tuya, la tarjeta tiene un botón. También podés arrastrarla, pero solo a la columna siguiente y solo si ese botón está." %}</li>
       <li>{% translate "Los tableros se actualizan solos: al toque con lo que hacés vos y en unos segundos con lo que hacen los demás." %}</li>
-      <li>{% translate "«Varios» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba." %}</li>
+      <li>{% translate "«Tareas» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba." %}</li>
     </ul>
   </section>
 
@@ -20,9 +20,10 @@
       <li data-etapa="confirmar"><span class="punto"></span><div><b>{% translate "A confirmar" %}</b>
         <p>{% translate "El presupuesto está en Borrador o Enviado." %}</p>
         <p><b>{% translate "Para avanzar:" %}</b> {% translate "tocar «Confirmar pedido». Lo confirma Lucas; Dana (y cualquiera que no sea Lucas) lo pide y Lucas lo aprueba. El único filtro es el OK de Lucas: la seña no frena, pero si falta, la tarjeta muestra «Falta cobrar la seña» en rojo hasta que se cobre." %}</p></div></li>
-      <li data-etapa="diseno"><span class="punto"></span><div><b>{% translate "Diseño" %}</b>
-        <p>{% translate "El pedido está confirmado, pero algún producto no tiene el diseño listo." %}</p>
-        <p><b>{% translate "Para avanzar:" %}</b> {% translate "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta. Cuando está aprobado, «Marcar diseño listo»: lo marca Lucas; Dana lo pide y Lucas lo aprueba. Ahí las piezas entran a la cola de impresión." %}</p></div></li>
+      <li data-etapa="diseno"><span class="punto"></span><div><b>{% translate "Confirmado" %}</b>
+        <p>{% translate "Lucas ya lo confirmó, pero a algún producto le falta el diseño listo o el costeo (la ficha del producto). La tarjeta dice qué falta." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta; cuando está aprobado, «Marcar diseño listo» (lo marca Lucas; Dana lo pide y Lucas lo aprueba). Si falta el costeo, «Cargar el costeo» lleva a la ficha del producto. Con las cuatro cosas (presupuesto, OK de Lucas, diseño listo y costeo) pasa solo a Para imprimir." %}</p>
+        <p>{% translate "Si un producto tiene el diseño listo pero no tiene presupuesto, no hay tarjeta: aparece en Inicio como «Diseño listo sin presupuesto» para cargarlo." %}</p></div></li>
       <li data-etapa="imprimir"><span class="punto"></span><div><b>{% translate "Para imprimir" %}</b>
         <p>{% translate "Las piezas ya están en la cola de impresión y todavía no empezó ninguna." %}</p>
         <p><b>{% translate "Para avanzar:" %}</b> {% translate "en Producción → Cola, tocar «Empezar» en un trabajo. La tarjeta pasa sola a Imprimiendo." %}</p></div></li>

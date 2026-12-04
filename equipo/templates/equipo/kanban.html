@@ -1,8 +1,8 @@
 {% extends "equipo/base.html" %}{% load i18n %}
-{% block titulo %}{% translate "Tareas" %}{% endblock %}
+{% block titulo %}{% translate "Producción" %}{% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>{% translate "Tareas" %}</h1><p>{% translate "Un pedido por tarjeta. Avanza solo cuando el pedido avanza" %}.</p></div>
+<div class="cabecera"><div><h1>{% translate "Producción" %}</h1><p>{% translate "Un pedido por tarjeta. Avanza solo cuando el pedido avanza" %}.</p></div>
   {% if perms.budgets.add_presupuesto %}<a class="btn btn--principal" href="/admin/budgets/presupuesto/add/"><i data-lucide="plus"></i>{% translate "Nuevo pedido" %}</a>{% endif %}</div>
 <form class="filtros" hx-get="/kanban/" hx-target="#tablero" hx-push-url="true" hx-trigger="change">
   <label class="chip{% if filtros.mias %} activo{% endif %}"><input type="checkbox" name="mias" value="1" hidden {% if filtros.mias %}checked{% endif %}>{% translate "Mías" %}</label>

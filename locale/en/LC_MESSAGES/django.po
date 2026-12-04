@@ -181,6 +181,96 @@ msgstr "Change the order status"
 msgid "Cambiar la etapa de diseño de un producto"
 msgstr "Change a product's design stage"
 
+msgid "Confirmado"
+msgstr "Confirmed"
+
+msgid "Cargar el costeo"
+msgstr "Add the costing"
+
+msgid "Falta el diseño listo"
+msgstr "Design not ready yet"
+
+msgid "Diseño listo sin presupuesto"
+msgstr "Design ready without a quote"
+
+msgid "Cargá el presupuesto para que aparezca en Producción"
+msgstr "Create the quote so it shows up in Production"
+
+msgid "Lucas ya lo confirmó, pero a algún producto le falta el diseño listo o el costeo (la ficha del producto). La tarjeta dice qué falta."
+msgstr "Lucas already confirmed it, but some product is missing its ready design or its costing (the product sheet). The card says what's missing."
+
+msgid "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta; cuando está aprobado, «Marcar diseño listo» (lo marca Lucas; Dana lo pide y Lucas lo aprueba). Si falta el costeo, «Cargar el costeo» lleva a la ficha del producto. Con las cuatro cosas (presupuesto, OK de Lucas, diseño listo y costeo) pasa solo a Para imprimir."
+msgstr "Dana uses «Send to customer» or «Back to design» while it's adjusted; once approved, «Mark design ready» (Lucas marks it; Dana requests it and Lucas approves). If the costing is missing, «Add the costing» opens the product sheet. With all four (quote, Lucas's OK, ready design and costing) it moves to Ready to print on its own."
+
+msgid "Si un producto tiene el diseño listo pero no tiene presupuesto, no hay tarjeta: aparece en Inicio como «Diseño listo sin presupuesto» para cargarlo."
+msgstr "If a product's design is ready but it has no quote, there's no card: it shows up on Home as «Design ready without a quote» so it can be created."
+
+msgid "Roque AI"
+msgstr "Roque AI"
+
+msgid "Registros"
+msgstr "Logs"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Producción"
+msgstr "Production"
+
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Ventas y Presupuestos"
+msgstr "Sales & Quotes"
+
+msgid "Inventario y Compras"
+msgstr "Inventory & Purchases"
+
+msgid "Otros"
+msgstr "Other"
+
+msgid "General"
+msgstr "General"
+
+msgid "Costos"
+msgstr "Costs"
+
+msgid "Movimientos"
+msgstr "Movements"
+
+msgid "Cuentas"
+msgstr "Accounts"
+
+msgid "Registro de clientes"
+msgstr "Customer registry"
+
+msgid "Pedidos"
+msgstr "Orders"
+
+msgid "Historial de ventas"
+msgstr "Sales history"
+
+msgid "Topes de gasto"
+msgstr "Expense limits"
+
+msgid "Maquinaria"
+msgstr "Machinery"
+
+msgid "Categorías de herramientas"
+msgstr "Tool categories"
+
+msgid "Categorías de agregados"
+msgstr "Add-on categories"
+
+msgid "Roque AI todavía no está conectado a Roque. Lo activa IT"
+msgstr "Roque AI is not connected to Roque yet. IT turns it on"
+
+msgid "En «Producción» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna."
+msgstr "In «Production» each card is an order. Its stage comes from the real order: you can't drag it to any column."
+
+msgid "«Tareas» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba."
+msgstr "«Tasks» (anything that isn't an order) is sorted by area: Design, Marketing & Content, Administration, IT and Maintenance. Dragging a card to another column changes its area. The status (Idea, To do, In progress, Done) is on the card: change it from the card details and filter it at the top."
+
 msgid "Sin área"
 msgstr "No area"
 
@@ -219,9 +309,6 @@ msgstr "Order #%(pk)s confirmed without the full deposit: $%(falta)s missing."
 
 msgid "Seña pendiente (50%):"
 msgstr "Pending deposit (50%):"
-
-msgid "Tareas"
-msgstr "Tasks"
 
 msgid "Varios"
 msgstr "Misc"
@@ -956,9 +1043,6 @@ msgstr "Inventory"
 
 msgid "Presupuestos"
 msgstr "Budgets"
-
-msgid "Producción"
-msgstr "Production"
 
 msgid "Gastos"
 msgstr "Expenses"
@@ -2650,9 +2734,6 @@ msgstr "By payment method"
 msgid "PANEL DE VENTAS (cobros)"
 msgstr "SALES PANEL (payments)"
 
-msgid "Pedidos"
-msgstr "Orders"
-
 msgid "Sin especificar"
 msgstr "Not specified"
 
@@ -3407,9 +3488,6 @@ msgstr "Expense"
 
 msgid "Siempre positivo; el signo lo da el tipo (Ingreso/Egreso)."
 msgstr "Always positive; the sign is given by the type (Income/Expense)."
-
-msgid "Confirmado"
-msgstr "Confirmed"
 
 msgid "Descartado"
 msgstr "Discarded"

@@ -72,96 +72,49 @@ from django.utils.translation import gettext_lazy as _
 # clase del modelo), ...]). El orden de las listas define el orden en
 # pantalla, tanto de las secciones como de los modelos dentro de cada una.
 _SECTIONS = [
-    (
-        "metricas",
-        _("Métricas"),
-        [
-            ("budgets", "Metricas"),
-            ("budgets", "MetricasVentas"),
-            ("budgets", "VentasEcommerce"),
-            ("caja", "PanelCaja"),
-            ("budgets", "PanelCostos"),
-            ("gastos", "PanelGastos"),
-            ("budgets", "Socio"),
-        ],
-    ),
-    (
-        "caja",
-        _("Caja"),
-        [
-            ("caja", "CuentaCaja"),
-            ("caja", "MovimientoCaja"),
-        ],
-    ),
-    (
-        "produccion",
-        _("Producción"),
-        [
-            ("production", "Tablero"),
-            ("production", "ColaProduccion"),
-            ("production", "ProductionJob"),
-            ("production", "Prototipo"),
-            ("production", "Maquina"),
-            ("production", "Herramienta"),
-            ("production", "HerramientaCategoria"),
-        ],
-    ),
-    (
-        "ventas_presupuestos",
-        _("Ventas y presupuestos"),
-        [
-            ("budgets", "PanelVentas"),
-            ("budgets", "CanalVenta"),
-            ("budgets", "Presupuesto"),
-            ("budgets", "Cliente"),
-            ("budgets", "Producto"),
-            ("budgets", "Pieza"),
-            ("budgets", "StockProductos"),
-            ("budgets", "StockPiezas"),
-        ],
-    ),
-    (
-        "ecommerce",
-        _("eCommerce"),
-        [
-            ("budgets", "PedidoOnline"),
-            ("budgets", "HistorialPedidoProducido"),
-        ],
-    ),
-    (
-        "inventario_compras",
-        _("Inventario y compras"),
-        [
-            ("inventory", "StockTotals"),
-            ("inventory", "StockMovement"),
-            ("inventory", "Compra"),
-            ("inventory", "Filament"),
-            ("inventory", "Aggregate"),
-            ("inventory", "AggregateCategory"),
-            ("inventory", "AjusteStock"),
-        ],
-    ),
-    (
-        "gastos",
-        _("Gastos"),
-        [
-            ("gastos", "Gasto"),
-            ("gastos", "CategoriaGasto"),
-            ("gastos", "TopeGasto"),
-            ("gastos", "AreaResponsable"),
-            ("gastos", "MedioPagoGasto"),
-        ],
-    ),
-    (
-        "configuracion",
-        _("Configuración"),
-        [
-            ("auth", "Group"),
-            ("auth", "User"),
-            ("authtoken", "TokenProxy"),
-        ],
-    ),
+    # Orden y nombres del menú pedidos por el dueño (05/12/2026). Los nombres cortos del menú van en NOMBRES.
+    ("metricas", _("Métricas"), [
+        ("budgets", "Metricas"), ("budgets", "MetricasVentas"), ("budgets", "VentasEcommerce"),
+        ("budgets", "PanelCostos"), ("gastos", "PanelGastos"), ("caja", "PanelCaja"), ("budgets", "Socio"),
+    ]),
+    ("caja", _("Caja"), [("caja", "MovimientoCaja"), ("caja", "CuentaCaja")]),
+    ("ventas_presupuestos", _("Ventas y Presupuestos"), [
+        ("budgets", "PanelVentas"), ("budgets", "Presupuesto"), ("budgets", "Producto"), ("budgets", "Pieza"),
+        ("budgets", "StockProductos"), ("budgets", "StockPiezas"), ("budgets", "Cliente"), ("budgets", "CanalVenta"),
+    ]),
+    ("ecommerce", _("eCommerce"), [("budgets", "PedidoOnline"), ("budgets", "HistorialPedidoProducido")]),
+    ("gastos", _("Gastos"), [
+        ("gastos", "Gasto"), ("gastos", "GastoRecurrente"), ("gastos", "TopeGasto"), ("gastos", "CategoriaGasto"),
+        ("gastos", "MedioPagoGasto"), ("gastos", "AreaResponsable"),
+    ]),
+    ("produccion", _("Producción"), [
+        ("production", "Tablero"), ("production", "ColaProduccion"), ("production", "ProductionJob"),
+        ("production", "Prototipo"), ("production", "Maquina"), ("production", "Herramienta"),
+        ("production", "HerramientaCategoria"),
+    ]),
+    ("inventario_compras", _("Inventario y Compras"), [
+        ("inventory", "StockTotals"), ("inventory", "Compra"), ("inventory", "Filament"), ("inventory", "Aggregate"),
+        ("inventory", "StockMovement"), ("inventory", "AjusteStock"), ("inventory", "AggregateCategory"),
+    ]),
+    ("otros", _("Otros"), [("moneda", "Cotizacion")]),
+    # Roque AI (en el menú propio, no acá): los «Registros de Roque» se muestran como Roque AI → Presupuestos
+    ("roque", _("Roque AI"), [("budgets", "RegistroAgente")]),
+    ("configuracion", _("Configuración"), [("auth", "Group"), ("auth", "User"), ("authtoken", "TokenProxy")]),
 ]
+
+# Nombre corto de cada modelo en el menú y en el índice (05/12/2026). La pantalla de cada uno conserva su título.
+NOMBRES = {
+    ("budgets", "Metricas"): _("General"), ("budgets", "MetricasVentas"): _("Ventas"),
+    ("budgets", "VentasEcommerce"): _("eCommerce"), ("budgets", "PanelCostos"): _("Costos"),
+    ("gastos", "PanelGastos"): _("Gastos"), ("caja", "PanelCaja"): _("Caja"),
+    ("caja", "MovimientoCaja"): _("Movimientos"), ("caja", "CuentaCaja"): _("Cuentas"),
+    ("budgets", "Cliente"): _("Registro de clientes"),
+    ("budgets", "PedidoOnline"): _("Pedidos"), ("budgets", "HistorialPedidoProducido"): _("Historial de ventas"),
+    ("gastos", "TopeGasto"): _("Topes de gasto"),
+    ("production", "Maquina"): _("Maquinaria"), ("production", "HerramientaCategoria"): _("Categorías de herramientas"),
+    ("inventory", "AggregateCategory"): _("Categorías de agregados"),
+    ("budgets", "RegistroAgente"): _("Presupuestos"),
+}
 
 
 def _get_app_list(self, request, app_label=None):
@@ -175,7 +128,8 @@ def _get_app_list(self, request, app_label=None):
     used_keys = set()
     app_list = []
     for slug, title, keys in _SECTIONS:
-        models = [by_key[key] for key in keys if key in by_key]
+        models = [{**by_key[key], "name": NOMBRES.get(key, by_key[key]["name"]), "object_name": key[1]}
+                  for key in keys if key in by_key]
         if models:
             used_keys.update(key for key in keys if key in by_key)
             app_list.append(

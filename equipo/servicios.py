@@ -139,6 +139,13 @@ def acciones(t, user):
     elif est.etapa == "confirmar" and puede(user, "equipo.confirmar_pedido"):
         out.append(Accion("confirmar", "Confirmar pedido", avanza=True))
     elif est.etapa == "diseno":
+        # «Confirmado» (05/12/2026): falta el diseño listo o el costeo de algún producto
+        sin_costeo = [i.producto for i in t.presupuesto.items.select_related("producto").all()
+                      if not i.produccion_generada and t.presupuesto._item_espera_costeo(i)]
+        if sin_costeo and user.is_staff and user.has_perm("budgets.change_producto"):
+            out.append(Accion("costeo", "Cargar el costeo", url=f"/admin/budgets/producto/{sin_costeo[0].pk}/change/"))
+        if not _productos_en_diseno(t.presupuesto):
+            return out
         if pide:
             if "diseno_listo" not in esperando:
                 out.append(Accion("diseno_listo", "Pedir a Lucas: diseño listo", aprobacion=True,

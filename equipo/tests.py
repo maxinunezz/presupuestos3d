@@ -315,11 +315,11 @@ class PantallaTests(_Base):
     def test_menu_respeta_permisos(self):
         self.client.force_login(self.otro)
         r = self.client.get("/")
-        self.assertNotContains(r, "Manual de Roque")
+        self.assertNotContains(r, 'href="/manual/"')
         self.assertNotContains(r, "Métricas")
         self.client.force_login(self.lucas)
         r = self.client.get("/")
-        self.assertContains(r, "Manual de Roque")
+        self.assertContains(r, '<a href="/manual/">Manual</a>')  # dentro de Roque AI (05/12/2026)
         self.assertContains(r, "Métricas")
 
     def test_roque_ia_sin_configurar(self):
@@ -655,9 +655,11 @@ class KanbanAjustesTests(_Base):
         html = self.client.get("/taller/").content.decode()
         self.assertIn('menu-grupo--propio" open', html)  # el desplegable abierto porque estás en Varios
         self.assertIn('href="/kanban/"', html)
-        self.assertIn(">Tareas<", html)
-        self.assertIn(">Varios<", html)
+        self.assertIn('<a href="/kanban/">Producción', html)  # 05/12/2026: Producción, Tareas e Instrucciones
+        self.assertIn('<a href="/taller/" aria-current="page">Tareas', html)
         self.assertNotIn(">Taller y varios<", html)
+        self.assertIn("Roque AI", html)
+        self.assertNotIn("Roque IA", html)
 
     def test_varios_se_actualiza_solo(self):
         self.client.force_login(self.maxi)
@@ -876,3 +878,50 @@ class VariosPorAreaTests(_Base):
         self.assertEqual((r.status_code, r.json()["area"], r.json()["area_nombre"]), (201, "mantenimiento", "Mantenimiento"))
         r = self.client.post(f"/api/equipo/taller/{r.json()['codigo']}/area/", {"area": "it"}, HTTP_X_EQUIPO_TOKEN="tok")
         self.assertEqual(r.json()["area"], "it")
+
+
+class MenuNuevoTests(_Base):
+    def test_orden_de_secciones_y_roque_ai(self):
+        self.client.force_login(self.maxi)
+        ctx = self.client.get("/").context
+        self.assertEqual([s["nombre"] for s in ctx["menu_secciones"]],
+                         ["Métricas", "Caja", "Ventas y Presupuestos", "eCommerce", "Gastos", "Producción",
+                          "Inventario y Compras", "Otros"])
+        self.assertEqual([h["nombre"] for h in ctx["menu"][2]["hijos"]], ["Chat", "Registros", "Presupuestos", "Manual"])
+        metricas = [m["nombre"] for m in ctx["menu_secciones"][0]["items"]]
+        self.assertEqual(metricas, ["General", "Ventas", "eCommerce", "Costos", "Gastos", "Caja", "Socios"])
+
+
+class ConfirmadoTests(_Base):
+    """05/12/2026: a «Para imprimir» recién con presupuesto + OK de Lucas + diseño listo + costeo; si falta algo,
+    «Confirmado» (ex Diseño) dice qué falta. Dirección nunca queda «con aprobación»."""
+
+    def test_sin_costeo_queda_en_confirmado(self):
+        sin_ficha = make_producto(name="Biblioteca", sale_price=Decimal("1000"))  # sin piezas: sin costeo
+        p = self._pedido(producto=sin_ficha)
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        p.refresh_from_db()
+        est = etapas.calcular(p)
+        self.assertEqual((est.etapa, est.nombre), ("diseno", "Confirmado"))
+        self.assertIn("Falta el costeo", est.traba.texto)
+        claves = [a.clave for a in servicios.acciones(self._tarjeta(p), self.lucas)]
+        self.assertEqual(claves, ["costeo"])  # no ofrece «diseño listo» si el diseño ya está
+
+    def test_con_todo_pasa_a_imprimir(self):
+        p = self._pedido()
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+
+    def test_direccion_nunca_con_aprobacion(self):
+        from django.contrib.auth.models import Permission
+
+        from . import aprobaciones
+        self.lucas.user_permissions.add(Permission.objects.get(codename="pedir_aprobacion"))
+        lucas = User.objects.get(pk=self.lucas.pk)
+        self.assertFalse(aprobaciones.con_aprobacion(lucas))
+        self.assertTrue(aprobaciones.puede_aprobar(lucas))
+
+    def test_aviso_diseno_listo_sin_presupuesto(self):
+        make_producto(name="Biblioteca nueva", sale_price=Decimal("1000"))
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/"), "Diseño listo sin presupuesto")

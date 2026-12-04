@@ -1,8 +1,8 @@
 {% extends "equipo/base.html" %}{% load i18n %}
-{% block titulo %}{% translate "Varios" %}{% endblock %}
+{% block titulo %}{% translate "Tareas" %}{% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>{% translate "Varios" %}</h1><p>{% translate "Lo que no es de un pedido, ordenado por área. El estado de cada tarea está en la tarjeta y en los filtros" %}.</p></div>
+<div class="cabecera"><div><h1>{% translate "Tareas" %}</h1><p>{% translate "Lo que no es de un pedido, ordenado por área. El estado de cada tarea está en la tarjeta y en los filtros" %}.</p></div>
   <button class="btn btn--principal" data-accion="abrir" data-destino="nueva-tarea"><i data-lucide="plus"></i>{% translate "Nueva tarea" %}</button></div>
 <form class="filtros" id="filtros-varios" hx-get="/taller/" hx-target="#tablero" hx-push-url="true" hx-trigger="change">
   {% for clave, nombre in estados %}<label class="chip{% if filtros.estado == clave %} activo{% endif %}"><input type="radio" name="estado" value="{{ clave }}" hidden {% if filtros.estado == clave %}checked{% endif %}>{% translate nombre %}</label>{% endfor %}

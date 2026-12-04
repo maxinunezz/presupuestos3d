@@ -13,7 +13,7 @@ from django.utils import timezone
 
 ETAPAS = [
     ("confirmar", "A confirmar"),
-    ("diseno", "Diseño"),
+    ("diseno", "Confirmado"),  # 05/12/2026: confirmado por Lucas pero falta diseño listo o costeo
     ("imprimir", "Para imprimir"),
     ("imprimiendo", "Imprimiendo"),
     ("post", "Post-impresión"),
@@ -112,19 +112,27 @@ def _calcular(p) -> Estado:
     if len(subestados) < 2:
         subestados = []
 
-    if espera_diseno:
-        cliente = [i for i in espera_diseno if i.producto.estado_diseno == E.ESPERANDO_CLIENTE]
-        if cliente and len(cliente) == len(espera_diseno):
-            traba = Traba("Esperando que el cliente apruebe el diseño", es_espera=True)
-        else:
-            traba = Traba("Esperando que Lucas marque «Diseño listo»", es_espera=True) if all(
-                i.producto.estado_diseno != E.EN_DISENO for i in espera_diseno) else None
+    # 05/12/2026: pasa a «Para imprimir» recién con presupuesto + OK de Lucas + diseño listo + costeo. Si falta el
+    # diseño o el costeo de algún producto, queda en «Confirmado» diciendo qué falta.
+    if espera_diseno or espera_costeo:
+        traba = None
+        if espera_diseno:
+            cliente = [i for i in espera_diseno if i.producto.estado_diseno == E.ESPERANDO_CLIENTE]
+            if cliente and len(cliente) == len(espera_diseno):
+                traba = Traba("Esperando que el cliente apruebe el diseño", es_espera=True)
+            elif all(i.producto.estado_diseno != E.EN_DISENO for i in espera_diseno):
+                traba = Traba("Esperando que Lucas marque «Diseño listo»", es_espera=True)
+            else:
+                traba = Traba("Falta el diseño listo", es_espera=True)
+        if espera_costeo:
+            costeo = "Falta el costeo (ficha del producto): " + ", ".join(sorted({i.producto.name for i in espera_costeo}))
+            traba = Traba(f"{traba.texto} · {costeo}" if traba else costeo)
         return Estado("diseno", traba, subestados)
 
     jobs = [j for j in p.jobs.all() if j.status != ProductionJob.Status.CANCELLED]
     if p.is_ready_to_deliver:
         return Estado("listo", None, subestados)
-    traba = Traba("Falta la ficha de costeo: no se sabe qué imprimir") if espera_costeo else None
+    traba = None
     if any(j.status in (ProductionJob.Status.PRINTING, ProductionJob.Status.DONE) for j in jobs):
         return Estado("imprimiendo", traba, subestados)
     return Estado("imprimir", traba, subestados)
