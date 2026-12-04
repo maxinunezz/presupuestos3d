@@ -3,7 +3,7 @@
 1. /entrar/olvide/  → ponés tu usuario, tu mail o tu nombre del equipo («Maxi»). El código va a tu mail (Resend, el
    mismo de la tienda) y, si tenés Telegram unido, también por Roque. La pantalla responde siempre lo mismo, exista o
    no el usuario, para que nadie pueda adivinar usuarios ni mails.
-2. /entrar/nueva/   → ponés el código y la contraseña nueva dos veces (mismas reglas de contraseña de siempre).
+2. /entrar/nueva/   → primero el código; recién si está bien, la contraseña nueva dos veces (mismas reglas de siempre).
    El código vence a los 10 minutos, sirve una vez y se bloquea a los 5 intentos; como mucho 3 códigos por hora.
 3. Se avisa por mail y por Telegram que la contraseña cambió. Sin mail ni Telegram: la cambia IT a mano, como antes.
 """
@@ -25,6 +25,7 @@ from .models import CodigoContrasena, Persona
 
 log = logging.getLogger(__name__)
 SESION = "p3d_olvide_usuario"
+VERIFICADO = "p3d_olvide_verificado"  # el código ya se validó: falta la contraseña nueva
 
 
 def _avisar(telegram_id, texto):
@@ -78,6 +79,7 @@ def olvide(request):
         escrito = (request.POST.get("username") or "").strip()[:150]
         user = _buscar(escrito)
         request.session[SESION] = user.pk if user else None
+        request.session.pop(VERIFICADO, None)
         hace_una_hora = timezone.now() - timezone.timedelta(hours=1)
         if (user and (user.email or _telegram(user))
                 and user.codigos_contrasena.filter(creado__gte=hace_una_hora).count() < CodigoContrasena.MAX_POR_HORA):
@@ -93,11 +95,36 @@ def olvide(request):
 
 
 def nueva(request):
+    """Dos pasos: primero el código; recién cuando está bien se pide la contraseña nueva."""
     if SESION not in request.session:
         return redirect("contrasena_olvide")
     pk = request.session.get(SESION)
     user = get_user_model().objects.filter(pk=pk, is_active=True).first() if pk else None
-    error, form = "", None
+    verificado = request.session.get(VERIFICADO)
+    cod = None
+    if user and verificado:
+        cod = user.codigos_contrasena.filter(pk=verificado.get("codigo"), usado=False).first()
+        vence = timezone.datetime.fromisoformat(verificado["cuando"]) + timezone.timedelta(
+            minutes=CodigoContrasena.VENCE_MINUTOS)
+        if not cod or timezone.now() > vence:
+            request.session.pop(VERIFICADO, None)
+            return render(request, "equipo/contrasena_nueva.html",
+                          {"paso": "codigo", "error": _("Pasó demasiado tiempo. Pedí un código nuevo.")})
+
+    if cod:  # paso 2: contraseña nueva
+        form = SetPasswordForm(user, request.POST if request.method == "POST" else None)
+        if request.method == "POST" and form.is_valid():
+            form.save()
+            cod.usado = True
+            cod.save(update_fields=["usado"])
+            request.session.pop(SESION, None)
+            request.session.pop(VERIFICADO, None)
+            _avisar_todo(user, _("Cambiaste tu contraseña de presupuestos3d"),
+                         _("✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo."))
+            return redirect("/entrar/?cambiada=1")
+        return render(request, "equipo/contrasena_nueva.html", {"paso": "contrasena", "form": form})
+
+    error = ""  # paso 1: el código
     if request.method == "POST":
         cod = user.codigos_contrasena.filter(usado=False).first() if user else None
         escrito = (request.POST.get("codigo") or "").strip().replace(" ", "")
@@ -109,13 +136,6 @@ def nueva(request):
             error = (_("El código no es correcto.") if cod.intentos < CodigoContrasena.MAX_INTENTOS
                      else _("Demasiados intentos. Pedí un código nuevo."))
         else:
-            form = SetPasswordForm(user, request.POST)
-            if form.is_valid():
-                form.save()
-                cod.usado = True
-                cod.save(update_fields=["usado"])
-                del request.session[SESION]
-                _avisar_todo(user, _("Cambiaste tu contraseña de presupuestos3d"),
-                             _("✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo."))
-                return redirect("/entrar/?cambiada=1")
-    return render(request, "equipo/contrasena_nueva.html", {"error": error, "form": form})
+            request.session[VERIFICADO] = {"codigo": cod.pk, "cuando": timezone.now().isoformat()}
+            return redirect("contrasena_nueva")
+    return render(request, "equipo/contrasena_nueva.html", {"paso": "codigo", "error": error})

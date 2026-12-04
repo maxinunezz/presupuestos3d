@@ -1428,6 +1428,8 @@ BLOCKTRANS = {
 # Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
 EQUIPO = {
     # olvidé mi contraseña y configuración (04/12)
+    'Código correcto. Ahora elegí tu contraseña nueva': 'Code is correct. Now choose your new password',
+    'Seguir': 'Continue', 'Pasó demasiado tiempo. Pedí un código nuevo.': 'Too much time passed. Request a new code.',
     'Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña':
         'Enter your username, email or name and we will send you a code to change your password',
     'Usuario, mail o nombre': 'Username, email or name',

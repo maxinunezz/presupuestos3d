@@ -4,6 +4,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Código correcto. Ahora elegí tu contraseña nueva"
+msgstr "Code is correct. Now choose your new password"
+
+msgid "Seguir"
+msgstr "Continue"
+
+msgid "Pasó demasiado tiempo. Pedí un código nuevo."
+msgstr "Too much time passed. Request a new code."
+
 msgid "Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña"
 msgstr "Enter your username, email or name and we will send you a code to change your password"
 

@@ -459,6 +459,28 @@ class OlvideContrasenaTests(TestCase):
         import re
         return re.search(r"\b(\d{6})\b", self.enviados[-1][1]["texto"]).group(1)
 
+    def _cambiar(self, codigo, clave="Nueva-Clave-2026", repetida=None):
+        r = self.client.post("/entrar/nueva/", {"codigo": codigo})
+        if r.status_code != 302:
+            return r
+        return self.client.post("/entrar/nueva/", {"new_password1": clave, "new_password2": repetida or clave})
+
+    def test_primero_el_codigo_y_despues_la_contrasena(self):
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        r = self.client.get("/entrar/nueva/")
+        self.assertContains(r, 'name="codigo"')
+        self.assertNotContains(r, 'name="new_password1"')
+        # sin código correcto no se puede mandar la contraseña
+        self.client.post("/entrar/nueva/", {"new_password1": "Nueva-Clave-2026", "new_password2": "Nueva-Clave-2026"})
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+        r = self.client.post("/entrar/nueva/", {"codigo": "999999" if self._codigo() != "999999" else "888888"})
+        self.assertContains(r, "no es correcto")
+        self.assertNotContains(r, 'name="new_password1"')
+        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo()}, follow=True)
+        self.assertContains(r, 'name="new_password1"')
+        self.assertNotContains(r, 'name="codigo"')
+
     def test_el_login_tiene_el_enlace(self):
         self.assertContains(self.client.get("/entrar/"), "/entrar/olvide/")
 
@@ -469,8 +491,7 @@ class OlvideContrasenaTests(TestCase):
         self.assertEqual((url, datos["telegram_id"]), ("http://roque.test/chat/avisar/", 333))
         from .models import CodigoContrasena
         self.assertNotIn(self._codigo(), CodigoContrasena.objects.get().codigo)  # se guarda cifrado
-        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "Nueva-Clave-2026",
-                                                "new_password2": "Nueva-Clave-2026"})
+        r = self._cambiar(self._codigo(), "Nueva-Clave-2026", "Nueva-Clave-2026")
         self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
         self.u.refresh_from_db()
         self.assertTrue(self.u.check_password("Nueva-Clave-2026"))
@@ -486,23 +507,19 @@ class OlvideContrasenaTests(TestCase):
         bueno = self._codigo()
         malo = "000000" if bueno != "000000" else "111111"
         for _ in range(5):
-            r = self.client.post("/entrar/nueva/", {"codigo": malo, "new_password1": "Nueva-Clave-2026",
-                                                    "new_password2": "Nueva-Clave-2026"})
-        r = self.client.post("/entrar/nueva/", {"codigo": bueno, "new_password1": "Nueva-Clave-2026",
-                                                "new_password2": "Nueva-Clave-2026"})
+            r = self._cambiar(malo, "Nueva-Clave-2026", "Nueva-Clave-2026")
+        r = self._cambiar(bueno, "Nueva-Clave-2026", "Nueva-Clave-2026")
         self.assertContains(r, "venció")
         self.client.post("/entrar/olvide/", {"username": "admin3"})
         CodigoContrasena.objects.filter(usado=False).update(creado=timezone.now() - timezone.timedelta(minutes=11))
-        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "Nueva-Clave-2026",
-                                                "new_password2": "Nueva-Clave-2026"})
+        r = self._cambiar(self._codigo(), "Nueva-Clave-2026", "Nueva-Clave-2026")
         self.assertContains(r, "venció")
         self.u.refresh_from_db()
         self.assertTrue(self.u.check_password("vieja-clave-123"))
 
     def test_mismas_reglas_de_contrasena(self):
         self.client.post("/entrar/olvide/", {"username": "admin3"})
-        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "123",
-                                                "new_password2": "123"})
+        r = self._cambiar(self._codigo(), "123", "123")
         self.assertEqual(r.status_code, 200)
         self.u.refresh_from_db()
         self.assertTrue(self.u.check_password("vieja-clave-123"))
@@ -530,8 +547,7 @@ class OlvideContrasenaTests(TestCase):
         codigo = self._codigo()
         self.assertIn(codigo, mail.outbox[-1].body)
         self.assertEqual(mail.outbox[-1].to, ["dana@ejemplo.com"])
-        r = self.client.post("/entrar/nueva/", {"codigo": codigo, "new_password1": "Nueva-Clave-2026",
-                                                "new_password2": "Nueva-Clave-2026"})
+        r = self._cambiar(codigo, "Nueva-Clave-2026", "Nueva-Clave-2026")
         self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
         self.assertIn("Cambiaste tu contraseña", mail.outbox[-1].subject)
 
