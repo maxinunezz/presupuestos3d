@@ -1487,6 +1487,12 @@ EQUIPO = {
     'Marcar diseño listo': 'Mark design ready',
     'Cambiar el estado del pedido': 'Change the order status',
     'Cambiar la etapa de diseño de un producto': "Change a product's design stage",
+    # la seña no frena (04/12)
+    'Falta cobrar la seña': 'Deposit not collected yet',
+    'tocar «Confirmar pedido». Lo confirma Lucas; Dana (y cualquiera que no sea Lucas) lo pide y Lucas lo aprueba. El único filtro es el OK de Lucas: la seña no frena, pero si falta, la tarjeta muestra «Falta cobrar la seña» en rojo hasta que se cobre.': "tap «Confirm order». Lucas confirms it; Dana (and anyone other than Lucas) requests it and Lucas approves. The only gate is Lucas's OK: the deposit doesn't block it, but if it's missing the card shows «Deposit not collected yet» in red until it's paid.",
+    'Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (diseño, stock).': "Meanwhile the card shows «Waiting for Lucas's approval». When he approves, it happens on its own with the usual checks (design, stock).",
+    'Pedido #%(pk)s confirmado sin la seña completa: faltan $%(falta)s.': 'Order #%(pk)s confirmed without the full deposit: $%(falta)s missing.',
+    'Seña pendiente (50%):': 'Pending deposit (50%):',
     # kanban como desplegable (04/12)
     'Tareas': 'Tasks', 'Varios': 'Misc', 'Todos': 'All',
     # autoguardado de los listados (04/12)

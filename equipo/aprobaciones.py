@@ -28,6 +28,18 @@ def con_aprobacion(user):
     return servicios.puede(user, "equipo.pedir_aprobacion")
 
 
+def necesita_ok_de_lucas(user, anterior, nuevo):
+    """Un cambio de estado de un pedido que tiene que aprobar Lucas (04/12/2026): todo lo de Dana, y de cualquier otro
+    (menos Lucas) el pase de Borrador/Enviado a producción. El único filtro para producir es el OK de Lucas."""
+    from budgets.models import Presupuesto
+    S = Presupuesto.Status
+    if con_aprobacion(user):
+        return True
+    a_produccion = anterior in (S.DRAFT, S.SENT) and nuevo in (S.APPROVED, S.IN_PRODUCTION, S.POST_PRINT, S.READY,
+                                                                  S.COMPLETED)
+    return a_produccion and not puede_aprobar(user)
+
+
 def puede_aprobar(user):
     return servicios.puede(user, "equipo.confirmar_pedido") and not con_aprobacion(user)
 
@@ -47,7 +59,8 @@ def pendiente(tarjeta=None, presupuesto=None, producto=None, accion=None):
 
 def _efecto(s):
     if s.accion == Solicitud.Accion.CONFIRMAR:
-        return "Se confirma el pedido: descuenta material, arma la cola de impresión y fija la entrega (pide la seña)."
+        return ("Se confirma el pedido: descuenta material, arma la cola de impresión y fija la entrega (aunque falte la "
+                "seña: en ese caso la tarjeta queda marcada en rojo).")
     if s.accion == Solicitud.Accion.DISENO_LISTO:
         return "Cierra el diseño y el precio de los productos que esperan; las piezas entran a la cola de impresión."
     if s.accion == Solicitud.Accion.PRODUCTO_ETAPA:
@@ -110,9 +123,6 @@ def cambiar_estado(p, nuevo, quien):
         return f"El pedido ya estaba «{p.get_status_display()}»."
     if nuevo not in S.values:
         raise servicios.NoSePuede("Estado desconocido.")
-    dispara = nuevo in (S.APPROVED, S.IN_PRODUCTION, S.POST_PRINT, S.READY, S.COMPLETED) and not p.stock_provisioned
-    if dispara and p.sena_faltante() > 0:
-        raise servicios.NoSePuede(f"Falta cobrar la seña del pedido #{p.pk} (mínimo 50%).")
     with transaction.atomic():
         p.status = nuevo
         p.save()

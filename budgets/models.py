@@ -1313,7 +1313,7 @@ class PresupuestoNotApprovableError(Exception):
 
 
 class SenaFaltanteError(PresupuestoNotApprovableError):
-    """Se intentó confirmar un pedido de cliente sin la seña mínima (27/11/2026: 50 %)."""
+    """Ya no se lanza (04/12/2026: la seña no frena la confirmación). Se deja para no romper a quien la importa."""
 
 
 class DisenoNoListoError(Exception):
@@ -2177,15 +2177,8 @@ class Presupuesto(models.Model):
                 )
                 % {"pk": self.pk, "status": self.get_status_display()}
             )
-        falta = self.sena_faltante()
-        if falta > 0:
-            raise SenaFaltanteError(
-                gettext(
-                    "No se puede confirmar el presupuesto #%(pk)s: falta cobrar la seña "
-                    "(mínimo 50%%). Faltan $%(falta)s. Cargá el pago en «Pagos»."
-                )
-                % {"pk": self.pk, "falta": f"{falta:,.2f}"}
-            )
+        # 04/12/2026 (dueño): la seña ya NO frena la confirmación; el único filtro es el OK de Lucas. Si falta, la
+        # tarjeta del kanban lo marca en rojo («Falta cobrar la seña»).
 
         with transaction.atomic():
             self.status = Presupuesto.Status.APPROVED

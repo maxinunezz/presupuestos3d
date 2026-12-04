@@ -19,7 +19,7 @@
     <ol class="etapas-guia">
       <li data-etapa="confirmar"><span class="punto"></span><div><b>{% translate "A confirmar" %}</b>
         <p>{% translate "El presupuesto está en Borrador o Enviado." %}</p>
-        <p><b>{% translate "Para avanzar:" %}</b> {% translate "cargar la seña (al menos el 50%) en el pedido y tocar «Confirmar pedido». Lo confirma Lucas; Dana lo pide y Lucas lo aprueba. Si falta la seña, la tarjeta lo avisa en rojo." %}</p></div></li>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "tocar «Confirmar pedido». Lo confirma Lucas; Dana (y cualquiera que no sea Lucas) lo pide y Lucas lo aprueba. El único filtro es el OK de Lucas: la seña no frena, pero si falta, la tarjeta muestra «Falta cobrar la seña» en rojo hasta que se cobre." %}</p></div></li>
       <li data-etapa="diseno"><span class="punto"></span><div><b>{% translate "Diseño" %}</b>
         <p>{% translate "El pedido está confirmado, pero algún producto no tiene el diseño listo." %}</p>
         <p><b>{% translate "Para avanzar:" %}</b> {% translate "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta. Cuando está aprobado, «Marcar diseño listo»: lo marca Lucas; Dana lo pide y Lucas lo aprueba. Ahí las piezas entran a la cola de impresión." %}</p></div></li>
@@ -45,7 +45,7 @@
     <ul>
       <li>{% translate "Dana puede confirmar pedidos, marcar diseño listo, cambiar el estado de un presupuesto (por ejemplo, pasarlo a Enviado) y cambiar la etapa de diseño de un producto, pero no se hace al toque: se le pide a Lucas." %}</li>
       <li>{% translate "A Lucas le llega por Telegram, con Roque, y también lo ve en Inicio («Para aprobar»). Si no responde en 12 horas, lo puede aprobar Maxi." %}</li>
-      <li>{% translate "Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (seña, diseño, stock)." %}</li>
+      <li>{% translate "Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (diseño, stock)." %}</li>
       <li>{% translate "Dana ve la plata (montos, cobros, caja), pero no la cambia: los pagos y movimientos se los pide a Roque y los aprueba Lucas." %}</li>
     </ul>
   </section>

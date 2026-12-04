@@ -95,14 +95,18 @@ class EtapasTests(_Base):
         textos = list(Evento.objects.filter(tarjeta__presupuesto=p, tipo="etapa").values_list("texto", flat=True))
         self.assertIn("Pasó a Post-impresión", textos)
 
-    def test_sin_sena_no_se_confirma_y_queda_registrado(self):
+    def test_sin_sena_se_confirma_y_queda_en_rojo(self):
+        """04/12/2026: la seña no frena; la tarjeta queda con «Falta cobrar la seña» en rojo hasta que se cobre."""
         p = self._pedido(sena=False)
         t = self._tarjeta(p)
-        self.assertEqual(etapas.calcular(p).traba.texto, "Falta la seña: cargala para confirmar el pedido")
-        with self.assertRaises(servicios.NoSePuede):
-            servicios.ejecutar(t, "confirmar", self.lucas)
-        self.assertEqual(self._etapa(p), "confirmar")
-        self.assertTrue(Evento.objects.filter(tarjeta=t, tipo="rechazo").exists())
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta cobrar la seña")
+        servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        est = etapas.calcular(p)
+        self.assertEqual((est.traba.texto, est.traba.es_espera), ("Falta cobrar la seña", False))
+        PagoPresupuesto.objects.create(presupuesto=p, tipo="SENA", monto=p.total / 2, medio_pago="TRANSFERENCIA")
+        p.refresh_from_db()
+        self.assertIsNone(etapas.calcular(p).traba)
 
     def test_diseno_cliente_y_listo(self):
         nuevo = make_producto(name="Topper", sale_price=Decimal("1000"), diseno_listo=False)
@@ -208,7 +212,7 @@ class PantallaTests(_Base):
 
     def test_rechazo_vuelve_con_motivo(self):
         t = self._tarjeta(self._pedido(sena=False))
-        self.client.force_login(self.lucas)
+        self.client.force_login(self.maxi)  # confirmar no le corresponde: vuelve con el motivo
         r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
         self.assertContains(r, "tarjeta--rebote")
         self.assertContains(r, "No se pudo")
@@ -765,7 +769,7 @@ class AprobacionesTests(_Base):
         p.refresh_from_db()
         self.assertEqual((s.estado, p.status), ("rechazada", "DRAFT"))
 
-    def test_aprobado_pero_falta_la_sena(self):
+    def test_aprobado_sin_sena_se_hace_y_queda_en_rojo(self):
         from .models import Solicitud
         p = self._pedido(sena=False)
         t = self._tarjeta(p)
@@ -773,9 +777,26 @@ class AprobacionesTests(_Base):
         s = Solicitud.objects.get()
         r = self.client.post(f"/api/equipo/solicitudes/{s.pk}/resolver/", {"resultado": "aprobada"},
                              HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Lucas")
-        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.status_code, 200)
         s.refresh_from_db()
-        self.assertEqual(s.estado, "fallo")
+        p.refresh_from_db()
+        self.assertEqual((s.estado, p.status), ("aprobada", "APPROVED"))
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta cobrar la seña")
+
+    def test_maxi_en_el_admin_pide_el_ok_de_lucas_para_producir(self):
+        from .models import Solicitud
+        p = self._pedido()
+        self.client.force_login(self.maxi)  # superusuario, pero confirmar es de Lucas
+        datos = {"_save": "Guardar", "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1", "form-MIN_NUM_FORMS": "0",
+                 "form-MAX_NUM_FORMS": "1000", "form-0-id": str(p.pk), "form-0-status": "APPROVED"}
+        self.client.post("/admin/budgets/presupuesto/", datos)
+        p.refresh_from_db()
+        self.assertEqual(p.status, "DRAFT")
+        self.assertEqual(Solicitud.objects.get().parametros["estado"], "APPROVED")
+        datos["form-0-status"] = "SENT"  # lo que no es pasar a producción, Maxi lo hace directo
+        self.client.post("/admin/budgets/presupuesto/", datos)
+        p.refresh_from_db()
+        self.assertEqual(p.status, "SENT")
 
     def test_admin_estado_con_aprobacion(self):
         from budgets.models import Presupuesto
