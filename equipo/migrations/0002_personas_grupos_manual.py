@@ -14,7 +14,7 @@ GRUPOS = {
     "Dirección": ["equipo.confirmar_pedido", "budgets.marcar_diseno_listo", "equipo.disenio_cliente",
                   "equipo.terminar_post", "equipo.entregar_pedido", "equipo.reasignar_tarjeta", "equipo.ver_plata",
                   "equipo.editar_manual"],
-    "Producción": ["equipo.terminar_post", "equipo.ver_plata", "equipo.editar_manual"],
+    "Producción": ["equipo.terminar_post", "equipo.ver_plata", "equipo.editar_manual"],  # + entregar_pedido (0005)
     "Diseño": ["equipo.disenio_cliente"],
     "Ventas": [],
 }

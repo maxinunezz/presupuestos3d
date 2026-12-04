@@ -1,8 +1,8 @@
 {% load i18n %}<nav class="abajo" aria-label="{% translate "Secciones" %}">
   <a class="abajo__item" href="/" {% if menu.0.activo %}aria-current="page"{% endif %}><i data-lucide="house"></i>{% translate "Inicio" %}</a>
-  <a class="abajo__item" href="/kanban/" {% if menu.1.activo %}aria-current="page"{% endif %}><i data-lucide="square-kanban"></i>{% translate "Kanban" %}</a>
-  <a class="abajo__item" href="/roque/" {% if menu.3.activo %}aria-current="page"{% endif %}><i data-lucide="bot"></i>{% translate "Roque IA" %}</a>
-  <a class="abajo__item" href="/taller/" {% if menu.2.activo %}aria-current="page"{% endif %}><i data-lucide="wrench"></i>{% translate "Taller" %}</a>
+  <a class="abajo__item" href="/kanban/" {% if menu.1.hijos.0.activo %}aria-current="page"{% endif %}><i data-lucide="square-kanban"></i>{% translate "Tareas" %}</a>
+  <a class="abajo__item" href="/roque/" {% if menu.2.activo %}aria-current="page"{% endif %}><i data-lucide="bot"></i>{% translate "Roque IA" %}</a>
+  <a class="abajo__item" href="/taller/" {% if menu.1.hijos.1.activo %}aria-current="page"{% endif %}><i data-lucide="wrench"></i>{% translate "Varios" %}</a>
   <button class="abajo__item" data-accion="abrir" data-destino="hoja-mas"><i data-lucide="menu"></i>{% translate "Más" %}</button>
 </nav>
 <dialog class="hoja" id="hoja-mas"><div class="hoja__asa"></div>

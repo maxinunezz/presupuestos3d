@@ -32,12 +32,14 @@ def _menu(request, activo):
     u = request.user
     propio = [
         {"clave": "inicio", "nombre": "Inicio", "url": "/", "icono": "house"},
-        {"clave": "kanban", "nombre": "Kanban", "url": "/kanban/", "icono": "square-kanban",
-         "contador": Tarjeta.objects.filter(tipo="pedido", archivada_en__isnull=True)
-                                    .exclude(etapa_vista__in=["entregado", "cancelado", ""]).count()},
-        {"clave": "taller", "nombre": "Taller y varios", "url": "/taller/", "icono": "wrench",
-         "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
-                                    .exclude(estado_taller__in=["hecha", "idea"]).count()},
+        # Kanban (04/12): desplegable con «Tareas» (las tarjetas de los pedidos) y «Varios» (lo que no es de un pedido)
+        {"clave": "kanban_grupo", "nombre": "Kanban", "url": "/kanban/", "icono": "square-kanban",
+         "hijos": [{"clave": "kanban", "nombre": "Tareas", "url": "/kanban/",
+                    "contador": Tarjeta.objects.filter(tipo="pedido", archivada_en__isnull=True)
+                                               .exclude(etapa_vista__in=["entregado", "cancelado", ""]).count()},
+                   {"clave": "taller", "nombre": "Varios", "url": "/taller/",
+                    "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
+                                               .exclude(estado_taller__in=["hecha", "idea"]).count()}]},
         {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot",
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
                    {"clave": "roque_registro", "nombre": "Registro", "url": "/roque/registro/"}]},
@@ -363,8 +365,10 @@ def taller(request):
         lista = [Vista(t, request.user) for t in qs.filter(estado_taller=clave)
                  if not (clave == "hecha" and t.actualizada < hace)]
         columnas.append({"clave": clave, "nombre": nombre, "tarjetas": lista})
-    return render(request, "equipo/taller.html", _ctx(request, "taller", columnas=columnas,
-                                                     personas=Persona.objects.filter(activa=True)))
+    ctx = _ctx(request, "taller", columnas=columnas, personas=Persona.objects.filter(activa=True))
+    if _es_htmx(request) and request.headers.get("HX-Target") == "tablero":
+        return render(request, "equipo/parciales/_tablero_taller.html", ctx)
+    return render(request, "equipo/taller.html", ctx)
 
 
 @login_required
@@ -380,6 +384,7 @@ def taller_nueva(request):
     r = _render_tarjeta(request, t)
     r["HX-Retarget"] = f"#lista-{t.estado_taller}"  # va a la columna que eligió (Por hacer o Ideas)
     r.write(_aviso(gettext("%(codigo)s creada") % {"codigo": t.codigo}))
+    r["HX-Trigger"] = "tablero-cambio"
     return r
 
 
@@ -391,7 +396,9 @@ def taller_mover(request, codigo, estado):
         servicios.mover_taller(t, estado, request.user)
     except servicios.NoSePuede as exc:
         return HttpResponse(_aviso(str(exc), error=True), status=400)
-    return _render_tarjeta(request, t)
+    r = _render_tarjeta(request, t)
+    r["HX-Trigger"] = "tablero-cambio"  # el tablero se vuelve a pedir: la tarjeta queda en su columna sin recargar
+    return r
 
 
 # ---------------------------------------------------------------- Manual, búsqueda, Roque IA

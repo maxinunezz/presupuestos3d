@@ -1427,6 +1427,8 @@ BLOCKTRANS = {
 # Pantallas nuevas (app equipo: kanban, taller, Roque IA, inicio, entrar), 04/12/2026.
 # Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
 EQUIPO = {
+    # kanban como desplegable (04/12)
+    'Tareas': 'Tasks', 'Varios': 'Misc', 'Todos': 'All',
     # autoguardado de los listados (04/12)
     'Cambia el estado del pedido: puede mover stock, plata y avisar al equipo.': 'This changes the order status: it may move stock and money and notify the team.',
     'Cambia el estado de cobro de la venta: puede mover la caja y las métricas.': 'This changes the payment status of the sale: it may affect cash and metrics.',

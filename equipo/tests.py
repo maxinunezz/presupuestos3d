@@ -638,3 +638,57 @@ class AutoguardadoListadosTests(_Base):
         self.fil.refresh_from_db()
         self.assertEqual(otro.min_stock, Decimal("250"))
         self.assertEqual(self.fil.cost_per_kg, Decimal("10000"))
+
+
+class KanbanAjustesTests(_Base):
+    """04/12: Kanban desplegable (Tareas / Varios), tableros que se actualizan solos, Producción entrega, limpieza."""
+
+    def test_menu_kanban_con_tareas_y_varios(self):
+        self.client.force_login(self.maxi)
+        html = self.client.get("/taller/").content.decode()
+        self.assertIn('menu-grupo--propio" open', html)  # el desplegable abierto porque estás en Varios
+        self.assertIn('href="/kanban/"', html)
+        self.assertIn(">Tareas<", html)
+        self.assertIn(">Varios<", html)
+        self.assertNotIn(">Taller y varios<", html)
+
+    def test_varios_se_actualiza_solo(self):
+        self.client.force_login(self.maxi)
+        t = servicios.crear_taller("Reparar Ender", self.maxi)
+        r = self.client.post(f"/taller/{t.codigo}/mover/hecha/", HTTP_HX_REQUEST="true")
+        self.assertEqual(r["HX-Trigger"], "tablero-cambio")
+        self.assertIn('hx-trigger="tablero-cambio from:body', self.client.get("/taller/").content.decode())
+        parcial = self.client.get("/taller/", HTTP_HX_REQUEST="true", HTTP_HX_TARGET="tablero").content.decode()
+        self.assertNotIn("<html", parcial)
+        self.assertIn('id="lista-hecha"', parcial)
+        self.assertIn(t.codigo, parcial.split('id="lista-hecha"')[1])
+
+    def test_filtro_todos(self):
+        self.client.force_login(self.maxi)
+        self.assertContains(self.client.get("/kanban/"), '<option value="">Todos</option>')
+
+    def test_produccion_puede_entregar(self):
+        self.assertTrue(servicios.puede(self.maxi, "equipo.entregar_pedido"))
+        self.assertFalse(servicios.puede(self.dana, "equipo.entregar_pedido"))
+
+    def test_archivar_pedidos_no_toca_el_pedido_ni_el_stock(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        p = self._pedido()
+        t = self._tarjeta(p)
+        estado, stock = p.status, Filament.objects.get(pk=self.fil.pk).stock_grams
+        call_command("archivar_pedidos", "--todos", stdout=StringIO())  # ensayo
+        t.refresh_from_db()
+        self.assertIsNone(t.archivada_en)
+        call_command("archivar_pedidos", "--pedidos", str(p.pk), "--guardar", stdout=StringIO())
+        t.refresh_from_db()
+        p.refresh_from_db()
+        self.assertIsNotNone(t.archivada_en)
+        self.assertEqual((p.status, Filament.objects.get(pk=self.fil.pk).stock_grams), (estado, stock))
+        self.client.force_login(self.maxi)
+        cols = self.client.get("/kanban/").context["columnas"]
+        self.assertNotIn(t.codigo, [v.codigo for c in cols for v in c["tarjetas"]])
+        servicios.sincronizar_todo()  # el control periódico no la vuelve a mostrar si el pedido no cambió
+        t.refresh_from_db()
+        self.assertIsNotNone(t.archivada_en)
