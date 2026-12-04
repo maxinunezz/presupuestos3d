@@ -263,14 +263,17 @@ def reasignar(t, persona, user):
 
 # ---------------------------------------------------------------- taller
 
-def crear_taller(titulo, user, dueno=None, fecha=None, estado=None):
+def crear_taller(titulo, user, dueno=None, fecha=None, estado=None, area=""):
     titulo = (titulo or "").strip()
     if not titulo:
         raise NoSePuede("Escribí qué hay que hacer.")
     estado = estado or Tarjeta.EstadoTaller.POR_HACER
     if estado not in Tarjeta.EstadoTaller.values:
         raise NoSePuede("Estado inválido.")
-    t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], estado_taller=estado,
+    area = area or ""
+    if area and area not in Tarjeta.AreaTaller.values:
+        raise NoSePuede("Área inválida.")
+    t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], estado_taller=estado, area=area,
                 dueno=dueno, fecha=fecha, creada_por=nombre_de(user))
     t.save()
     Evento.objects.create(tarjeta=t, autor=nombre_de(user), tipo=Evento.Tipo.ALTA, texto="Tarea creada")
@@ -317,6 +320,21 @@ def mover_taller(t, estado, user):
     t.save()
     Evento.objects.create(tarjeta=t, autor=nombre_de(user), tipo=Evento.Tipo.TALLER,
                           texto=f"{antes} → {t.get_estado_taller_display()}")
+    return t
+
+
+def area_taller(t, area, user):
+    """Cambia el área (la columna) de una tarea de Varios. «» = sin área."""
+    area = area or ""
+    if t.tipo != Tarjeta.Tipo.TALLER or (area and area not in Tarjeta.AreaTaller.values):
+        raise NoSePuede("Área inválida.")
+    if t.area == area:
+        return t
+    antes = t.get_area_display() or "Sin área"
+    t.area = area
+    t.save()
+    Evento.objects.create(tarjeta=t, autor=nombre_de(user), tipo=Evento.Tipo.TALLER,
+                          texto=f"Área: {antes} → {t.get_area_display() or 'Sin área'}")
     return t
 
 

@@ -52,6 +52,7 @@ def _datos(t):
             "creada": t.creada, "actualizada": t.actualizada}
     if t.tipo == Tarjeta.Tipo.TALLER:
         return {**base, "titulo": t.titulo, "estado": t.estado_taller, "estado_nombre": t.get_estado_taller_display(),
+                "area": t.area, "area_nombre": t.get_area_display() or "Sin área",
                 "fecha": t.fecha.isoformat() if t.fecha else None, "archivada": bool(t.archivada_en)}
     p = t.presupuesto
     est = etapas.calcular(p)
@@ -97,14 +98,16 @@ class Detalle(_Vista):
 
 
 class Taller(_Vista):
-    """POST {titulo, dueno?, fecha?, estado?}: crea una tarea de «Taller y varios» (estado «idea» = va a Ideas)."""
+    """POST {titulo, dueno?, fecha?, estado?, area?}: crea una tarea de Varios (área: diseno|marketing|administracion|
+    it|mantenimiento; estado «idea» = es una idea)."""
 
     def post(self, request):
         try:
             t = servicios.crear_taller(request.data.get("titulo"), self.autor(request),
                                        dueno=Persona.por_nombre(request.data.get("dueno")),
                                        fecha=request.data.get("fecha") or None,
-                                       estado=request.data.get("estado") or None)
+                                       estado=request.data.get("estado") or None,
+                                       area=request.data.get("area") or "")
         except servicios.NoSePuede as exc:
             return Response({"error": str(exc)}, status=400)
         return Response(_datos(t), status=201)
@@ -119,6 +122,20 @@ class TallerEstado(_Vista):
             return Response({"error": "Esa tarea de taller no existe."}, status=404)
         try:
             servicios.mover_taller(t, request.data.get("estado"), self.autor(request))
+        except servicios.NoSePuede as exc:
+            return Response({"error": str(exc)}, status=400)
+        return Response(_datos(t))
+
+
+class TallerArea(_Vista):
+    """POST {area: diseno|marketing|administracion|it|mantenimiento|""}: cambia la columna de una tarea de Varios."""
+
+    def post(self, request, codigo):
+        t = _tarjeta(codigo)
+        if not t or t.tipo != Tarjeta.Tipo.TALLER:
+            return Response({"error": "Esa tarea de taller no existe."}, status=404)
+        try:
+            servicios.area_taller(t, request.data.get("area") or "", self.autor(request))
         except servicios.NoSePuede as exc:
             return Response({"error": str(exc)}, status=400)
         return Response(_datos(t))

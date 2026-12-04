@@ -1487,6 +1487,15 @@ EQUIPO = {
     'Marcar diseño listo': 'Mark design ready',
     'Cambiar el estado del pedido': 'Change the order status',
     'Cambiar la etapa de diseño de un producto': "Change a product's design stage",
+    # Varios por área (04/12)
+    'Sin área': 'No area',
+    'Área': 'Area',
+    'Marketing y Contenido': 'Marketing & Content',
+    'Mantenimiento': 'Maintenance',
+    'IT': 'IT',
+    'Estado': 'Status',
+    'Lo que no es de un pedido, ordenado por área. El estado de cada tarea está en la tarjeta y en los filtros': "Anything that isn't an order, sorted by area. Each task's status is on the card and in the filters",
+    '«Varios» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba.': "«Misc» (anything that isn't an order) is sorted by area: Design, Marketing & Content, Administration, IT and Maintenance. Dragging a card to another column changes its area. The status (Idea, To do, In progress, Done) is on the card: change it from the card details and filter it at the top.",
     # la seña no frena (04/12)
     'Falta cobrar la seña': 'Deposit not collected yet',
     'tocar «Confirmar pedido». Lo confirma Lucas; Dana (y cualquiera que no sea Lucas) lo pide y Lucas lo aprueba. El único filtro es el OK de Lucas: la seña no frena, pero si falta, la tarjeta muestra «Falta cobrar la seña» en rojo hasta que se cobre.': "tap «Confirm order». Lucas confirms it; Dana (and anyone other than Lucas) requests it and Lucas approves. The only gate is Lucas's OK: the deposit doesn't block it, but if it's missing the card shows «Deposit not collected yet» in red until it's paid.",

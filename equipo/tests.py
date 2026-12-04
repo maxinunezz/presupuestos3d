@@ -239,13 +239,14 @@ class PantallaTests(_Base):
 
     def test_taller_ideas(self):
         self.client.force_login(self.maxi)
-        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea"})
-        self.assertEqual(r["HX-Retarget"], "#lista-idea")
+        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea", "area": "diseno"})
+        self.assertEqual(r["HX-Retarget"], "#lista-diseno")
         t = Tarjeta.objects.get(tipo="taller")
-        self.assertEqual(t.estado_taller, "idea")
-        r = self.client.get("/taller/")
-        self.assertContains(r, 'id="lista-idea"')
+        self.assertEqual((t.estado_taller, t.area), ("idea", "diseno"))
+        r = self.client.get("/taller/?estado=idea")
+        self.assertContains(r, 'id="lista-diseno"')
         self.assertContains(r, "Llaveros de animales")
+        self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
 
     def test_unir_tarea_de_taller_a_su_pedido(self):
         p = self._pedido()
@@ -666,8 +667,8 @@ class KanbanAjustesTests(_Base):
         self.assertIn('hx-trigger="tablero-cambio from:body', self.client.get("/taller/").content.decode())
         parcial = self.client.get("/taller/", HTTP_HX_REQUEST="true", HTTP_HX_TARGET="tablero").content.decode()
         self.assertNotIn("<html", parcial)
-        self.assertIn('id="lista-hecha"', parcial)
-        self.assertIn(t.codigo, parcial.split('id="lista-hecha"')[1])
+        self.assertIn('id="lista-sin"', parcial)  # sin área: aparece la columna «Sin área»
+        self.assertIn(t.codigo, parcial.split('id="lista-sin"')[1])
 
     def test_filtro_todos(self):
         self.client.force_login(self.maxi)
@@ -835,3 +836,43 @@ class AprobacionesTests(_Base):
         r = self.client.get("/kanban/instrucciones/")
         self.assertContains(r, "Para avanzar:")
         self.assertContains(r, 'href="/kanban/instrucciones/"')
+
+
+class VariosPorAreaTests(_Base):
+    """04/12/2026: Varios tiene una columna por área; el estado es etiqueta y filtro."""
+
+    def test_columnas_por_area_y_sin_area_solo_si_hace_falta(self):
+        self.client.force_login(self.maxi)
+        servicios.crear_taller("Catálogo", self.maxi, area="marketing")
+        cols = [c["clave"] for c in self.client.get("/taller/").context["columnas"]]
+        self.assertEqual(cols, ["diseno", "marketing", "administracion", "it", "mantenimiento"])
+        servicios.crear_taller("Suelta", self.maxi)
+        cols = [c["clave"] for c in self.client.get("/taller/").context["columnas"]]
+        self.assertEqual(cols[0], "")
+
+    def test_arrastrar_cambia_el_area_y_queda_en_el_historial(self):
+        self.client.force_login(self.dana)
+        t = servicios.crear_taller("Reparar Ender", self.maxi, area="diseno")
+        r = self.client.post(f"/taller/{t.codigo}/area/mantenimiento/", HTTP_HX_REQUEST="true")
+        self.assertEqual(r["HX-Trigger"], "tablero-cambio")
+        t.refresh_from_db()
+        self.assertEqual(t.area, "mantenimiento")
+        self.assertTrue(t.eventos.filter(texto__contains="Diseño → Mantenimiento").exists())
+        self.assertEqual(self.client.post(f"/taller/{t.codigo}/area/cualquiera/").status_code, 400)
+
+    def test_filtros_estado_y_mias(self):
+        self.client.force_login(self.maxi)
+        servicios.crear_taller("De Maxi", self.maxi, area="it", dueno=Persona.objects.get(nombre="Maxi"))
+        servicios.crear_taller("De nadie", self.maxi, area="it", estado="idea")
+        titulos = lambda q: [v.titulo for c in self.client.get("/taller/" + q).context["columnas"] for v in c["tarjetas"]]  # noqa: E731
+        self.assertEqual(sorted(titulos("")), ["De Maxi", "De nadie"])
+        self.assertEqual(titulos("?mias=1"), ["De Maxi"])
+        self.assertEqual(titulos("?estado=idea"), ["De nadie"])
+
+    @override_settings(EQUIPO_API_TOKEN="tok")
+    def test_api_area(self):
+        r = self.client.post("/api/equipo/taller/", {"titulo": "Mantenimiento Bambu", "area": "mantenimiento"},
+                             HTTP_X_EQUIPO_TOKEN="tok")
+        self.assertEqual((r.status_code, r.json()["area"], r.json()["area_nombre"]), (201, "mantenimiento", "Mantenimiento"))
+        r = self.client.post(f"/api/equipo/taller/{r.json()['codigo']}/area/", {"area": "it"}, HTTP_X_EQUIPO_TOKEN="tok")
+        self.assertEqual(r.json()["area"], "it")

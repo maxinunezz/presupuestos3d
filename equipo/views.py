@@ -391,19 +391,54 @@ def unir_a_pedido(request, codigo):
 
 @login_required
 def taller(request):
+    """Varios (04/12/2026): una columna por área (Diseño, Marketing y Contenido, Administración, IT, Mantenimiento;
+    «Sin área» solo si hay alguna). El estado es una etiqueta de la tarjeta y un filtro arriba."""
     qs = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True).select_related("dueno")
           .annotate(n_comentarios=Count("comentarios", distinct=True),
                     n_adjuntos=Count("adjuntos", filter=Q(adjuntos__borrado_en__isnull=True), distinct=True)))
+    f = request.GET
+    estado = f.get("estado") or ""
+    if estado in Tarjeta.EstadoTaller.values:
+        qs = qs.filter(estado_taller=estado)
     hace = timezone.now() - timedelta(days=14)
+    yo = Persona.de_usuario(request.user)
+    if f.get("mias") and yo:
+        qs = qs.filter(dueno=yo)
+    orden = {"en_curso": 0, "por_hacer": 1, "idea": 2, "hecha": 3}
+    tarjetas = sorted((t for t in qs if not (t.estado_taller == "hecha" and t.actualizada < hace and estado != "hecha")),
+                      key=lambda t: (orden.get(t.estado_taller, 9), t.fecha or timezone.localdate() + timedelta(days=999),
+                                     -t.numero))
     columnas = []
-    for clave, nombre in Tarjeta.EstadoTaller.choices:
-        lista = [Vista(t, request.user) for t in qs.filter(estado_taller=clave)
-                 if not (clave == "hecha" and t.actualizada < hace)]
-        columnas.append({"clave": clave, "nombre": nombre, "tarjetas": lista})
-    ctx = _ctx(request, "taller", columnas=columnas, personas=Persona.objects.filter(activa=True))
+    sin_area = [t for t in tarjetas if not t.area]
+    if sin_area:
+        columnas.append({"clave": "", "nombre": "Sin área", "color": "entregado",
+                         "tarjetas": [Vista(t, request.user) for t in sin_area]})
+    for clave, nombre in Tarjeta.AreaTaller.choices:
+        columnas.append({"clave": clave, "nombre": nombre, "color": COLOR_AREA[clave],
+                         "tarjetas": [Vista(t, request.user) for t in tarjetas if t.area == clave]})
+    ctx = _ctx(request, "taller", columnas=columnas, personas=Persona.objects.filter(activa=True), filtros=f,
+               estados=Tarjeta.EstadoTaller.choices, areas=Tarjeta.AreaTaller.choices)
     if _es_htmx(request) and request.headers.get("HX-Target") == "tablero":
         return render(request, "equipo/parciales/_tablero_taller.html", ctx)
     return render(request, "equipo/taller.html", ctx)
+
+
+# colores de las columnas de Varios (reusa la paleta de las etapas)
+COLOR_AREA = {"diseno": "diseno", "marketing": "confirmar", "administracion": "imprimir", "it": "imprimiendo",
+              "mantenimiento": "post"}
+
+
+@login_required
+@require_POST
+def taller_area(request, codigo, area):
+    t = _tarjeta_por_codigo(codigo)
+    try:
+        servicios.area_taller(t, "" if area == "sin" else area, request.user)
+    except servicios.NoSePuede as exc:
+        return HttpResponse(_aviso(str(exc), error=True), status=400)
+    r = _render_tarjeta(request, t)
+    r["HX-Trigger"] = "tablero-cambio"
+    return r
 
 
 @login_required
@@ -413,11 +448,11 @@ def taller_nueva(request):
         dueno = Persona.objects.filter(pk=request.POST.get("dueno") or 0).first()
         fecha = request.POST.get("fecha") or None
         t = servicios.crear_taller(request.POST.get("titulo"), request.user, dueno=dueno, fecha=fecha,
-                                   estado=request.POST.get("estado") or None)
+                                   estado=request.POST.get("estado") or None, area=request.POST.get("area") or "")
     except servicios.NoSePuede as exc:
         return HttpResponse(_aviso(str(exc), error=True))
     r = _render_tarjeta(request, t)
-    r["HX-Retarget"] = f"#lista-{t.estado_taller}"  # va a la columna que eligió (Por hacer o Ideas)
+    r["HX-Retarget"] = f"#lista-{t.area or 'sin'}"  # va a la columna de su área (el tablero igual se refresca)
     r.write(_aviso(gettext("%(codigo)s creada") % {"codigo": t.codigo}))
     r["HX-Trigger"] = "tablero-cambio"
     return r

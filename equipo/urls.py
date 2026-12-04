@@ -25,6 +25,7 @@ urlpatterns = [
     path("taller/", views.taller, name="taller"),
     path("taller/nueva/", views.taller_nueva, name="taller_nueva"),
     path("taller/<str:codigo>/mover/<str:estado>/", views.taller_mover, name="taller_mover"),
+    path("taller/<str:codigo>/area/<str:area>/", views.taller_area, name="taller_area"),
     path("manual/", views.manual, name="manual"),
     path("buscar/", views.buscar, name="buscar"),
     path("roque/", views.roque, name="roque"),

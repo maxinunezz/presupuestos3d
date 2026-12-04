@@ -1,5 +1,6 @@
 {% load i18n %}<article class="tarjeta" id="{{ v.codigo }}" data-etapa="{{ v.etapa }}" data-puede="1">
-  <div class="tarjeta__cab"><span class="codigo" title="{% translate "Número fijo" %}"><i data-lucide="lock"></i>{{ v.codigo }}</span></div>
+  <div class="tarjeta__cab"><span class="codigo" title="{% translate "Número fijo" %}"><i data-lucide="lock"></i>{{ v.codigo }}</span>
+    <span class="chip-etapa chip-estado" data-etapa="{{ v.etapa }}"><span class="punto"></span>{% translate v.etapa_nombre %}</span></div>
   <a class="tarjeta__titulo" href="/kanban/{{ v.codigo }}/" hx-get="/kanban/{{ v.codigo }}/" hx-target="#panel" hx-push-url="true">{{ v.titulo }}</a>
   <div class="tarjeta__pie">
     {% if v.fecha %}<span class="fecha{% if v.vencida %} fecha--vencida{% elif v.es_hoy %} fecha--hoy{% endif %}"><i data-lucide="calendar"></i>{% if v.es_hoy %}{% translate "Hoy" %}{% else %}{{ v.fecha|date:"d/m" }}{% endif %}</span>{% endif %}
