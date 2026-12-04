@@ -132,6 +132,7 @@ urlpatterns = router.urls + [
     path("equipo/taller/<str:codigo>/estado/", equipo_api.TallerEstado.as_view(), name="equipo-taller-estado"),
     path("equipo/taller/<str:codigo>/archivar/", equipo_api.TallerArchivar.as_view(), name="equipo-taller-archivar"),
     path("equipo/novedades/", equipo_api.Novedades.as_view(), name="equipo-novedades"),
+    path("equipo/solicitudes/<int:pk>/resolver/", equipo_api.SolicitudResolver.as_view(), name="equipo-solicitud-resolver"),
     path("equipo/manual/", equipo_api.Manual.as_view(), name="equipo-manual"),
     path(
         "productos/costo/",

@@ -119,18 +119,32 @@ class Accion:
     avanza: bool = False      # mueve la tarjeta a la columna siguiente (se puede hacer arrastrando)
     confirmar: str = ""       # si no se puede deshacer, el texto de la confirmación
     url: str = ""             # acción que es ir a otra pantalla (la cola de impresión)
+    aprobacion: bool = False  # no se hace al toque: queda pedida a Lucas (equipo.aprobaciones)
 
 
 def acciones(t, user):
     """Botones que le tocan a `user` en la tarjeta `t`."""
     if t.tipo == Tarjeta.Tipo.TALLER or not user or not user.is_authenticated:
         return []
+    from .aprobaciones import con_aprobacion
+
     est = etapas.calcular(t.presupuesto)
     out = []
-    if est.etapa == "confirmar" and puede(user, "equipo.confirmar_pedido"):
+    pide = con_aprobacion(user)  # Dana: lo hace, pero con aprobación de Lucas (aunque tenga permisos en el admin)
+    esperando = {s.accion for s in t.solicitudes.filter(estado="pendiente")} if pide else set()
+    if est.etapa == "confirmar" and pide:
+        if "confirmar" not in esperando:
+            out.append(Accion("confirmar", "Pedir a Lucas: confirmar pedido", aprobacion=True,
+                              confirmar="Lucas recibe el pedido por Telegram. Cuando lo apruebe, el pedido se confirma."))
+    elif est.etapa == "confirmar" and puede(user, "equipo.confirmar_pedido"):
         out.append(Accion("confirmar", "Confirmar pedido", avanza=True))
     elif est.etapa == "diseno":
-        if puede(user, "budgets.marcar_diseno_listo"):
+        if pide:
+            if "diseno_listo" not in esperando:
+                out.append(Accion("diseno_listo", "Pedir a Lucas: diseño listo", aprobacion=True,
+                                  confirmar="Lucas recibe el pedido por Telegram. Cuando lo apruebe, se cierra el "
+                                            "diseño y las piezas entran a la cola de impresión."))
+        elif puede(user, "budgets.marcar_diseno_listo"):
             out.append(Accion("diseno_listo", "Marcar diseño listo", avanza=True,
                               confirmar="Cierra el diseño y el precio de los productos que esperan. "
                                         "Las piezas entran a la cola de impresión."))
@@ -176,6 +190,18 @@ def ejecutar(t, clave, user):
         motivo = "Esa acción no te corresponde en esta etapa."
         Evento.objects.create(tarjeta=t, autor=quien, tipo=Evento.Tipo.RECHAZO, texto=f"No se pudo: {motivo}")
         raise NoSePuede(motivo)
+    if permitidas[clave].aprobacion:
+        from . import aprobaciones
+
+        aprobaciones.pedir(user, clave, tarjeta=t)
+        return "Le pediste a Lucas que lo apruebe. La tarjeta avanza cuando él lo confirme"
+    return hacer(t, clave, quien)
+
+
+def hacer(t, clave, quien):
+    """La acción en sí (ya decidido que se hace: por permiso propio o porque Lucas la aprobó)."""
+    from budgets.models import DisenoNoListoError, PresupuestoNotApprovableError, Producto
+
     p = t.presupuesto
     E = Producto.EstadoDiseno
     try:

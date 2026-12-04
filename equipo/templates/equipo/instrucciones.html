@@ -1,0 +1,63 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Instrucciones" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Instrucciones" %}</h1><p>{% translate "Cómo pasa una tarjeta de una etapa a la otra" %}.</p></div></div>
+
+<div class="instrucciones">
+  <section class="bloque">
+    <h2><i data-lucide="info"></i>{% translate "Lo primero" %}</h2>
+    <ul>
+      <li>{% translate "En «Tareas» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna." %}</li>
+      <li>{% translate "Para que avance, se hace lo que el pedido necesita (cobrar la seña, terminar el diseño, imprimir…). Cuando la acción es tuya, la tarjeta tiene un botón. También podés arrastrarla, pero solo a la columna siguiente y solo si ese botón está." %}</li>
+      <li>{% translate "Los tableros se actualizan solos: al toque con lo que hacés vos y en unos segundos con lo que hacen los demás." %}</li>
+      <li>{% translate "En «Varios» (lo que no es de un pedido) sí podés arrastrar las tarjetas entre Ideas, Por hacer, En curso y Hecha, o usar los botones de la ficha." %}</li>
+    </ul>
+  </section>
+
+  <section class="bloque">
+    <h2><i data-lucide="route"></i>{% translate "Las etapas, en orden" %}</h2>
+    <ol class="etapas-guia">
+      <li data-etapa="confirmar"><span class="punto"></span><div><b>{% translate "A confirmar" %}</b>
+        <p>{% translate "El presupuesto está en Borrador o Enviado." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "cargar la seña (al menos el 50%) en el pedido y tocar «Confirmar pedido». Lo confirma Lucas; Dana lo pide y Lucas lo aprueba. Si falta la seña, la tarjeta lo avisa en rojo." %}</p></div></li>
+      <li data-etapa="diseno"><span class="punto"></span><div><b>{% translate "Diseño" %}</b>
+        <p>{% translate "El pedido está confirmado, pero algún producto no tiene el diseño listo." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta. Cuando está aprobado, «Marcar diseño listo»: lo marca Lucas; Dana lo pide y Lucas lo aprueba. Ahí las piezas entran a la cola de impresión." %}</p></div></li>
+      <li data-etapa="imprimir"><span class="punto"></span><div><b>{% translate "Para imprimir" %}</b>
+        <p>{% translate "Las piezas ya están en la cola de impresión y todavía no empezó ninguna." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en Producción → Cola, tocar «Empezar» en un trabajo. La tarjeta pasa sola a Imprimiendo." %}</p></div></li>
+      <li data-etapa="imprimiendo"><span class="punto"></span><div><b>{% translate "Imprimiendo" %}</b>
+        <p>{% translate "Hay impresiones en curso o ya terminadas." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en la Cola, marcar cada trabajo como impreso («Corrida impresa» o «Pedido impreso»). Cuando están todos, la tarjeta pasa sola a Post-impresión." %}</p></div></li>
+      <li data-etapa="post"><span class="punto"></span><div><b>{% translate "Post-impresión" %}</b>
+        <p>{% translate "Limpieza, armado, pintura y embalaje." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "«Pasar a Listo para entregar» en la tarjeta (Lucas, Maxi o Dana)." %}</p></div></li>
+      <li data-etapa="listo"><span class="punto"></span><div><b>{% translate "Listo para entregar" %}</b>
+        <p>{% translate "Está terminado y esperando que lo retiren o se envíe." %}</p>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "«Marcar entregado» en la tarjeta (Lucas, Maxi o Dana). No se puede deshacer desde el tablero." %}</p></div></li>
+      <li data-etapa="entregado"><span class="punto"></span><div><b>{% translate "Entregado" %}</b>
+        <p>{% translate "Queda a la vista 14 días. Si el cliente todavía debe plata, la tarjeta dice «Cobrar saldo»." %}</p></div></li>
+    </ol>
+  </section>
+
+  <section class="bloque">
+    <h2><i data-lucide="stamp"></i>{% translate "Lo que necesita la aprobación de Lucas" %}</h2>
+    <ul>
+      <li>{% translate "Dana puede confirmar pedidos, marcar diseño listo, cambiar el estado de un presupuesto (por ejemplo, pasarlo a Enviado) y cambiar la etapa de diseño de un producto, pero no se hace al toque: se le pide a Lucas." %}</li>
+      <li>{% translate "A Lucas le llega por Telegram, con Roque, y también lo ve en Inicio («Para aprobar»). Si no responde en 12 horas, lo puede aprobar Maxi." %}</li>
+      <li>{% translate "Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (seña, diseño, stock)." %}</li>
+      <li>{% translate "Dana ve la plata (montos, cobros, caja), pero no la cambia: los pagos y movimientos se los pide a Roque y los aprueba Lucas." %}</li>
+    </ul>
+  </section>
+
+  <section class="bloque">
+    <h2><i data-lucide="eye-off"></i>{% translate "Tarjetas que salen del tablero" %}</h2>
+    <ul>
+      <li>{% translate "Los pedidos cancelados." %}</li>
+      <li>{% translate "Los entregados hace más de 14 días." %}</li>
+      <li>{% translate "Los presupuestos de más de 45 días que nunca se confirmaron." %}</li>
+      <li>{% translate "Las tarjetas archivadas por limpieza: vuelven solas si su pedido cambia de etapa." %}</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

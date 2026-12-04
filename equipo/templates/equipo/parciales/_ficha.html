@@ -11,6 +11,7 @@
   <div class="etapas-linea">{% for clave, nombre in etapas %}<div class="{% if forloop.counter0 < orden %}hecha{% elif forloop.counter0 == orden %}actual{% endif %}">{% translate nombre %}</div>{% endfor %}</div>
   {% endif %}
   {% if v.traba %}<div class="tarjeta__alerta{% if v.traba.es_espera %} tarjeta__alerta--espera{% endif %}" style="margin-top:14px"><i data-lucide="{{ v.traba.es_espera|yesno:'hourglass,circle-alert' }}"></i><span>{% translate v.traba.texto %}</span></div>{% endif %}
+  {% for e in v.esperando %}<div class="tarjeta__alerta tarjeta__alerta--espera" style="margin-top:10px"><i data-lucide="hourglass"></i><span>{% translate "Esperando aprobación de Lucas" %}: {{ e }}</span></div>{% endfor %}
 
   <dl class="datos" style="margin-top:20px">
     <dt>{% translate "Dueño" %}</dt><dd style="display:flex;gap:10px;align-items:center">{% include "equipo/parciales/_avatar.html" with persona=t.dueno tam="sm" %} {{ t.dueno|default:"Sin dueño" }}

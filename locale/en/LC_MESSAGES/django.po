@@ -4,6 +4,183 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Instrucciones"
+msgstr "Instructions"
+
+msgid "Cómo pasa una tarjeta de una etapa a la otra"
+msgstr "How a card moves from one stage to the next"
+
+msgid "Lo primero"
+msgstr "First things first"
+
+msgid "En «Tareas» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna."
+msgstr "In «Tasks» each card is an order. Its stage comes from the real order: you can't drag it to any column."
+
+msgid "Para que avance, se hace lo que el pedido necesita (cobrar la seña, terminar el diseño, imprimir…). Cuando la acción es tuya, la tarjeta tiene un botón. También podés arrastrarla, pero solo a la columna siguiente y solo si ese botón está."
+msgstr "To move it forward, do what the order needs (collect the deposit, finish the design, print…). When the action is yours, the card has a button. You can also drag it, but only to the next column and only if that button is there."
+
+msgid "Los tableros se actualizan solos: al toque con lo que hacés vos y en unos segundos con lo que hacen los demás."
+msgstr "Boards update on their own: instantly with what you do and within seconds with what others do."
+
+msgid "En «Varios» (lo que no es de un pedido) sí podés arrastrar las tarjetas entre Ideas, Por hacer, En curso y Hecha, o usar los botones de la ficha."
+msgstr "In «Misc» (anything that isn't an order) you can drag cards between Ideas, To do, In progress and Done, or use the buttons in the card."
+
+msgid "Las etapas, en orden"
+msgstr "The stages, in order"
+
+msgid "El presupuesto está en Borrador o Enviado."
+msgstr "The quote is Draft or Sent."
+
+msgid "Para avanzar:"
+msgstr "To move forward:"
+
+msgid "cargar la seña (al menos el 50%) en el pedido y tocar «Confirmar pedido». Lo confirma Lucas; Dana lo pide y Lucas lo aprueba. Si falta la seña, la tarjeta lo avisa en rojo."
+msgstr "record the deposit (at least 50%) on the order and tap «Confirm order». Lucas confirms it; Dana requests it and Lucas approves. If the deposit is missing, the card says so in red."
+
+msgid "El pedido está confirmado, pero algún producto no tiene el diseño listo."
+msgstr "The order is confirmed, but some product's design isn't ready."
+
+msgid "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta. Cuando está aprobado, «Marcar diseño listo»: lo marca Lucas; Dana lo pide y Lucas lo aprueba. Ahí las piezas entran a la cola de impresión."
+msgstr "Dana uses «Send to customer» or «Back to design» while it's adjusted. Once approved, «Mark design ready»: Lucas marks it; Dana requests it and Lucas approves. Then the parts enter the print queue."
+
+msgid "Las piezas ya están en la cola de impresión y todavía no empezó ninguna."
+msgstr "The parts are in the print queue and none has started yet."
+
+msgid "en Producción → Cola, tocar «Empezar» en un trabajo. La tarjeta pasa sola a Imprimiendo."
+msgstr "in Production → Queue, tap «Start» on a job. The card moves to Printing on its own."
+
+msgid "Hay impresiones en curso o ya terminadas."
+msgstr "Some prints are running or already finished."
+
+msgid "en la Cola, marcar cada trabajo como impreso («Corrida impresa» o «Pedido impreso»). Cuando están todos, la tarjeta pasa sola a Post-impresión."
+msgstr "in the Queue, mark each job as printed («Run printed» or «Order printed»). When they're all done, the card moves to Post-processing on its own."
+
+msgid "Limpieza, armado, pintura y embalaje."
+msgstr "Cleaning, assembly, painting and packing."
+
+msgid "«Pasar a Listo para entregar» en la tarjeta (Lucas, Maxi o Dana)."
+msgstr "«Move to Ready to deliver» on the card (Lucas, Maxi or Dana)."
+
+msgid "Está terminado y esperando que lo retiren o se envíe."
+msgstr "It's finished and waiting to be picked up or shipped."
+
+msgid "«Marcar entregado» en la tarjeta (Lucas, Maxi o Dana). No se puede deshacer desde el tablero."
+msgstr "«Mark delivered» on the card (Lucas, Maxi or Dana). It can't be undone from the board."
+
+msgid "Queda a la vista 14 días. Si el cliente todavía debe plata, la tarjeta dice «Cobrar saldo»."
+msgstr "It stays visible for 14 days. If the customer still owes money, the card says «Collect balance»."
+
+msgid "Lo que necesita la aprobación de Lucas"
+msgstr "What needs Lucas's approval"
+
+msgid "Dana puede confirmar pedidos, marcar diseño listo, cambiar el estado de un presupuesto (por ejemplo, pasarlo a Enviado) y cambiar la etapa de diseño de un producto, pero no se hace al toque: se le pide a Lucas."
+msgstr "Dana can confirm orders, mark designs ready, change a quote's status (for example, to Sent) and change a product's design stage, but it doesn't happen right away: Lucas is asked."
+
+msgid "A Lucas le llega por Telegram, con Roque, y también lo ve en Inicio («Para aprobar»). Si no responde en 12 horas, lo puede aprobar Maxi."
+msgstr "Lucas gets it on Telegram through Roque and also sees it on Home («To approve»). If he doesn't answer within 12 hours, Maxi can approve it."
+
+msgid "Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (seña, diseño, stock)."
+msgstr "Meanwhile the card shows «Waiting for Lucas's approval». When he approves, it happens on its own with the usual checks (deposit, design, stock)."
+
+msgid "Dana ve la plata (montos, cobros, caja), pero no la cambia: los pagos y movimientos se los pide a Roque y los aprueba Lucas."
+msgstr "Dana sees the money (amounts, payments, cash) but doesn't change it: she asks Roque for payments and movements and Lucas approves them."
+
+msgid "Tarjetas que salen del tablero"
+msgstr "Cards that leave the board"
+
+msgid "Los pedidos cancelados."
+msgstr "Cancelled orders."
+
+msgid "Los entregados hace más de 14 días."
+msgstr "Orders delivered more than 14 days ago."
+
+msgid "Los presupuestos de más de 45 días que nunca se confirmaron."
+msgstr "Quotes older than 45 days that were never confirmed."
+
+msgid "Las tarjetas archivadas por limpieza: vuelven solas si su pedido cambia de etapa."
+msgstr "Cards archived during cleanup: they come back on their own if their order changes stage."
+
+msgid "Para aprobar"
+msgstr "To approve"
+
+msgid "Lo pidió"
+msgstr "Requested by"
+
+msgid "No se hace y se le avisa a quien lo pidió"
+msgstr "It won't be done and the requester is notified"
+
+msgid "¿Rechazar?"
+msgstr "Reject?"
+
+msgid "Rechazar"
+msgstr "Reject"
+
+msgid "¿Aprobar?"
+msgstr "Approve?"
+
+msgid "Aprobar"
+msgstr "Approve"
+
+msgid "Lo que le pediste a Lucas"
+msgstr "What you asked Lucas for"
+
+msgid "Esperando aprobación de Lucas"
+msgstr "Waiting for Lucas's approval"
+
+msgid "Pedir a Lucas: confirmar pedido"
+msgstr "Ask Lucas: confirm order"
+
+msgid "Pedir a Lucas: diseño listo"
+msgstr "Ask Lucas: design ready"
+
+msgid "Lucas recibe el pedido por Telegram. Cuando lo apruebe, el pedido se confirma."
+msgstr "Lucas gets the request on Telegram. Once he approves, the order is confirmed."
+
+msgid "Lucas recibe el pedido por Telegram. Cuando lo apruebe, se cierra el diseño y las piezas entran a la cola de impresión."
+msgstr "Lucas gets the request on Telegram. Once he approves, the design is closed and the parts enter the print queue."
+
+msgid "Le pediste a Lucas que lo apruebe. La tarjeta avanza cuando él lo confirme"
+msgstr "You asked Lucas to approve it. The card moves when he confirms"
+
+msgid "«%(p)s»: le pediste a Lucas que lo apruebe. La etapa cambia cuando él lo confirme."
+msgstr "«%(p)s»: you asked Lucas to approve it. The stage changes when he confirms."
+
+msgid "Pedido #%(pk)s: le pediste a Lucas que lo pase a «%(estado)s». Queda como estaba hasta que él lo apruebe."
+msgstr "Order #%(pk)s: you asked Lucas to move it to «%(estado)s». It stays as it was until he approves."
+
+msgid "Esperando a Lucas"
+msgstr "Waiting for Lucas"
+
+msgid "Aprobada y hecha"
+msgstr "Approved and done"
+
+msgid "Rechazada"
+msgstr "Rejected"
+
+msgid "Aprobada, pero no se pudo hacer"
+msgstr "Approved, but it couldn't be done"
+
+msgid "Esto lo aprueba Lucas."
+msgstr "Lucas approves this."
+
+msgid "Pedido de aprobación"
+msgstr "Approval request"
+
+msgid "Pedidos de aprobación"
+msgstr "Approval requests"
+
+msgid "Confirmar el pedido"
+msgstr "Confirm the order"
+
+msgid "Marcar diseño listo"
+msgstr "Mark design ready"
+
+msgid "Cambiar el estado del pedido"
+msgstr "Change the order status"
+
+msgid "Cambiar la etapa de diseño de un producto"
+msgstr "Change a product's design stage"
+
 msgid "Tareas"
 msgstr "Tasks"
 
@@ -348,9 +525,6 @@ msgstr "Costing sheet missing: we don't know what to print"
 msgid "Confirmar pedido"
 msgstr "Confirm order"
 
-msgid "Marcar diseño listo"
-msgstr "Mark design ready"
-
 msgid "Volver a diseño"
 msgstr "Back to design"
 
@@ -578,9 +752,6 @@ msgstr "Purchase / expense"
 
 msgid "Alta de producto"
 msgstr "New product"
-
-msgid "Aprobar"
-msgstr "Approve"
 
 msgid "Cancelar pedido"
 msgstr "Cancel order"

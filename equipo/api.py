@@ -212,3 +212,24 @@ class Manual(_Vista):
         pag.save()
         VersionPagina.objects.create(pagina=pag, contenido=pag.contenido, autor=pag.editada_por)
         return Response({"ok": True})
+
+
+class SolicitudResolver(_Vista):
+    """Roque avisa lo que decidió Lucas (o IT suplente) sobre un pedido de aprobación (04/12/2026).
+    POST resultado=aprobada|rechazada · X-Equipo-Autor: quién decidió."""
+
+    def post(self, request, pk):
+        from . import aprobaciones
+        from .models import Solicitud
+
+        s = Solicitud.objects.filter(pk=pk).first()
+        if not s:
+            return Response({"error": "No existe esa solicitud."}, status=404)
+        resultado = (request.data.get("resultado") or "").strip()
+        if resultado not in ("aprobada", "rechazada"):
+            return Response({"error": "resultado: aprobada o rechazada."}, status=400)
+        texto = aprobaciones.resolver(s, resultado == "aprobada", self.autor(request), avisar_roque=False)
+        s.refresh_from_db()
+        if s.estado == "fallo":
+            return Response({"error": texto, "resultado": s.estado, "titulo": s.titulo}, status=409)
+        return Response({"estado": texto, "resultado": s.estado, "titulo": s.titulo})
