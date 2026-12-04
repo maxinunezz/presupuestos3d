@@ -1,15 +1,15 @@
 {% extends "equipo/base.html" %}{% load i18n %}
-{% block titulo %}{% translate "Kanban" %}{% endblock %}
+{% block titulo %}{% translate "Tareas" %}{% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>{% translate "Kanban" %}</h1><p>{% translate "Un pedido por tarjeta. Avanza solo cuando el pedido avanza" %}.</p></div>
+<div class="cabecera"><div><h1>{% translate "Tareas" %}</h1><p>{% translate "Un pedido por tarjeta. Avanza solo cuando el pedido avanza" %}.</p></div>
   {% if perms.budgets.add_presupuesto %}<a class="btn btn--principal" href="/admin/budgets/presupuesto/add/"><i data-lucide="plus"></i>{% translate "Nuevo pedido" %}</a>{% endif %}</div>
 <form class="filtros" hx-get="/kanban/" hx-target="#tablero" hx-push-url="true" hx-trigger="change">
   <label class="chip{% if filtros.mias %} activo{% endif %}"><input type="checkbox" name="mias" value="1" hidden {% if filtros.mias %}checked{% endif %}>{% translate "Mías" %}</label>
   <label class="chip{% if filtros.vencidas %} activo{% endif %}"><input type="checkbox" name="vencidas" value="1" hidden {% if filtros.vencidas %}checked{% endif %}>{% translate "Vencidas" %}</label>
-  <select class="chip" name="dueno" aria-label="{% translate "Dueño" %}"><option value="">{% translate "Dueño" %}</option>{% for p in personas %}<option {% if filtros.dueno == p.nombre %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select>
+  <select class="chip" name="dueno" aria-label="{% translate "Dueño" %}"><option value="">{% translate "Todos" %}</option>{% for p in personas %}<option {% if filtros.dueno == p.nombre %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select>
 </form>
-<div id="tablero" hx-get="/kanban/?{{ request.GET.urlencode }}" hx-trigger="tablero-cambio from:body delay:400ms, every 45s" hx-swap="innerHTML">
+<div id="tablero" hx-get="/kanban/?{{ request.GET.urlencode }}" hx-trigger="tablero-cambio from:body delay:300ms, every 20s [!document.querySelector('.sortable-chosen, dialog[open], .fila-menu__lista.abierto')]" hx-swap="innerHTML">
   {% include "equipo/parciales/_tablero.html" %}
 </div>
 {% endblock %}

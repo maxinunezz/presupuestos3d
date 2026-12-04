@@ -4,6 +4,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Varios"
+msgstr "Misc"
+
+msgid "Todos"
+msgstr "All"
+
 msgid "Cambia el estado del pedido: puede mover stock, plata y avisar al equipo."
 msgstr "This changes the order status: it may move stock and money and notify the team."
 

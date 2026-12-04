@@ -425,3 +425,7 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .barra > #stock-bell .bell-icon { width: 50px; height: 50px; }
   #stock-bell .bell-dropdown { left: auto; right: 0; top: 50px; width: min(320px, 86vw); }
 }
+/* contador en las entradas de un desplegable propio (Kanban → Tareas / Varios) */
+.menu-grupo--propio a { display: flex; align-items: center; }
+.menu-grupo--propio a .cuenta { margin-left: auto; color: var(--texto-2); font-size: 14px; }
+@media (max-width: 900px) { .barra #lang-switch { display: none; } }  /* como en el admin: el buscador necesita el lugar */
