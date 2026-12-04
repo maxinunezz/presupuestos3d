@@ -45,6 +45,18 @@ def _cobro(p):
             "saldo": _dinero(p.saldo), "sena_faltante": _dinero(p.sena_faltante())}
 
 
+def _motivo_sin_caja(medio):
+    """Por qué un pago no generó movimiento de caja (para que Roque lo diga y se cargue a mano)."""
+    from caja.models import CuentaCaja
+
+    if medio not in Presupuesto.CAJA_INMEDIATA_MEDIOS_PAGO:
+        return "con ese medio (tarjeta u otro) la caja se carga a mano cuando se acredita"
+    n = CuentaCaja.objects.filter(medio_pago_default=medio, is_active=True).count()
+    if n == 0:
+        return "no hay ninguna cuenta de caja para ese medio de pago"
+    return f"hay {n} cuentas de caja para ese medio y ninguna se llama igual: no se sabe en cuál cargarlo"
+
+
 class PagoEscritura(_VistaEscritura):
     def post(self, request, pk):
         clave, aprobo, resp = self._base(request)
@@ -80,6 +92,8 @@ class PagoEscritura(_VistaEscritura):
                 mov.save(update_fields=["estado"])
             p.refresh_from_db()
             resultado = {**_cobro(p), "caja": mov.cuenta.nombre if mov else None, "_antes": {"pago_id": pago.id}}
+            if not mov:  # 05/12/2026: que Roque diga la verdad sobre la caja (antes contestaba «quedó» sin saberlo)
+                resultado["caja_motivo"] = _motivo_sin_caja(medio)
             self._registrar("pago", clave, aprobo, p, d, resultado)
         return Response(resultado, status=201)
 
