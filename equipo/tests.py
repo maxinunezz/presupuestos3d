@@ -308,3 +308,44 @@ class ApiRoqueTests(_Base):
         self.assertEqual(self.api.post("/api/equipo/manual/", {"lineas": ["Dana no ve plata"], "firma": "Maxi"},
                                        format="json").status_code, 200)
         self.assertIn("- Dana no ve plata (Maxi)", self.api.get("/api/equipo/manual/").json()["contenido"])
+
+
+class ImportarDeNotionTests(TestCase):
+    def test_manual_marcas_y_tareas_sueltas(self):
+        import json
+        import os
+        import tempfile
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        def sel(v, t="select"):
+            return {"type": t, t: {"name": v} if v else None}
+
+        def tit(v):
+            return {"type": "title", "title": [{"plain_text": v}]}
+
+        tareas = [{"id": "a", "properties": {"Tarea": tit("Reparar Ender"), "ID": {"type": "unique_id", "unique_id": {"number": 7}},
+                                              "Estado": sel("Por hacer", "status"), "Responsable": sel("Maxi"),
+                                              "Pedido": {"type": "relation", "relation": []}}},
+                  {"id": "b", "properties": {"Tarea": tit("Hecha vieja"), "Estado": sel("Hecha", "status"),
+                                              "Pedido": {"type": "relation", "relation": []}}},
+                  {"id": "c", "properties": {"Tarea": tit("Imprimir pedido"), "Estado": sel("Por hacer", "status"),
+                                              "Pedido": {"type": "relation", "relation": [{"id": "x"}]}}}]
+        marcas = [{"id": "m", "properties": {"Marca": tit("lumy"), "Tono de voz": {"type": "rich_text", "rich_text": [{"plain_text": "cálido"}]}}}]
+        manual = {"id": "man", "_contenido": [{"type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "Equipo"}]}},
+                                              {"type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [{"plain_text": "Lucas decide"}]}}]}
+        with tempfile.TemporaryDirectory() as d:
+            json.dump({"estructura": {"id": "42299aa4-dd39-817f-b2c6-000b59ccd3af"}, "paginas": tareas}, open(os.path.join(d, "t.json"), "w"))
+            json.dump({"estructura": {"id": "52a7a185-0266-4ed8-9d53-8930f78a144b"}, "paginas": marcas}, open(os.path.join(d, "m.json"), "w"))
+            json.dump({"pagina": manual}, open(os.path.join(d, "man.json"), "w"))
+            call_command("importar_de_notion", d, stdout=StringIO())
+            self.assertFalse(Tarjeta.objects.exists())
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+        t = Tarjeta.objects.get()
+        self.assertEqual((t.titulo, t.dueno.nombre, t.estado_taller), ("Reparar Ender", "Maxi", "por_hacer"))
+        texto = Pagina.objects.get(slug="manual-roque").contenido
+        self.assertIn("## Equipo\n- Lucas decide", texto)
+        self.assertIn("- lumy: tono de voz: cálido", texto)
+        self.assertEqual(VersionPagina.objects.count(), 1)
