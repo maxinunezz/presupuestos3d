@@ -1,0 +1,4 @@
+{% extends "admin/change_list.html" %}
+{# Autoguardado de los listados (04/12/2026): el JS (equipo/static/equipo/p3d.js, autoguardado) guarda cada cambio #}
+{# solo. Acá se le pasa qué cambios piden confirmación antes (ModelAdmin.autoguardado_confirmar). #}
+{% block extrahead %}{{ block.super }}{% if cl.model_admin.autoguardado_confirmar %}{{ cl.model_admin.autoguardado_confirmar|json_script:"autoguardado-confirmar" }}{% endif %}{% endblock %}

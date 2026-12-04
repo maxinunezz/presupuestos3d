@@ -469,6 +469,10 @@ class PanelVentasAdmin(admin.ModelAdmin):
     )
     list_filter = ("estado_venta", "medio_pago", "status")
     search_fields = ("client_name", "description", "items__producto__name")
+    # Autoguardado del listado (04/12/2026): estos cambios piden confirmación antes de guardarse.
+    autoguardado_confirmar = {"estado_venta": {
+        "PAGADO": _("Cambia el estado de cobro de la venta: puede mover la caja y las métricas."),
+    }}
     list_editable = ("estado_venta", "medio_pago", "fecha_cobro")
     ordering = ("-approved_at",)
     change_list_template = "admin/budgets/panel_ventas_change_list.html"
@@ -837,6 +841,11 @@ class PedidoOnlineAdmin(admin.ModelAdmin):
         "presupuesto",
     )
     list_filter = (EstadoPedidoOnlineFilter, "brand_slug")
+    # Autoguardado del listado (04/12/2026): estos cambios piden confirmación antes de guardarse.
+    autoguardado_confirmar = {"estado": {
+        "CONFIRMADO": _("Cambia el estado del pedido online: puede mover stock y ventas."),
+        "RECHAZADO": _("Cambia el estado del pedido online: puede mover stock y ventas."),
+    }}
     list_editable = ("estado",)
     actions = ("confirmar_pedidos", "rechazar_pedidos")
     search_fields = ("external_reference", "customer_email", "brand_name", "brand_slug")
@@ -1966,6 +1975,12 @@ class PresupuestoAdmin(admin.ModelAdmin):
     )
     list_filter = ("status", "para_stock", "vendedor")
     search_fields = ("client_name", "description", "vendedor")
+    # Autoguardado del listado (04/12/2026): estos cambios piden confirmación antes de guardarse.
+    autoguardado_confirmar = {"status": {
+        "APPROVED": _("Cambia el estado del pedido: puede mover stock, plata y avisar al equipo."),
+        "COMPLETED": _("Cambia el estado del pedido: puede mover stock, plata y avisar al equipo."),
+        "CANCELLED": _("Cambia el estado del pedido: puede mover stock, plata y avisar al equipo."),
+    }}
     list_editable = ("status",)
     inlines = (PresupuestoItemInline, PagoPresupuestoInline, ProductionJobInline)
     formfield_overrides = DECIMAL_LOCALIZE

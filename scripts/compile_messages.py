@@ -1427,6 +1427,12 @@ BLOCKTRANS = {
 # Pantallas nuevas (app equipo: kanban, taller, Roque IA, inicio, entrar), 04/12/2026.
 # Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
 EQUIPO = {
+    # autoguardado de los listados (04/12)
+    'Cambia el estado del pedido: puede mover stock, plata y avisar al equipo.': 'This changes the order status: it may move stock and money and notify the team.',
+    'Cambia el estado de cobro de la venta: puede mover la caja y las métricas.': 'This changes the payment status of the sale: it may affect cash and metrics.',
+    'Cambia el estado del pedido online: puede mover stock y ventas.': 'This changes the online order status: it may move stock and sales.',
+    'Cambia el estado del trabajo: puede descontar filamento y avanzar el pedido.': 'This changes the job status: it may use filament and advance the order.',
+    'Cambia el movimiento de caja: puede cambiar el saldo de la cuenta.': 'This changes the cash movement: it may change the account balance.',
     # olvidé mi contraseña y configuración (04/12)
     'Código correcto. Ahora elegí tu contraseña nueva': 'Code is correct. Now choose your new password',
     'Seguir': 'Continue', 'Pasó demasiado tiempo. Pedí un código nuevo.': 'Too much time passed. Request a new code.',

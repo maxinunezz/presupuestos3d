@@ -188,6 +188,133 @@
     document.addEventListener('scroll', cerrar, { passive: true });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
   }
+  // Listados con campos editables (list_editable): cada cambio se guarda solo, sin el botón «Guardar» (04/12).
+  // Se manda el mismo formulario que mandaba el botón (mismos controles, permisos, stock, avisos e historial); Django
+  // guarda solo las filas que cambiaron. Desplegables y casillas: al elegir. Números, textos y fechas: al salir del
+  // campo o con Enter; Escape vuelve al valor anterior. Los cambios que mueven stock o plata piden confirmación
+  // (cada admin lo declara en `autoguardado_confirmar`). Después se recarga la fila con lo que quedó en la base.
+  function avisar(texto, error, deshacer) {
+    const caja = document.getElementById('avisos'); if (!caja) return;
+    const a = document.createElement('div'); a.className = 'aviso' + (error ? ' aviso--error' : '');
+    a.innerHTML = `<i data-lucide="${error ? 'circle-alert' : 'check'}"></i><span></span>`;
+    a.querySelector('span').textContent = texto;
+    if (deshacer) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = html.lang.startsWith('en') ? 'Undo' : 'Deshacer';
+      b.addEventListener('click', () => { cerrarAviso(a); deshacer(); }); a.appendChild(b);
+    }
+    caja.appendChild(a); window.lucide && lucide.createIcons();
+    setTimeout(() => cerrarAviso(a), deshacer ? 8000 : 5000);
+  }
+  function preguntar(titulo, texto) {
+    const d = document.getElementById('confirmar');
+    if (!d) return Promise.resolve(window.confirm(texto));
+    return new Promise((ok) => {
+      d.querySelector('[data-titulo]').textContent = titulo;
+      d.querySelector('[data-texto]').textContent = texto;
+      const si = d.querySelector('[data-si]'); si.textContent = html.lang.startsWith('en') ? 'Yes, save' : 'Sí, guardar';
+      let respondio = false;
+      si.onclick = () => { respondio = true; d.close(); ok(true); };
+      d.addEventListener('close', () => { if (!respondio) ok(false); }, { once: true });
+      d.showModal();
+    });
+  }
+  function autoguardado() {
+    const form = document.getElementById('changelist-form');
+    const boton = form && form.querySelector('input[name="_save"], button[name="_save"]');
+    if (!boton || form.dataset.auto) return; form.dataset.auto = '1';
+    document.body.classList.add('autoguardado');
+    const en = html.lang.startsWith('en');
+    let confirmar = {};
+    try { confirmar = JSON.parse(document.getElementById('autoguardado-confirmar')?.textContent || '{}') || {}; } catch (e) { /* nada */ }
+    const campo = (el) => (el.name || '').replace(/^form-\d+-/, '');
+    const editable = (el) => /^form-\d+-/.test(el.name || '') && !/-id$/.test(el.name) && el.type !== 'hidden';
+    const valor = (el) => (el.type === 'checkbox' ? el.checked : el.value);
+    const poner = (el, v) => { if (el.type === 'checkbox') el.checked = v; else el.value = v; };
+    const textoDe = (el, v) => (el.tagName === 'SELECT' ? ([...el.options].find((o) => o.value === v)?.textContent || v) : v);
+    const guardado = new WeakMap();  // último valor que quedó en la base, por campo
+    form.querySelectorAll('#result_list input, #result_list select, #result_list textarea').forEach((el) => { if (editable(el)) guardado.set(el, valor(el)); });
+    let cola = Promise.resolve();
+
+    const enviar = (el, anterior, conDeshacer) => {
+      const tr = el.closest('tr'), td = el.closest('td');
+      td.classList.remove('autoguardado--ok', 'autoguardado--error'); td.classList.add('autoguardado--guardando');
+      td.removeAttribute('title');
+      const datos = new FormData(form);
+      datos.delete('action'); datos.delete('index'); datos.delete('_selected_action'); datos.delete('select_across');
+      datos.set('_save', boton.value || 'Guardar');
+      cola = cola.then(() => fetch(form.getAttribute('action') || location.href, { method: 'POST', body: datos, credentials: 'same-origin',
+                                                                    headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then((r) => r.text().then((t) => ({ r, doc: new DOMParser().parseFromString(t, 'text/html') })))
+        .then(({ r, doc }) => {
+          td.classList.remove('autoguardado--guardando');
+          // Django deja el id oculto de cada fila después de la tabla (no adentro de la fila): se busca la fila de la
+          // respuesta por el id del objeto, por si el orden cambió con lo que se guardó.
+          const n = (el.name.match(/^form-(\d+)-/) || [])[1];
+          const pk = form.querySelector(`input[name="form-${n}-id"]`)?.value;
+          const idNuevo = pk && [...doc.querySelectorAll('input[name$="-id"]')].find((i) => /^form-\d+-id$/.test(i.name) && i.value === pk);
+          const m = idNuevo && idNuevo.name.match(/^form-(\d+)-id$/)[1];
+          const nueva = m != null ? doc.querySelector(`#result_list [name^="form-${m}-"]`)?.closest('tr') : null;
+          const errores = nueva && nueva.querySelector('.errorlist');
+          const avisos = [...doc.querySelectorAll('.messagelist li.warning, .messagelist li.error')].map((li) => li.textContent.trim());
+          if (!r.ok || errores || doc.querySelector('.errornote')) {
+            poner(el, anterior); guardado.set(el, anterior);
+            const msg = (errores && errores.textContent.trim()) || doc.querySelector('.errornote')?.textContent.trim()
+              || (en ? 'It was not saved.' : 'No se guardó.');
+            td.classList.add('autoguardado--error'); td.title = msg;
+            avisar(msg, true);
+            return;
+          }
+          if (nueva) {  // la fila como quedó en la base (puede haber cambiado algo más, o un control dejó el valor viejo)
+            const nombres = new Map([...nueva.querySelectorAll('input, select, textarea')].map((i) => [campo(i), i]));
+            [...tr.cells].forEach((celda, n) => {
+              const otra = nueva.cells[n]; if (!otra || celda.classList.contains('fila-acciones') || celda.querySelector('input.action-select')) return;
+              const propio = celda.querySelector('input, select, textarea');
+              if (propio && editable(propio)) {
+                const de = nombres.get(campo(propio)); if (de) { poner(propio, valor(de)); guardado.set(propio, valor(de)); }
+              } else if (!propio) { celda.innerHTML = otra.innerHTML; }
+            });
+          }
+          const quedo = guardado.get(el);
+          avisos.forEach((m) => avisar(m, true));
+          if (String(quedo) !== String(valor(el))) return;
+          td.classList.add('autoguardado--ok'); setTimeout(() => td.classList.remove('autoguardado--ok'), 1600);
+          if (!avisos.length) {
+            avisar(en ? 'Saved' : 'Guardado', false, conDeshacer && String(anterior) !== String(quedo) ? () => {
+              poner(el, anterior); cambio(el, true);
+            } : null);
+          }
+          window.lucide && lucide.createIcons();
+        })
+        .catch(() => {
+          td.classList.remove('autoguardado--guardando'); td.classList.add('autoguardado--error');
+          poner(el, anterior); guardado.set(el, anterior);
+          avisar(en ? 'It was not saved. Check the connection and try again.' : 'No se guardó. Revisá la conexión y probá de nuevo.', true);
+        }));
+    };
+
+    const cambio = async (el, esDeshacer) => {
+      const anterior = guardado.get(el), ahora = valor(el);
+      if (String(anterior) === String(ahora)) return;
+      const pide = (confirmar[campo(el)] || {})[String(ahora)];
+      if (pide) {
+        const fila = el.closest('tr')?.querySelector('th')?.textContent.trim() || '';
+        const ok = await preguntar((en ? 'Change to «' : '¿Pasar a «') + textoDe(el, ahora) + (en ? '»?' : '»?'),
+                                   (fila ? fila + ': ' : '') + pide);
+        if (!ok) { poner(el, anterior); return; }
+      }
+      guardado.set(el, ahora);
+      enviar(el, anterior, !pide && !esDeshacer);
+    };
+
+    form.addEventListener('change', (e) => { const el = e.target; if (editable(el)) cambio(el); });
+    form.addEventListener('keydown', (e) => {
+      const el = e.target; if (!editable(el) || el.tagName === 'SELECT' || el.type === 'checkbox') return;
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+      if (e.key === 'Escape') { poner(el, guardado.get(el)); el.blur(); }
+    });
+    // Que Enter en un campo no mande el formulario entero
+    form.addEventListener('submit', (e) => { if (e.submitter && e.submitter.name === '_save') e.preventDefault(); });
+  }
   // Campanita: queda abierta un momento al sacar el mouse, para poder llegar a cada aviso
   function campana() {
     const c = document.getElementById('stock-bell');
@@ -212,7 +339,7 @@
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
-    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones();
+    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
