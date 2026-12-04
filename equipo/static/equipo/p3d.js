@@ -100,6 +100,11 @@
 
   // Admin: los filtros de los listados son botones con desplegable arriba de la tabla (uno abierto por vez)
   function filtros() {
+    // Buscador y filtros en una sola fila: los filtros pasan al lado del buscador (si el listado tiene buscador)
+    const barra = document.getElementById('toolbar'), fl = document.getElementById('changelist-filter');
+    if (barra && fl && fl.parentElement !== barra) { barra.appendChild(fl); barra.classList.add('con-filtros'); }
+    const sb = document.getElementById('searchbar');
+    if (sb && !sb.placeholder) sb.placeholder = html.lang.startsWith('en') ? 'Search…' : 'Buscar…';
     const ds = [...document.querySelectorAll('#changelist-filter details:not([data-ok])')];
     ds.forEach((d) => {
       d.dataset.ok = '1'; d.open = false;

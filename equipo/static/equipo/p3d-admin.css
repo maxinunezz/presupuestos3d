@@ -340,7 +340,18 @@ body.p3d-admin #changelist-filter li a { display: block; padding: 8px 12px; bord
 body.p3d-admin #changelist-filter li a:hover { background: var(--hundido); }
 body.p3d-admin #changelist-filter li.selected { border: 0; padding: 0; margin: 0; }
 body.p3d-admin #changelist-filter li.selected a { background: var(--hundido); font-weight: 600; }
-body.p3d-admin #changelist #toolbar { background: transparent; border: 0; padding: 0; margin: 0 0 12px; }
+body.p3d-admin #changelist #toolbar { background: transparent; border: 0; padding: 0; margin: 0 0 14px;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+body.p3d-admin #changelist #toolbar #changelist-search > div { display: flex; align-items: center; gap: 8px; }
+body.p3d-admin #changelist #toolbar #changelist-search label { display: none; }
+body.p3d-admin #changelist #toolbar #searchbar { height: 40px; width: min(300px, 60vw); border-radius: 99px; border: 0;
+  background: var(--tarjeta); box-shadow: var(--sombra); color: var(--texto); padding: 0 16px; font: inherit; font-size: 14px; }
+body.p3d-admin #changelist #toolbar #changelist-search input[type="submit"] { height: 40px; border-radius: 99px; padding: 0 18px;
+  background: var(--oscuro); color: var(--sobre-oscuro); border: 0; font-weight: 500; cursor: pointer; }
+body.p3d-admin #changelist #toolbar #changelist-search .small, body.p3d-admin #changelist #toolbar .quiet { color: var(--texto-2); }
+body.p3d-admin #changelist #toolbar.con-filtros #changelist-filter { margin: 0; order: 2; flex: 1 1 280px; min-width: 0;
+  max-width: 100%; flex-wrap: wrap; }
+body.p3d-admin #changelist #toolbar #changelist-search { order: 1; flex: none; max-width: 100%; }
 
 /* ---------------------------------------------------------------- celular */
 /* ---------------------------------------------------------------- tablas y paneles propios
