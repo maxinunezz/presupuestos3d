@@ -24,6 +24,7 @@ from django.utils.translation import gettext, gettext_lazy as _
 from .models import Pieza, Presupuesto, Producto, Socio
 from .pdf import format_money
 from moneda.servicios import mostrar, para_grafico
+from moneda.unidades import gramos
 
 # Cuántos períodos hacia atrás se grafican en la serie de facturación.
 PERIODS = {
@@ -782,7 +783,7 @@ def template_context(m: dict) -> dict:
         "gasto_compras": _money(m["gasto_compras"]),
         "n_compras": m["n_compras"],
         "consumo_valor": _money(m["consumo_valor"]),
-        "fil_grams": f'{m["fil_grams"]:.0f} g',
+        "fil_grams": gramos(m["fil_grams"]),
         "low_stock": m["low_stock"],
         # KPIs costos de producción / resultado
         "cost_material": _money(m["cost_material"]),
@@ -839,7 +840,7 @@ def template_context(m: dict) -> dict:
             {
                 "label": row["label"],
                 "money": _money(row["money"]),
-                "grams": f'{row["grams"]:.0f} g',
+                "grams": gramos(row["grams"]),
             }
             for row in m["material_breakdown"]
         ],

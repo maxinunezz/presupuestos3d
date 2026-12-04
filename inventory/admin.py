@@ -24,6 +24,7 @@ from .models import (
     StockTotals,
 )
 from moneda.servicios import mostrar
+from moneda.unidades import cantidad_insumo, gramos, kilos, por_kg
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50), en línea con el resto del admin
@@ -127,7 +128,12 @@ class FilamentAdmin(admin.ModelAdmin):
     # El stock NO se edita a mano: solo cambia al confirmar una Compra. Así un
     # filamento creado desde el botón "+" de una compra arranca en 0 y recién
     # suma cuando la compra pasa a "Confirmada".
-    readonly_fields = ("stock_grams",)
+    readonly_fields = ("stock_actual",)
+    exclude = ("stock_grams",)
+
+    @admin.display(description=_("Stock disponible"))
+    def stock_actual(self, obj):
+        return gramos(obj.stock_grams, 2) if obj and obj.pk else "—"
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
@@ -144,14 +150,14 @@ class FilamentAdmin(admin.ModelAdmin):
         text = obj.notes.strip().splitlines()[0]
         return text if len(text) <= 40 else text[:37] + "…"
 
-    @admin.display(description=_("Stock disponible (g)"), ordering="stock_grams")
+    @admin.display(description=_("Stock disponible"), ordering="stock_grams")
     def stock_grams_display(self, obj):
         # "Stock disponible" es de solo lectura (no list_editable), pero lo
         # angostamos igual que los inputs de al lado para que la fila no
         # quede tan ancha.
         return mark_safe(
             f'<span style="display:inline-block;width:{self.NARROW_WIDTH};">'
-            f"{obj.stock_grams}</span>"
+            f"{gramos(obj.stock_grams, 2)}</span>"
         )
 
     @admin.display(description=_("Estado stock"))
@@ -280,8 +286,8 @@ class StockTotalsAdmin(admin.ModelAdmin):
                         "name": f"{f.brand} {f.color}",
                         "brand": f.brand,
                         "material_type": f.get_material_type_display(),
-                        "stock_kg": _num(f.stock_grams / Decimal("1000"), 3),
-                        "cost_per_kg": mostrar(f.cost_per_kg),
+                        "stock_kg": kilos(f.stock_grams / Decimal("1000")),
+                        "cost_per_kg": por_kg(f.cost_per_kg),
                         "value": mostrar(value),
                     }
                 )
@@ -313,7 +319,7 @@ class StockTotalsAdmin(admin.ModelAdmin):
             "fil_rows": fil_rows,
             "agg_rows": agg_rows,
             "fil_total_grams": _num(fil_total_grams),
-            "fil_total_kg": _num(fil_total_grams / Decimal("1000"), 3),
+            "fil_total_kg": kilos(fil_total_grams / Decimal("1000")),
             "fil_total_money": mostrar(fil_total_money),
             "agg_total_qty": _num(agg_total_qty),
             "agg_total_money": mostrar(agg_total_money),
@@ -338,6 +344,8 @@ class CompraLineInline(admin.TabularInline):
         if not obj.pk:
             return "-"
         suffix = "/kg" if obj.filament_id else "/u"
+        if obj.filament_id:
+            return por_kg(obj.effective_unit_price)
         return f"{mostrar(obj.effective_unit_price)}{suffix}"
 
     def get_readonly_fields(self, request, obj=None):
@@ -415,9 +423,9 @@ class CompraAdmin(admin.ModelAdmin):
         if not obj.pk:
             return gettext("Guardá la compra y agregá líneas para ver el total.")
         rows = "".join(
-            f"&nbsp;&nbsp;{line.item} × {line.quantity}"
-            f"{'g' if line.filament_id else ''} "
-            f"(${line.effective_unit_price}{'/kg' if line.filament_id else '/u'}): "
+            f"&nbsp;&nbsp;{line.item} × "
+            f"{gramos(line.quantity, 2) if line.filament_id else line.quantity} "
+            f"({por_kg(line.effective_unit_price) if line.filament_id else mostrar(line.effective_unit_price) + '/u'}): "
             f"{mostrar(line.line_cost)}<br>"
             for line in obj.lines.all()
         )
@@ -464,13 +472,22 @@ class StockMovementAdmin(admin.ModelAdmin):
     list_display = (
         "created_at",
         "item",
-        "quantity",
+        "cantidad",
         "reason",
         "origen",
         "note",
     )
     list_filter = ("reason",)
     formfield_overrides = DECIMAL_LOCALIZE
+
+    @admin.display(description=_("Cantidad"), ordering="quantity")
+    def cantidad(self, obj):
+        # filamento en gramos (onzas en inglés); agregados según su unidad
+        if obj.filament_id:
+            return gramos(obj.quantity, 2)
+        if obj.aggregate_id:
+            return cantidad_insumo(obj.quantity, obj.aggregate.unit)
+        return obj.quantity
 
     def has_add_permission(self, request):
         return False
@@ -579,7 +596,7 @@ class AjusteStockAdmin(admin.ModelAdmin):
     @admin.display(description=_("Stock luego del ajuste"))
     def stock_resultante(self, obj):
         if obj.filament_id:
-            return f"{_num(obj.filament.stock_grams)} g"
+            return gramos(obj.filament.stock_grams, 2)
         if obj.aggregate_id:
             return _num(obj.aggregate.stock_quantity)
         return "—"

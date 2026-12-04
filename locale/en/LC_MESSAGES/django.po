@@ -665,10 +665,10 @@ msgid "Costo por kg"
 msgstr "Cost per kg"
 
 msgid "Stock disponible (g)"
-msgstr "Available stock (g)"
+msgstr "Available stock (oz)"
 
 msgid "Stock mínimo (g)"
-msgstr "Minimum stock (g)"
+msgstr "Minimum stock (oz)"
 
 msgid "Si el stock baja de este valor, salta la alerta de bajo stock (la campanita). En gramos. Ej: 1000 = 1 kg. Poné 0 para no avisar de este filamento."
 msgstr "If stock drops below this value, the low-stock alert (the bell) is triggered. In grams. E.g. 1000 = 1 kg. Set 0 to disable alerts for this filament."
@@ -1520,7 +1520,7 @@ msgid "Piezas"
 msgstr "Parts"
 
 msgid "Gramos usados (por corrida)"
-msgstr "Grams used (per run)"
+msgstr "Filament per run (oz)"
 
 msgid "Costo por gramo (congelado)"
 msgstr "Cost per gram (frozen)"
@@ -2229,7 +2229,7 @@ msgid "Materiales usados"
 msgstr "Materials used"
 
 msgid "Gramos"
-msgstr "Grams"
+msgstr "Filament (oz)"
 
 msgid "Costo"
 msgstr "Cost"
@@ -3329,3 +3329,21 @@ msgstr "Snapshot of inventory as of TODAY, not the period."
 
 msgid "No hay socios activos cargados."
 msgstr "No active partners loaded."
+
+msgid "Peso (kg)"
+msgstr "Weight (lb)"
+
+msgid "Largo (cm)"
+msgstr "Length (in)"
+
+msgid "Ancho (cm)"
+msgstr "Width (in)"
+
+msgid "Alto (cm)"
+msgstr "Height (in)"
+
+msgid "%(runs)s corrida/s · %(grams)s · %(hours)s"
+msgstr "%(runs)s run/s · %(grams)s · %(hours)s"
+
+msgid "Stock"
+msgstr "Stock"

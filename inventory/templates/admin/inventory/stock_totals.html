@@ -55,8 +55,8 @@
         <tr>
             <th>{% translate "Filamento" %}</th>
             <th>{% translate "Material" %}</th>
-            <th class="num">{% translate "Stock (kg)" %}</th>
-            <th class="num">{% translate "Costo/kg" %}</th>
+            <th class="num">{% translate "Stock" %}</th>
+            <th class="num">{% translate "Costo" %}</th>
             <th class="num">{% translate "Valor en stock" %}</th>
         </tr>
     </thead>
@@ -75,7 +75,7 @@
         {% if fil_rows %}
         <tr class="total-row">
             <td colspan="2">{% translate "TOTAL filamentos" %}</td>
-            <td class="num">{{ fil_total_kg }} kg</td>
+            <td class="num">{{ fil_total_kg }}</td>
             <td class="num">—</td>
             <td class="num">{{ fil_total_money }}</td>
         </tr>

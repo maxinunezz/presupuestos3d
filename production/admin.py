@@ -1120,14 +1120,18 @@ class TableroAdmin(admin.ModelAdmin):
         forecast = material_forecast(now)
 
         def fc_rows(rows, unidad=None):
+            from moneda.unidades import gramos
+
+            # filamento: gramos (onzas/libras en inglés); agregados: tal cual, con su unidad
+            fmt = (lambda v: gramos(v)) if unidad == "g" else (lambda v: f"{v:.0f}")
             out = []
             for r in rows:
                 out.append(
                     {
                         "item": r["item"],
-                        "stock": f'{r["stock"]:.0f}',
-                        "needed": f'{r["needed"]:.0f}',
-                        "shortfall": f'{r["shortfall"]:.0f}',
+                        "stock": fmt(r["stock"]),
+                        "needed": fmt(r["needed"]),
+                        "shortfall": fmt(r["shortfall"]),
                         "unit": r.get("unit", unidad or "g"),
                         "runs_out_at": _fmt_dt(r["runs_out_at"]),
                     }

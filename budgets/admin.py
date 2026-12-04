@@ -57,6 +57,7 @@ from .pdf import (
     render_presupuesto_pdf,
 )
 from moneda.servicios import mostrar
+from moneda.unidades import gramos, por_g
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50).
@@ -214,7 +215,7 @@ class PiezaFilamentLineInline(admin.TabularInline):
     def precio_actual_display(self, obj):
         if not obj or not obj.filament_id:
             return "-"
-        return f"{mostrar(obj.filament.cost_per_gram, 4)}/g"
+        return por_g(obj.filament.cost_per_gram)
 
     @admin.display(description=_("Costo de línea (por corrida)"))
     def line_cost_display(self, obj):
@@ -243,9 +244,9 @@ class ProductoPiezaInline(admin.TabularInline):
             return gettext(
                 "Guardá el producto para ver el cálculo de esta pieza."
             )
-        return gettext("%(runs)s corrida/s · %(grams)s g · %(hours)s") % {
+        return gettext("%(runs)s corrida/s · %(grams)s · %(hours)s") % {
             "runs": obj.gcode_runs,
-            "grams": obj.filament_grams,
+            "grams": gramos(obj.filament_grams, 2),
             "hours": format_hours(obj.machine_hours),
         }
 
@@ -1651,7 +1652,7 @@ class ProductoAdmin(admin.ModelAdmin):
         corridas = gettext("corrida/s")
         piezas_rows = "".join(
             f"&nbsp;&nbsp;&nbsp;&nbsp;{pp.pieza.name}: {pp.gcode_runs} {corridas} · "
-            f"{pp.filament_grams} g · {format_hours(pp.machine_hours)}"
+            f"{gramos(pp.filament_grams, 2)} · {format_hours(pp.machine_hours)}"
             f"{' · AMS' if pp.pieza.requires_ams else ''}<br>"
             for pp in producto_piezas
         )

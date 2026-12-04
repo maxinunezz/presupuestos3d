@@ -1545,6 +1545,13 @@ EQUIPO = {
 OVERRIDES = {
     'Presupuesto': 'Budget',
     'Inicio': 'Home',  # menú de las pantallas nuevas y migas del admin
+    # Unidades (etapa 2): en inglés se ve y se carga en el sistema imperial, así que las etiquetas dicen esa unidad.
+    'Stock disponible (g)': 'Available stock (oz)', 'Stock mínimo (g)': 'Minimum stock (oz)',
+    'Gramos usados (por corrida)': 'Filament per run (oz)', 'Gramos': 'Filament (oz)',
+    'Peso (kg)': 'Weight (lb)', 'Largo (cm)': 'Length (in)', 'Ancho (cm)': 'Width (in)', 'Alto (cm)': 'Height (in)',
+    '%(runs)s corrida/s · %(grams)s · %(hours)s': '%(runs)s run/s · %(grams)s · %(hours)s',
+    'Stock': 'Stock', 'Costo': 'Cost', 'Stock actual': 'Current stock', 'Mínimo': 'Minimum', 'Comprar': 'Buy',
+    'Stock disponible': 'Available stock', 'Cantidad': 'Quantity',
 }
 
 _EN = {}
