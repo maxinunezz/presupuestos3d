@@ -143,12 +143,14 @@ textarea.entrada { min-height: 90px; resize: vertical; }
 
 /* ---------------------------------------------------------------- kanban */
 .indicador { display: none; }
-.kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(330px, 1fr); gap: 26px; overflow-x: auto;
-          padding-bottom: 20px; align-items: start; scroll-snap-type: x proximity; }
-.columna { scroll-snap-align: start; min-width: 0; }
-.columna__cab { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; padding: 0 4px 16px; }
+/* Todas las columnas entran en el ancho de la pantalla: nunca hay scroll horizontal (pedido del dueño, 04/12). */
+.kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 20px;
+          align-items: start; }
+.columna { min-width: 0; }
+.columna__cab { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; padding: 0 2px 12px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .columna__cab .n { color: var(--texto-2); font-weight: 400; }
-.columna__lista { display: grid; gap: 14px; min-height: 120px; border-radius: 16px; transition: background .15s, outline .15s; }
+.columna__lista { display: grid; gap: 10px; min-height: 120px; border-radius: 16px; transition: background .15s, outline .15s; }
 .kanban.arrastrando .columna:not(.columna--valida):not(.columna--origen) { opacity: .45; }
 .columna--valida .columna__lista { background: color-mix(in srgb, var(--f) 70%, transparent); outline: 2px solid var(--p); outline-offset: 6px; }
 .columna__vacia { color: var(--texto-3); font-size: 14px; padding: 18px 6px; }
@@ -177,6 +179,15 @@ textarea.entrada { min-height: 90px; resize: vertical; }
 .tarjeta__siguiente .btn { width: 100%; justify-content: space-between; background: var(--f); color: var(--t); }
 .tarjeta__siguiente form { margin: 0; }
 .tarjeta__nota { color: var(--texto-2); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.kanban .tarjeta { padding: 12px 12px 11px; gap: 7px; overflow-wrap: anywhere; }
+.kanban .tarjeta__cab .chip-etapa { display: none; }
+.kanban .tarjeta__titulo { font-size: 15px; }
+.kanban .tarjeta__pedido, .kanban .subestados, .kanban .tarjeta__pie, .kanban .tarjeta__nota { font-size: 13px; }
+.kanban .tarjeta__pie { gap: 8px; flex-wrap: wrap; }
+.kanban .tarjeta__alerta { padding: 8px 10px; font-size: 13px; gap: 7px; }
+.kanban .codigo { font-size: 12.5px; padding: 2px 7px; }
+.kanban .tarjeta .btn { white-space: normal; min-height: 38px; padding: 6px 10px; font-size: 13.5px; text-align: left; }
+.kanban .tarjeta-nueva { padding: 10px; }
 .tarjeta-nueva { display: grid; gap: 10px; background: var(--tarjeta); border-radius: var(--radio); padding: 14px; box-shadow: var(--sombra); }
 
 /* ---------------------------------------------------------------- ficha */
@@ -302,7 +313,10 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .indicador button { flex: none; display: inline-flex; gap: 8px; align-items: center; height: 50px; padding: 0 18px;
                       border-radius: 99px; border: 1px solid var(--borde); background: transparent; font-weight: 500; }
   .indicador button[aria-selected="true"] { background: var(--f); color: var(--t); border-color: transparent; }
-  .kanban { grid-auto-columns: 100%; gap: 16px; scroll-snap-type: x mandatory; }
+  .indicador { flex-wrap: wrap; overflow: visible; margin: 0 0 18px; padding: 0; }
+  .indicador button { height: 40px; padding: 0 14px; font-size: 14px; }
+  .kanban { grid-auto-flow: row; grid-template-columns: 1fr; }
+  .kanban .columna:not(.columna--vista) { display: none; }
   .columna__cab { display: none; }
   .panel { width: 100%; padding: 20px 16px 90px; }
   .datos { grid-template-columns: 1fr; gap: 2px; }

@@ -70,12 +70,21 @@
   }
   // Indicador de columnas en el celular
   function indicador() {
-    const t = document.querySelector('.kanban'), bs = document.querySelectorAll('.indicador [data-col]');
-    if (!t || !bs.length || t.dataset.ind) return; t.dataset.ind = '1';
-    bs.forEach((b) => b.addEventListener('click', () => { const c = document.getElementById(b.dataset.col); c && t.scrollTo({ left: c.offsetLeft - t.offsetLeft, behavior: 'smooth' }); }));
-    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) bs.forEach((b) => b.setAttribute('aria-selected', b.dataset.col === en.target.id)); }), { root: t, threshold: .6 });
-    t.querySelectorAll('.columna').forEach((c) => io.observe(c));
+    // Celular: las pestañas eligen qué columna se ve (una por vez, sin deslizar de costado)
+    const t = document.querySelector('.kanban'), bs = [...document.querySelectorAll('.indicador [data-col]')];
+    if (!t || !bs.length) return;
+    let elegida = null;
+    try { elegida = sessionStorage.getItem('p3d-col'); } catch (e) { /* nada */ }
+    const mostrar = (id) => {
+      if (!document.getElementById(id)) id = bs[0].dataset.col;
+      t.querySelectorAll('.columna').forEach((c) => c.classList.toggle('columna--vista', c.id === id));
+      bs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.col === id)));
+      try { sessionStorage.setItem('p3d-col', id); } catch (e) { /* nada */ }
+    };
+    bs.forEach((b) => { if (!b.dataset.ok) { b.dataset.ok = '1'; b.addEventListener('click', () => mostrar(b.dataset.col)); } });
+    mostrar(elegida || bs[0].dataset.col);
   }
+
   // Subida: arrastrar y soltar archivos sobre la zona
   function subida(root) {
     root.querySelectorAll('.subida:not([data-ok])').forEach((z) => {

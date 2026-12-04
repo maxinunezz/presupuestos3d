@@ -1,0 +1,19 @@
+{% load static %}  <aside class="menu-lateral" aria-label="Menú">
+    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="" class="logo-claro"><img src="{% static 'equipo/3darg-white.svg' %}" alt="" class="logo-oscuro"><span>presupuestos3d</span></a>
+    {% for item in menu %}
+      <a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span>{% if item.contador %}<span class="cuenta">{{ item.contador }}</span>{% endif %}</a>
+    {% endfor %}
+    {% if menu_secciones %}<div class="menu-separador"></div>{% endif %}
+    {% for s in menu_secciones %}
+      <details class="menu-grupo"{% if s.abierta %} open{% endif %}><summary><i data-lucide="{{ s.icono }}"></i><span>{{ s.nombre }}</span><i data-lucide="chevron-right" class="chev"></i></summary>
+        {% for m in s.items %}<a href="{{ m.url }}"{% if m.activo %} aria-current="page"{% endif %}>{{ m.nombre }}</a>{% endfor %}
+      </details>
+    {% endfor %}
+    {% for item in menu_final %}
+      <a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span></a>
+    {% endfor %}
+    <div class="menu-lateral__pie">
+      <button class="enlace" style="border:0;background:none;width:100%;cursor:pointer" data-accion="tema"><i data-lucide="sun-moon"></i><span>Claro / oscuro</span></button>
+      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%;cursor:pointer"><span class="avatar avatar--sm" data-persona="{{ yo.nombre|lower }}">{{ yo.iniciales|default:"?" }}</span><span>{{ yo_nombre }}</span><i data-lucide="log-out" class="ico-sm" style="margin-left:auto"></i></button></form>
+    </div>
+  </aside>
