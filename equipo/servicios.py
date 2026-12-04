@@ -237,15 +237,48 @@ def reasignar(t, persona, user):
 
 # ---------------------------------------------------------------- taller
 
-def crear_taller(titulo, user, dueno=None, fecha=None):
+def crear_taller(titulo, user, dueno=None, fecha=None, estado=None):
     titulo = (titulo or "").strip()
     if not titulo:
         raise NoSePuede("Escribí qué hay que hacer.")
-    t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], estado_taller=Tarjeta.EstadoTaller.POR_HACER,
+    estado = estado or Tarjeta.EstadoTaller.POR_HACER
+    if estado not in Tarjeta.EstadoTaller.values:
+        raise NoSePuede("Estado inválido.")
+    t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], estado_taller=estado,
                 dueno=dueno, fecha=fecha, creada_por=nombre_de(user))
     t.save()
     Evento.objects.create(tarjeta=t, autor=nombre_de(user), tipo=Evento.Tipo.ALTA, texto="Tarea creada")
     return t
+
+
+@transaction.atomic
+def unir_a_pedido(t, numero_pedido, user):
+    """Una tarea de Taller que en realidad era de un pedido real (pasó con lo traído de Notion): sus comentarios y
+    adjuntos pasan a la tarjeta del pedido y la tarea se archiva. Devuelve la tarjeta del pedido."""
+    from budgets.models import Presupuesto
+
+    if not (puede(user, "equipo.reasignar_tarjeta") or getattr(user, "is_superuser", False)):
+        raise NoSePuede("Solo Lucas (o IT) puede unir una tarea a un pedido.")
+    if t.tipo != Tarjeta.Tipo.TALLER or t.archivada_en:
+        raise NoSePuede("Solo se une una tarea abierta de Taller y varios.")
+    try:
+        p = Presupuesto.objects.get(pk=int(str(numero_pedido).strip().lstrip("#")))
+    except (ValueError, Presupuesto.DoesNotExist):
+        raise NoSePuede("No existe ese pedido. Cargalo primero en Presupuestos y después unilo.")
+    destino = sincronizar(p, autor=nombre_de(user))
+    if destino is None or destino.archivada_en:
+        raise NoSePuede(f"El pedido #{p.pk} no está en el kanban (cancelado o entregado hace tiempo).")
+    n_com = Comentario.objects.filter(tarjeta=t).update(tarjeta=destino)
+    n_adj = Adjunto.objects.filter(tarjeta=t).update(tarjeta=destino)
+    autor = nombre_de(user)
+    Evento.objects.create(tarjeta=destino, autor=autor, tipo=Evento.Tipo.TALLER,
+                          texto=f"Se le sumó {t.codigo} «{t.titulo[:80]}» de Taller y varios "
+                                f"({n_com} comentarios, {n_adj} adjuntos)")
+    t.archivada_en = timezone.now()
+    t.save(update_fields=["archivada_en", "actualizada"])
+    Evento.objects.create(tarjeta=t, autor=autor, tipo=Evento.Tipo.TALLER,
+                          texto=f"Era del pedido #{p.pk}: pasó a {destino.codigo} y sale de Taller")
+    return destino
 
 
 def mover_taller(t, estado, user):

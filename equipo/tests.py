@@ -12,7 +12,7 @@ from inventory.models import Filament
 from production.models import Maquina, ProductionJob
 
 from . import etapas, servicios
-from .models import Adjunto, Evento, Pagina, Persona, Tarjeta, VersionPagina
+from .models import Adjunto, Comentario, Evento, Pagina, Persona, Tarjeta, VersionPagina
 
 
 class _Base(TestCase):
@@ -231,6 +231,47 @@ class PantallaTests(_Base):
         self.assertEqual(t.estado_taller, "en_curso")
         self.assertContains(self.client.get("/taller/"), "Reparar Ender 3v3")
 
+    def test_taller_ideas(self):
+        self.client.force_login(self.maxi)
+        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea"})
+        self.assertEqual(r["HX-Retarget"], "#lista-idea")
+        t = Tarjeta.objects.get(tipo="taller")
+        self.assertEqual(t.estado_taller, "idea")
+        r = self.client.get("/taller/")
+        self.assertContains(r, 'id="lista-idea"')
+        self.assertContains(r, "Llaveros de animales")
+
+    def test_unir_tarea_de_taller_a_su_pedido(self):
+        p = self._pedido()
+        t = servicios.crear_taller("Llaveros Aoniken", self.maxi)
+        Comentario.objects.create(tarjeta=t, autor="Notion", texto="colores: verde", origen="notion")
+        self.client.force_login(self.dana)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": p.pk}), "Solo Lucas")
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": 99999}), "No existe ese pedido")
+        r = self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": f"#{p.pk}"})
+        destino = self._tarjeta(p)
+        self.assertEqual(r["HX-Redirect"], f"/kanban/{destino.codigo}/")
+        t.refresh_from_db()
+        self.assertIsNotNone(t.archivada_en)
+        self.assertEqual(list(destino.comentarios.values_list("texto", flat=True)), ["colores: verde"])
+        self.assertTrue(destino.eventos.filter(texto__contains=t.codigo).exists())
+        self.assertNotContains(self.client.get("/taller/"), "Llaveros Aoniken")
+
+    def test_roque_ia_abre_sin_esperar_a_roque(self):
+        from unittest import mock
+
+        import requests
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=123)
+        self.client.force_login(self.maxi)
+        with self.settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x"), \
+                mock.patch("equipo.roque_chat.requests.request", side_effect=requests.ConnectionError) as llamada:
+            r = self.client.get("/roque/")
+            self.assertContains(r, "Trayendo la conversación")
+            self.assertFalse(llamada.called)
+            self.assertContains(self.client.get("/roque/mensajes/?primera=1"), "No me pude conectar con Roque")
+            self.assertEqual(self.client.get("/roque/mensajes/").status_code, 204)
+
     def test_manual_solo_con_permiso_y_con_versiones(self):
         self.client.force_login(self.dana)
         self.assertEqual(self.client.get("/manual/").status_code, 404)
@@ -349,3 +390,33 @@ class ImportarDeNotionTests(TestCase):
         self.assertIn("## Equipo\n- Lucas decide", texto)
         self.assertIn("- lumy: tono de voz: cálido", texto)
         self.assertEqual(VersionPagina.objects.count(), 1)
+
+    def test_ideas_van_a_la_columna_ideas(self):
+        import json
+        import os
+        import tempfile
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        def sel(v, t="select"):
+            return {"type": t, t: {"name": v} if v else None}
+
+        def tit(v):
+            return {"type": "title", "title": [{"plain_text": v}]}
+
+        sin_pedido = {"type": "relation", "relation": []}
+        tareas = [{"id": "i", "properties": {"Tarea": tit("Ideas Mascotas"), "ID": {"type": "unique_id", "unique_id": {"number": 9}},
+                                              "Estado": sel("Por hacer", "status"), "Categoría": sel("Ideas"), "Pedido": sin_pedido}}]
+        ideas = [{"id": "n1", "properties": {"Idea": tit("Catálogo de diciembre"), "Estado": sel("Nueva", "status"),
+                                             "Propuesta por": sel("Dana")}},
+                 {"id": "n2", "properties": {"Idea": tit("Descartada"), "Estado": sel("Descartada", "status")}}]
+        with tempfile.TemporaryDirectory() as d:
+            json.dump({"estructura": {"id": "42299aa4-dd39-817f-b2c6-000b59ccd3af"}, "paginas": tareas}, open(os.path.join(d, "t.json"), "w"))
+            json.dump({"estructura": {"id": "97aaa94b-c91f-4979-8e90-fcdd34f10fb7"}, "paginas": ideas}, open(os.path.join(d, "i.json"), "w"))
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+            # una tarea ya copiada como «Por hacer» antes del 04/12 se pasa a Ideas al volver a correr
+            Tarjeta.objects.filter(titulo="Ideas Mascotas").update(estado_taller="por_hacer")
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+        self.assertEqual(sorted(Tarjeta.objects.values_list("titulo", "estado_taller")),
+                         [("Catálogo de diciembre", "idea"), ("Ideas Mascotas", "idea")])

@@ -36,7 +36,7 @@ def _menu(request, activo):
                                     .exclude(etapa_vista__in=["entregado", "cancelado", ""]).count()},
         {"clave": "taller", "nombre": "Taller y varios", "url": "/taller/", "icono": "wrench",
          "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
-                                    .exclude(estado_taller="hecha").count()},
+                                    .exclude(estado_taller__in=["hecha", "idea"]).count()},
         {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot"},
     ]
     secciones = []
@@ -151,7 +151,7 @@ def inicio(request):
     aprobar = [v for v in tarjetas if any(a.clave in ("confirmar", "diseno_listo") for a in v.acciones)]
     trabadas = [v for v in tarjetas if v.traba and not v.traba.es_espera and v.etapa != "entregado"]
     taller = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True, dueno=yo)
-              .exclude(estado_taller="hecha") if yo else Tarjeta.objects.none())
+              .exclude(estado_taller__in=["hecha", "idea"]) if yo else Tarjeta.objects.none())
     stock_bajo = []
     if request.user.is_staff:
         from django.db.models import F
@@ -215,6 +215,7 @@ def ficha(request, codigo):
                modelo3d=t.adjuntos.filter(borrado_en__isnull=True, formato__in=["stl", "3mf"]).first(),
                eventos=t.eventos.all()[:60], personas=Persona.objects.filter(activa=True),
                puede_reasignar=servicios.puede(request.user, "equipo.reasignar_tarjeta"),
+               puede_unir=servicios.puede(request.user, "equipo.reasignar_tarjeta") or request.user.is_superuser,
                yo_nombre=servicios.nombre_de(request.user))
     ctx["en_panel"] = _es_htmx(request)
     ctx["volver"] = "/taller/" if t.tipo == "taller" else "/kanban/"
@@ -311,6 +312,19 @@ def cambiar_dueno(request, codigo):
     return r
 
 
+@login_required
+@require_POST
+def unir_a_pedido(request, codigo):
+    t = _tarjeta_por_codigo(codigo)
+    try:
+        destino = servicios.unir_a_pedido(t, request.POST.get("pedido"), request.user)
+    except servicios.NoSePuede as exc:
+        return HttpResponse(_aviso(str(exc), error=True))
+    r = HttpResponse()
+    r["HX-Redirect"] = f"/kanban/{destino.codigo}/"
+    return r
+
+
 # ---------------------------------------------------------------- Taller y varios
 
 @login_required
@@ -334,10 +348,12 @@ def taller_nueva(request):
     try:
         dueno = Persona.objects.filter(pk=request.POST.get("dueno") or 0).first()
         fecha = request.POST.get("fecha") or None
-        t = servicios.crear_taller(request.POST.get("titulo"), request.user, dueno=dueno, fecha=fecha)
+        t = servicios.crear_taller(request.POST.get("titulo"), request.user, dueno=dueno, fecha=fecha,
+                                   estado=request.POST.get("estado") or None)
     except servicios.NoSePuede as exc:
         return HttpResponse(_aviso(str(exc), error=True))
     r = _render_tarjeta(request, t)
+    r["HX-Retarget"] = f"#lista-{t.estado_taller}"  # va a la columna que eligió (Por hacer o Ideas)
     r.write(_aviso(f"{t.codigo} creada"))
     return r
 

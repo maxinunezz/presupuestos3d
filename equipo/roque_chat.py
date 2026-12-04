@@ -52,11 +52,9 @@ def contexto(request):
         return {"chat_estado": "sin_config", "mensajes": []}
     if not yo:
         return {"chat_estado": "sin_telegram", "mensajes": []}
-    try:
-        return {"chat_estado": "ok", "mensajes": _mensajes(yo)}
-    except (requests.RequestException, ValueError):
-        log.exception("Roque IA: no pude leer la conversación")
-        return {"chat_estado": "caido", "mensajes": []}
+    # La conversación no se pide acá: Roque puede tardar (si estaba dormido, varios segundos) y la página tiene que
+    # abrir al toque. La trae el navegador apenas carga (/roque/mensajes/?primera=1).
+    return {"chat_estado": "ok"}
 
 
 def _parcial(request, mensajes, error=""):
@@ -71,6 +69,9 @@ def mensajes(request):
     try:
         return _parcial(request, _mensajes(yo, request.GET.get("desde")))
     except (requests.RequestException, ValueError):
+        if request.GET.get("primera"):  # en la primera carga se avisa; en las siguientes se deja lo que ya se ve
+            log.exception("Roque IA: no pude leer la conversación")
+            return _parcial(request, [], error="No me pude conectar con Roque. Probá en un rato.")
         return HttpResponse(status=204)
 
 

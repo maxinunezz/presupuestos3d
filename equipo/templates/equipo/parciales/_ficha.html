@@ -28,7 +28,12 @@
     {% else %}<button class="btn btn--etapa" hx-post="/kanban/{{ v.codigo }}/accion/{{ a.clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})"
       {% if a.confirmar %}hx-confirm="{{ a.confirmar }}" data-titulo="{{ a.texto }}: #{{ v.pedido.pk }}" data-si="{{ a.texto }}"{% endif %}>{{ a.texto }} <i data-lucide="arrow-right"></i></button>{% endif %}
   {% endfor %}</div>{% endif %}
-  {% if t.tipo == 'taller' %}<div class="acciones">{% for clave, nombre in t.EstadoTaller.choices %}{% if clave != t.estado_taller %}<button class="btn" hx-post="/taller/{{ v.codigo }}/mover/{{ clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})">Pasar a {{ nombre }}</button>{% endif %}{% endfor %}</div>{% endif %}
+  {% if t.tipo == 'taller' %}<div class="acciones">{% for clave, nombre in t.EstadoTaller.choices %}{% if clave != t.estado_taller %}<button class="btn" hx-post="/taller/{{ v.codigo }}/mover/{{ clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})">Pasar a {{ nombre }}</button>{% endif %}{% endfor %}</div>
+  {% if puede_unir and not t.archivada_en %}<form class="unir-pedido" hx-post="/kanban/{{ v.codigo }}/unir/" hx-swap="none"
+      hx-confirm="Los comentarios y adjuntos pasan a la tarjeta del pedido y esta tarea sale de Taller. No se puede deshacer." data-titulo="Unir {{ v.codigo }} a un pedido" data-si="Unir">
+    <label for="unir-{{ v.codigo }}">¿Es de un pedido real? N° de pedido</label>
+    <div><input class="entrada" id="unir-{{ v.codigo }}" name="pedido" inputmode="numeric" placeholder="Ej.: 188" required>
+      <button class="btn"><i data-lucide="link"></i>Unir al pedido</button></div></form>{% endif %}{% endif %}
 
   <section class="seccion"><h3><i data-lucide="message-circle"></i>Comentarios</h3>
     <div class="comentarios" id="comentarios">{% for c in comentarios %}{% include "equipo/parciales/_comentario.html" %}{% empty %}<p style="color:var(--texto-3);margin:0" id="sin-comentarios">Todavía no hay comentarios.</p>{% endfor %}</div>

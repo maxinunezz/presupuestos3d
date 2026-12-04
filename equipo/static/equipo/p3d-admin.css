@@ -31,8 +31,8 @@ body.p3d-admin { background: var(--fondo); color: var(--texto); font: 400 15px/1
                  padding: 14px; }
 body.p3d-admin #container { background: var(--superficie); border-radius: 22px; min-height: calc(100vh - 28px);
   display: grid; grid-template-columns: 270px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto;
-  min-width: 0; overflow: hidden; height: auto; }
-body.p3d-admin #container > .menu-lateral { grid-column: 1; grid-row: 1 / -1; }
+  min-width: 0; overflow: clip; height: auto; }
+body.p3d-admin #container > .menu-lateral { grid-column: 1; grid-row: 1 / -1; align-self: start; }
 body.p3d-admin #container > :not(.menu-lateral) { grid-column: 2; min-width: 0; }
 body.p3d-admin #header.barra { background: transparent; color: var(--texto); padding: 20px 34px 0 6px; margin: 0;
   display: flex; align-items: center; gap: 14px; justify-content: flex-start; height: auto; overflow: visible; }
@@ -55,7 +55,8 @@ body.p3d-admin #content > h1 { font-size: 32px; line-height: 1.15; letter-spacin
 body.p3d-admin #content > h2 { color: var(--texto-2); font-weight: 400; font-size: 17px; margin: -10px 0 18px; }
 body.p3d-admin h1, body.p3d-admin h2, body.p3d-admin h3, body.p3d-admin h4 { color: var(--texto); }
 body.p3d-admin a:link, body.p3d-admin a:visited { color: var(--diseno-t); }
-body.p3d-admin a:hover, body.p3d-admin a:focus { color: var(--texto); }
+/* el hover de un enlace cambia su color, salvo en los que tienen fondo propio (botones), donde quedaba invisible */
+body.p3d-admin a:not([class*="btn"], [class*="button"]):is(:hover, :focus) { color: var(--texto); }
 body.p3d-admin .menu-lateral a:link, body.p3d-admin .menu-lateral a:visited,
 body.p3d-admin .abajo a, body.p3d-admin .hoja a, body.p3d-admin .buscador__resultados a { color: var(--texto); }
 body.p3d-admin .menu-grupo a:link, body.p3d-admin .menu-grupo a:visited { color: var(--texto-2); }
@@ -78,7 +79,6 @@ body.p3d-admin thead th, body.p3d-admin tfoot td { background: var(--hundido); c
 body.p3d-admin thead th a:link, body.p3d-admin thead th a:visited { color: var(--texto-2); }
 body.p3d-admin td, body.p3d-admin th { border-bottom: 1px solid var(--borde); padding: 11px 12px; vertical-align: middle;
                                        font-size: 14px; }
-body.p3d-admin tr:hover td { background: color-mix(in srgb, var(--hundido) 60%, transparent); }
 body.p3d-admin tr.selected td { background: var(--selected-row); }
 body.p3d-admin #result_list { width: 100%; }
 body.p3d-admin #changelist .results { overflow-x: auto; }
@@ -110,7 +110,7 @@ body.p3d-admin .object-tools { margin-top: -62px; }
 body.p3d-admin .object-tools a:link, body.p3d-admin .object-tools a:visited {
   background: var(--oscuro); color: var(--sobre-oscuro); border-radius: 11px; padding: 11px 18px; font-size: 14.5px;
   font-weight: 500; text-transform: none; letter-spacing: 0; }
-body.p3d-admin .object-tools a:hover { background: var(--texto-2); }
+body.p3d-admin .object-tools a:hover { background: var(--borde-fuerte); color: var(--texto); }
 
 /* ---------------------------------------------------------------- formularios */
 body.p3d-admin input[type="text"], body.p3d-admin input[type="password"], body.p3d-admin input[type="email"],
@@ -210,6 +210,35 @@ body.p3d-admin .mx-pdf { background: var(--alerta-f); color: var(--alerta-t); }
 body.p3d-admin .mx-intro { color: var(--texto-2); font-size: 14px; }
 
 /* ---------------------------------------------------------------- celular */
+/* ---------------------------------------------------------------- tablas y paneles propios
+   Cola, tablero de producción, caja, gastos, métricas y stock traen colores fijos (fondo blanco, texto negro,
+   encabezados negros). Acá pasan a los del tema, así se leen igual en claro y en oscuro; el hover solo cambia el
+   fondo de la fila y nunca el color del texto. */
+body.p3d-admin #content td { background-color: var(--tarjeta); color: var(--texto); border-bottom-color: var(--borde); }
+body.p3d-admin #content th { background-color: var(--hundido); color: var(--texto-2); border-bottom-color: var(--borde); }
+body.p3d-admin #content tr:hover > td { background-color: var(--hundido); }
+body.p3d-admin #content tr.selected > td { background-color: var(--selected-row); }
+body.p3d-admin #content :is(table.mx, table.gx, table.tb, table.total-queue, table.totals) { background: var(--tarjeta);
+  border-radius: 14px; overflow: hidden; }
+body.p3d-admin #content :is(.machine-card, .recent-card, .now-card, .tb-card) { background: var(--tarjeta);
+  border: 0; border-radius: 16px; box-shadow: var(--sombra); }
+body.p3d-admin #content :is(.mc-head, .nc-head) { background: var(--hundido); color: var(--texto); }
+body.p3d-admin #content .mc-free { color: var(--confirmar-t); }
+body.p3d-admin #content :is(.tb-card h3, .recent-card th) { color: var(--texto-2); }
+body.p3d-admin #content .kpi:not([class*="mx-c-"]) { background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra); }
+body.p3d-admin #content .machine-card :is(button, a) { white-space: normal; max-width: 150px; text-align: left; }
+body.p3d-admin #content :is(.btn-mark-run, .btn-change-machine) { background: var(--oscuro); color: var(--sobre-oscuro); }
+body.p3d-admin #content tr.total-row > td { background: var(--hundido); color: var(--texto); border-top-color: var(--borde-fuerte); }
+body.p3d-admin #content :is(tr.row-overdue > td, tr.row-overdue:hover > td) { background: var(--alerta-f) !important;
+  color: var(--alerta-t) !important; }
+body.p3d-admin #content tr.row-overdue .pos { color: var(--alerta-t) !important; }
+body.p3d-admin #content :is(.warn-box, .buy-box, .now-card.overdue .nc-body) { background: var(--alerta-f); color: var(--alerta-t);
+  border-color: transparent; }
+body.p3d-admin #content .buy-ok { background: var(--listo-f); color: var(--listo-t); border-color: transparent; }
+body.p3d-admin #content :is(.cola-intro, .runs-progress, .empty) { color: var(--texto-2); }
+body.p3d-admin #content a.mx-month-option.active { background: var(--oscuro); color: var(--sobre-oscuro); }
+body.p3d-admin #content .gx-go { border-color: var(--texto); color: var(--texto); }
+
 @media (max-width: 900px) {
   body.p3d-admin { padding: 0; }
   body.p3d-admin #container { display: block; border-radius: 0; min-height: 100vh; }

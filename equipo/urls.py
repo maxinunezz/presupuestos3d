@@ -13,6 +13,7 @@ urlpatterns = [
     path("kanban/<str:codigo>/comentar/", views.comentar, name="kanban_comentar"),
     path("kanban/<str:codigo>/adjuntar/", views.adjuntar, name="kanban_adjuntar"),
     path("kanban/<str:codigo>/dueno/", views.cambiar_dueno, name="kanban_dueno"),
+    path("kanban/<str:codigo>/unir/", views.unir_a_pedido, name="kanban_unir"),
     path("comentario/<int:pk>/editar/", views.editar_comentario, name="comentario_editar"),
     path("adjunto/<int:pk>/papelera/", views.adjunto_papelera, name="adjunto_papelera"),
     path("archivo/<int:pk>/", views.archivo, name="archivo"),

@@ -58,6 +58,7 @@ class Tarjeta(models.Model):
         TALLER = "taller", _("Taller y varios")
 
     class EstadoTaller(models.TextChoices):
+        IDEA = "idea", _("Ideas")  # lo que se podría hacer algún día: no cuenta como pendiente
         POR_HACER = "por_hacer", _("Por hacer")
         EN_CURSO = "en_curso", _("En curso")
         HECHA = "hecha", _("Hecha")

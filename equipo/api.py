@@ -97,20 +97,21 @@ class Detalle(_Vista):
 
 
 class Taller(_Vista):
-    """POST {titulo, dueno?, fecha?}: crea una tarea de «Taller y varios»."""
+    """POST {titulo, dueno?, fecha?, estado?}: crea una tarea de «Taller y varios» (estado «idea» = va a Ideas)."""
 
     def post(self, request):
         try:
             t = servicios.crear_taller(request.data.get("titulo"), self.autor(request),
                                        dueno=Persona.por_nombre(request.data.get("dueno")),
-                                       fecha=request.data.get("fecha") or None)
+                                       fecha=request.data.get("fecha") or None,
+                                       estado=request.data.get("estado") or None)
         except servicios.NoSePuede as exc:
             return Response({"error": str(exc)}, status=400)
         return Response(_datos(t), status=201)
 
 
 class TallerEstado(_Vista):
-    """POST {estado: por_hacer|en_curso|hecha}"""
+    """POST {estado: idea|por_hacer|en_curso|hecha}"""
 
     def post(self, request, codigo):
         t = _tarjeta(codigo)

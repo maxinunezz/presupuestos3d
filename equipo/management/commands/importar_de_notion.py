@@ -2,7 +2,9 @@
 
 - el Manual de Roque (texto) → página «manual-roque», con una sección «Marcas» armada con las fichas de marca
   (Roque las usaba para escribir con el tono de cada marca);
-- las tareas ABIERTAS que no son de un pedido → tablero «Taller y varios» (las de pedido las reemplaza el kanban).
+- las tareas ABIERTAS que no son de un pedido → tablero «Taller y varios» (las de pedido las reemplaza el kanban);
+  las de categoría «Ideas», y las ideas de la base Ideas que no se descartaron, van a la columna «Ideas» (04/12).
+  Si una tarea ya estaba copiada pero era una idea, se pasa a «Ideas».
 
 Lee la exportación de Notion de `3darg-backups/notion_export.py` (carpeta o .tar.gz) más el JSON del Manual; no se
 conecta a Notion. Por defecto es un ensayo; con --guardar guarda. Se puede repetir: no duplica (marca cada tarea con
@@ -22,6 +24,8 @@ from equipo.models import Evento, Pagina, Persona, Tarjeta, VersionPagina
 
 DS_TAREAS = "42299aa4-dd39-817f-b2c6-000b59ccd3af"
 DS_MARCAS = "52a7a185-0266-4ed8-9d53-8930f78a144b"
+DS_IDEAS = "97aaa94b-c91f-4979-8e90-fcdd34f10fb7"
+IDEAS_CERRADAS = ("Descartada", "Hecha", "Implementada")
 CERRADAS = ("Hecha", "Cancelada")
 ESTADO = {"Por hacer": "por_hacer", "En curso": "en_curso"}
 
@@ -101,6 +105,7 @@ class Command(BaseCommand):
                 with transaction.atomic():
                     self._manual(manual, datos.get(DS_MARCAS, []))
                     self._taller(datos.get(DS_TAREAS, []))
+                    self._ideas(datos.get(DS_IDEAS, []))
                     if not guardar:
                         raise _Ensayo()
             except _Ensayo:
@@ -141,13 +146,22 @@ class Command(BaseCommand):
             if p.get("in_trash") or _val(p, "Estado") in CERRADAS or _val(p, "Pedido"):
                 continue
             marca = f"[Notion #{_val(p, 'ID')}] copiada de Notion"
+            es_idea = _val(p, "Categoría") == "Ideas"
             if marca in ya:
+                t = Tarjeta.objects.filter(eventos__texto=marca, tipo="taller").first()
+                if es_idea and t and t.estado_taller != "idea":
+                    t.estado_taller = "idea"
+                    t.save(update_fields=["estado_taller", "actualizada"])
+                    Evento.objects.create(tarjeta=t, autor="Notion", tipo=Evento.Tipo.TALLER,
+                                          texto="Pasó a Ideas (en Notion era una idea)")
+                    self.lineas.append(f"  {t.codigo}  → Ideas: {t.titulo[:60]}")
                 continue
             fecha = (_val(p, "Fecha") or "")[:10] or None
             dueno = Persona.por_nombre(_val(p, "Responsable"))
             titulo = _val(p, "Tarea") or "Sin título"
             t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], fecha=fecha, dueno=dueno,
-                        estado_taller=ESTADO.get(_val(p, "Estado"), "por_hacer"), creada_por="Notion")
+                        estado_taller="idea" if es_idea else ESTADO.get(_val(p, "Estado"), "por_hacer"),
+                        creada_por="Notion")
             t.save()
             Evento.objects.create(tarjeta=t, autor="Notion", tipo=Evento.Tipo.ALTA, texto=marca,
                                   datos={"categoria": _val(p, "Categoría"), "notion_id": p["id"]})
@@ -157,3 +171,26 @@ class Command(BaseCommand):
             nuevas += 1
             self.lineas.append(f"  {t.codigo}  {titulo[:70]}  ({_val(p, 'Responsable') or 'sin dueño'})")
         self.lineas.insert(0, f"Taller y varios: {nuevas} tareas abiertas sin pedido.")
+
+    def _ideas(self, ideas):
+        ya = set(Evento.objects.filter(tarjeta__tipo="taller", texto__startswith="[Notion idea ")
+                 .values_list("texto", flat=True))
+        nuevas = 0
+        for p in ideas:
+            if p.get("in_trash") or _val(p, "Estado") in IDEAS_CERRADAS:
+                continue
+            marca = f"[Notion idea {p['id']}] copiada de Notion"
+            if marca in ya:
+                continue
+            titulo = _val(p, "Idea") or "Sin título"
+            t = Tarjeta(tipo=Tarjeta.Tipo.TALLER, titulo=titulo[:300], estado_taller="idea",
+                        dueno=Persona.por_nombre(_val(p, "Propuesta por")), creada_por="Notion")
+            t.save()
+            Evento.objects.create(tarjeta=t, autor="Notion", tipo=Evento.Tipo.ALTA, texto=marca,
+                                  datos={"notion_id": p["id"], "estado_notion": _val(p, "Estado")})
+            if _val(p, "Notas"):
+                from equipo.models import Comentario
+                Comentario.objects.create(tarjeta=t, autor="Notion", texto=_val(p, "Notas"), origen="notion")
+            nuevas += 1
+            self.lineas.append(f"  {t.codigo}  idea: {titulo[:70]}")
+        self.lineas.append(f"Ideas (base Ideas de Notion): {nuevas} nuevas.")
