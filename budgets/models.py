@@ -1612,14 +1612,10 @@ class Presupuesto(models.Model):
         ).exists():
             return
 
-        cuentas = CuentaCaja.objects.filter(
-            medio_pago_default=self.medio_pago, is_active=True
-        )
-        if cuentas.count() != 1:
-            # Sin cuenta configurada para ese medio, o ambiguo (más de una):
-            # no generamos nada, el usuario lo carga a mano.
+        # Sin cuenta configurada para ese medio, o ambiguo sin una que se llame igual que el medio: no se genera nada.
+        cuenta = CuentaCaja.para_medio(self.medio_pago, self.get_medio_pago_display())
+        if cuenta is None:
             return
-        cuenta = cuentas.first()
 
         MovimientoCaja.crear_borrador_automatico(
             cuenta=cuenta,
@@ -2854,11 +2850,13 @@ class PagoPresupuesto(models.Model):
 
         if self.medio_pago not in Presupuesto.CAJA_INMEDIATA_MEDIOS_PAGO:
             return
-        cuentas = CuentaCaja.objects.filter(medio_pago_default=self.medio_pago, is_active=True)
-        if cuentas.count() != 1:
+        # 05/12/2026: con varias cuentas para el mismo medio (ej. «Mercado Pago», «Horas maquinas», «Mano de obra») se
+        # usa la que se llama igual que el medio, como en compras y gastos. Antes no se generaba nada (sin avisar).
+        cuenta = CuentaCaja.para_medio(self.medio_pago, self.get_medio_pago_display())
+        if cuenta is None:
             return
         mov = MovimientoCaja.crear_borrador_automatico(
-            cuenta=cuentas.first(),
+            cuenta=cuenta,
             tipo=MovimientoCaja.Tipo.EGRESO if self.tipo == self.Tipo.DEVOLUCION else MovimientoCaja.Tipo.INGRESO,
             monto=self.monto, fecha=self.fecha, concepto=self._concepto(), presupuesto=self.presupuesto)
         PagoPresupuesto.objects.filter(pk=self.pk).update(movimiento_caja=mov)

@@ -282,6 +282,29 @@ class ApiCircuitoTests(_Base):
     def _post(self, ruta, **datos):
         return self.c.post(f"/api/agentes/escritura/{ruta}/", {"aprobo": "Lucas", **datos}, format="json")
 
+    def _cuentas_mp(self, con_la_principal=True):
+        hoy = timezone.localdate()
+        nombres = (["Mercado Pago"] if con_la_principal else []) + ["Horas maquinas", "Mano de obra"]
+        return [CuentaCaja.objects.create(nombre=n, saldo_inicial=Decimal("0"), fecha_saldo_inicial=hoy,
+                                          medio_pago_default="MERCADOPAGO") for n in nombres]
+
+    def test_pago_mp_con_varias_cuentas_va_a_la_que_se_llama_igual_y_confirmado(self):
+        """05/12/2026: con «Mercado Pago», «Horas maquinas» y «Mano de obra» (las 3 con medio MP) no se cargaba nada."""
+        mp = self._cuentas_mp()[0]
+        p = self._pedido()
+        r = self._post(f"presupuestos/{p.pk}/pago", clave="pc1", tipo="SENA", monto="1000", medio="MERCADOPAGO")
+        self.assertEqual(r.json()["caja"], "Mercado Pago")
+        mov = MovimientoCaja.objects.get(presupuesto=p)
+        self.assertEqual((mov.cuenta, mov.estado, mov.monto), (mp, "CONFIRMADO", Decimal("1000")))
+
+    def test_pago_sin_caja_dice_por_que(self):
+        self._cuentas_mp(con_la_principal=False)
+        p = self._pedido()
+        r = self._post(f"presupuestos/{p.pk}/pago", clave="pc2", tipo="SENA", monto="1000", medio="MERCADOPAGO")
+        self.assertIsNone(r.json()["caja"])
+        self.assertIn("2 cuentas", r.json()["caja_motivo"])
+        self.assertFalse(MovimientoCaja.objects.filter(presupuesto=p).exists())
+
     def test_pago_y_confirmar(self):
         p = self._pedido()
         r = self._post(f"presupuestos/{p.pk}/pago", clave="p1", tipo="SENA", monto="1.000", medio="Mercado Pago")
