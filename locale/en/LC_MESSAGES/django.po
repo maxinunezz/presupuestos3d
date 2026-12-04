@@ -181,6 +181,90 @@ msgstr "Change the order status"
 msgid "Cambiar la etapa de diseño de un producto"
 msgstr "Change a product's design stage"
 
+msgid "Calendario"
+msgstr "Calendar"
+
+msgid "Tu agenda de Google y tus tarjetas con fecha. Solo la ves vos"
+msgstr "Your Google calendar and your dated cards. Only you can see it"
+
+msgid "Acordame…"
+msgstr "Remind me…"
+
+msgid "Trayendo tu agenda…"
+msgstr "Loading your calendar…"
+
+msgid "Qué"
+msgstr "What"
+
+msgid "Ej.: pagar el monotributo"
+msgstr "E.g.: pay the monthly tax"
+
+msgid "Día"
+msgstr "Day"
+
+msgid "Hora (vacío = todo el día)"
+msgstr "Time (empty = all day)"
+
+msgid "Avisarme"
+msgstr "Notify me"
+
+msgid "A la hora"
+msgstr "At the time"
+
+msgid "10 minutos antes"
+msgstr "10 minutes before"
+
+msgid "1 hora antes"
+msgstr "1 hour before"
+
+msgid "1 día antes"
+msgstr "1 day before"
+
+msgid "Se anota en tu Google Calendar y Roque te escribe por Telegram a la hora del aviso."
+msgstr "It goes to your Google Calendar and Roque messages you on Telegram at reminder time."
+
+msgid "Anotar"
+msgstr "Save"
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "Siguiente"
+msgstr "Next"
+
+msgid "Semana"
+msgstr "Week"
+
+msgid "Mes"
+msgstr "Month"
+
+msgid "Conectá tu Google para ver tu agenda: escribile /google a Roque en Telegram. Mientras tanto ves tus tarjetas con fecha."
+msgstr "Connect your Google to see your calendar: send /google to Roque on Telegram. Meanwhile you see your dated cards."
+
+msgid "Tu Google"
+msgstr "Your Google"
+
+msgid "Recordatorios de Roque"
+msgstr "Roque reminders"
+
+msgid "Tus tarjetas"
+msgstr "Your cards"
+
+msgid "Borrar recordatorio"
+msgstr "Delete reminder"
+
+msgid "Se borra de tu Google Calendar"
+msgstr "It is removed from your Google Calendar"
+
+msgid "¿Borrar el recordatorio?"
+msgstr "Delete the reminder?"
+
+msgid "Borrar"
+msgstr "Delete"
+
+msgid "No me pude conectar con Roque para traer tu agenda. Probá en un rato."
+msgstr "I couldn't reach Roque to load your calendar. Try again in a while."
+
 msgid "Confirmado"
 msgstr "Confirmed"
 
@@ -1647,9 +1731,6 @@ msgstr "% of total"
 msgid "Evolución"
 msgstr "Trend"
 
-msgid "Mes"
-msgstr "Month"
-
 msgid "Gastos por mes — %(year)s"
 msgstr "Expenses by month — %(year)s"
 
@@ -2393,9 +2474,6 @@ msgstr "Cancel budget(s) and return the inventory"
 
 msgid "Presupuesto #%(pk)s ya estaba cancelado."
 msgstr "Budget #%(pk)s was already cancelled."
-
-msgid "Semana"
-msgstr "Week"
 
 msgid "Año"
 msgstr "Year"

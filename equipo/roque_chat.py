@@ -148,3 +148,159 @@ def registro_datos(request):
         filas = [f for f in filas if f["tipo"] == tipo]
     return render(request, "equipo/parciales/_registro.html", {
         "filas": filas, "personas": personas, "tipos": tipos, "quien": quien, "tipo": tipo, "ve_todo": todos})
+
+
+# ---------------------------------------------------------------- Calendario (05/12/2026)
+# La agenda de Google de cada uno (la guarda y la lee Roque, presupuestos3d no guarda nada de Google) más las tarjetas
+# del kanban a su nombre con fecha (solo se muestran acá, no se escriben en Google). Privado: cada uno ve lo suyo.
+
+def contexto_calendario(request):
+    yo = _yo(request)
+    if not _configurado():
+        return {"chat_estado": "sin_config"}
+    if not yo:
+        return {"chat_estado": "sin_telegram"}
+    return {"chat_estado": "ok"}
+
+
+def _rango(request):
+    from datetime import date, timedelta
+
+    from django.utils import timezone
+
+    hoy = timezone.localdate()
+    vista = "mes" if request.GET.get("vista") == "mes" else "semana"
+    try:
+        base = date.fromisoformat(request.GET.get("desde") or "")
+    except ValueError:
+        base = hoy
+    if vista == "semana":
+        return vista, base, base, base + timedelta(days=6), hoy
+    primero = base.replace(day=1)
+    inicio = primero - timedelta(days=primero.weekday())           # desde el lunes de la primera semana
+    siguiente = (primero + timedelta(days=32)).replace(day=1)
+    fin = siguiente - timedelta(days=1)
+    fin = fin + timedelta(days=6 - fin.weekday())                  # hasta el domingo de la última semana
+    return vista, primero, inicio, fin, hoy
+
+
+def _tarjetas_con_fecha(request, inicio, fin):
+    """Las tarjetas del kanban a nombre de quien mira, con fecha en el rango (entregas de pedidos y tareas)."""
+    from django.utils import timezone
+
+    from . import etapas
+    from .models import Tarjeta
+
+    yo = Persona.de_usuario(request.user)
+    if not yo:
+        return []
+    out = []
+    for t in (Tarjeta.objects.filter(dueno=yo, archivada_en__isnull=True).select_related("presupuesto")):
+        if t.tipo == Tarjeta.Tipo.PEDIDO:
+            p = t.presupuesto
+            if not p or not p.due_date or t.etapa_vista in ("entregado", "cancelado"):
+                continue
+            dia, titulo = timezone.localtime(p.due_date).date(), f"Entrega #{p.pk} · {p.client_name}"
+            color = t.etapa_vista or "confirmar"
+        else:
+            if not t.fecha or t.estado_taller == "hecha":
+                continue
+            dia, titulo, color = t.fecha, t.titulo, "diseno"
+        if inicio <= dia <= fin:
+            out.append({"dia": dia, "hora": "", "titulo": titulo, "tipo": "kanban", "codigo": t.codigo, "color": color,
+                        "nombre_etapa": etapas.NOMBRE.get(t.etapa_vista, "") if t.tipo == "pedido" else ""})
+    return out
+
+
+@login_required
+def calendario_datos(request):
+    from datetime import timedelta
+
+    from django.utils.dateparse import parse_date
+
+    yo = _yo(request)
+    vista, base, inicio, fin, hoy = _rango(request)
+    items, conectado, error = [], True, ""
+    if _configurado() and yo:
+        try:
+            datos = _llamar("GET", "calendario/", params={"telegram_id": yo.telegram_id, "desde": inicio.isoformat(),
+                                                          "hasta": (fin + timedelta(days=1)).isoformat()})
+            conectado = datos.get("conectado", False)
+            for ev in datos.get("eventos", []):
+                ini = ev.get("inicio") or ""
+                cuando = parse_datetime(ini) if "T" in ini else None
+                dia = timezone_local(cuando).date() if cuando else parse_date(ini[:10])
+                if not dia:
+                    continue
+                items.append({"dia": dia, "hora": timezone_local(cuando).strftime("%H:%M") if cuando else "",
+                              "titulo": ev.get("titulo", ""), "tipo": "recordatorio" if ev.get("recordatorio") else "google",
+                              "evento_id": ev.get("id", ""), "link": ev.get("link", ""), "lugar": ev.get("lugar", "")})
+        except (requests.RequestException, ValueError):
+            log.exception("Roque AI: no pude leer el calendario")
+            error = "No me pude conectar con Roque para traer tu agenda. Probá en un rato."
+    items += _tarjetas_con_fecha(request, inicio, fin)
+    dias = []
+    d = inicio
+    while d <= fin:
+        del_dia = sorted((i for i in items if i["dia"] == d), key=lambda i: (i["hora"] == "", i["hora"]))
+        dias.append({"fecha": d, "items": del_dia, "es_hoy": d == hoy, "otro_mes": vista == "mes" and d.month != base.month})
+        d += timedelta(days=1)
+    paso = timedelta(days=7) if vista == "semana" else None
+    if vista == "semana":
+        anterior, siguiente = base - paso, base + paso
+    else:
+        anterior = (base - timedelta(days=1)).replace(day=1)
+        siguiente = (base + timedelta(days=32)).replace(day=1)
+    return render(request, "equipo/parciales/_calendario.html", {
+        "vista": vista, "dias": dias, "base": base, "anterior": anterior, "siguiente": siguiente, "hoy": hoy,
+        "conectado": conectado, "error": error, "semanas": [dias[i:i + 7] for i in range(0, len(dias), 7)]})
+
+
+def timezone_local(dt):
+    from django.utils import timezone
+
+    return timezone.localtime(dt) if dt and timezone.is_aware(dt) else dt
+
+
+@login_required
+@require_POST
+def calendario_nuevo(request):
+    from .views import _aviso
+
+    yo = _yo(request)
+    if not (_configurado() and yo):
+        return HttpResponse(_aviso("Tu usuario no está unido a Telegram: pedíselo a IT.", error=True))
+    datos = {"telegram_id": yo.telegram_id, "titulo": (request.POST.get("titulo") or "").strip()[:300],
+             "fecha": request.POST.get("fecha") or "", "hora": request.POST.get("hora") or "",
+             "aviso_min": request.POST.get("aviso_min") or "0"}
+    if not datos["titulo"] or not datos["fecha"]:
+        return HttpResponse(_aviso("Poné qué y para cuándo.", error=True))
+    try:
+        r = _llamar("POST", "calendario/", data=datos)
+    except (requests.RequestException, ValueError):
+        log.exception("Roque AI: no pude crear el recordatorio")
+        return HttpResponse(_aviso("No le llegó a Roque. Probá de nuevo.", error=True))
+    if not r.get("conectado", True) or not r.get("ok"):
+        return HttpResponse(_aviso(r.get("error") or "Conectá tu Google: escribile /google a Roque.", error=True))
+    resp = HttpResponse(_aviso("Anotado en tu Google Calendar. Roque te avisa por Telegram a la hora."))
+    resp["HX-Trigger"] = "calendario-cambio"
+    return resp
+
+
+@login_required
+@require_POST
+def calendario_borrar(request):
+    from .views import _aviso
+
+    yo = _yo(request)
+    if not (_configurado() and yo):
+        return HttpResponse(status=204)
+    try:
+        r = _llamar("POST", "calendario/borrar/", data={"telegram_id": yo.telegram_id,
+                                                        "evento_id": request.POST.get("evento_id", "")})
+    except (requests.RequestException, ValueError):
+        return HttpResponse(_aviso("No se pudo borrar. Probá de nuevo.", error=True))
+    resp = HttpResponse(_aviso("Recordatorio borrado." if r.get("ok") else (r.get("error") or "No se pudo borrar."),
+                               error=not r.get("ok")))
+    resp["HX-Trigger"] = "calendario-cambio"
+    return resp

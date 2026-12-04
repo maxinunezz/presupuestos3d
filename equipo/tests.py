@@ -887,7 +887,7 @@ class MenuNuevoTests(_Base):
         self.assertEqual([s["nombre"] for s in ctx["menu_secciones"]],
                          ["Métricas", "Caja", "Ventas y Presupuestos", "eCommerce", "Gastos", "Producción",
                           "Inventario y Compras", "Otros"])
-        self.assertEqual([h["nombre"] for h in ctx["menu"][2]["hijos"]], ["Chat", "Registros", "Presupuestos", "Manual"])
+        self.assertEqual([h["nombre"] for h in ctx["menu"][2]["hijos"]], ["Chat", "Calendario", "Registros", "Presupuestos", "Manual"])
         metricas = [m["nombre"] for m in ctx["menu_secciones"][0]["items"]]
         self.assertEqual(metricas, ["General", "Ventas", "eCommerce", "Costos", "Gastos", "Caja", "Socios"])
 
@@ -925,3 +925,50 @@ class ConfirmadoTests(_Base):
         make_producto(name="Biblioteca nueva", sale_price=Decimal("1000"))
         self.client.force_login(self.lucas)
         self.assertContains(self.client.get("/"), "Diseño listo sin presupuesto")
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x")
+class CalendarioTests(_Base):
+    """05/12/2026: Roque AI → Calendario. La agenda la trae Roque (Google); se suman las tarjetas propias con fecha."""
+
+    def setUp(self):
+        super().setUp()
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=222)
+        self.client.force_login(self.maxi)
+
+    def test_pagina_y_menu(self):
+        r = self.client.get("/roque/calendario/")
+        self.assertContains(r, 'hx-get="/roque/calendario/datos/"')
+        self.assertContains(r, '<a href="/roque/calendario/" aria-current="page">Calendario</a>')
+
+    def test_agenda_de_google_y_tarjetas_propias(self):
+        from datetime import timedelta
+        from unittest import mock
+
+        from django.utils import timezone
+        hoy = timezone.localdate()
+        servicios.crear_taller("Reparar Ender", self.maxi, dueno=Persona.objects.get(nombre="Maxi"),
+                               fecha=hoy + timedelta(days=1))
+        servicios.crear_taller("De otro", self.maxi, dueno=Persona.objects.get(nombre="Dana"), fecha=hoy)
+        eventos = {"conectado": True, "eventos": [
+            {"id": "e1", "titulo": "Dentista", "inicio": f"{hoy.isoformat()}T10:30:00-03:00", "recordatorio": False},
+            {"id": "e2", "titulo": "Pagar monotributo", "inicio": hoy.isoformat(), "recordatorio": True}]}
+        with mock.patch("equipo.roque_chat._llamar", return_value=eventos) as llamar:
+            r = self.client.get("/roque/calendario/datos/")
+        self.assertEqual(llamar.call_args.kwargs["params"]["telegram_id"], 222)
+        html = r.content.decode()
+        self.assertIn("Dentista", html)
+        self.assertIn("10:30", html)
+        self.assertIn('data-tipo="recordatorio"', html)
+        self.assertIn("Reparar Ender", html)   # su tarjeta con fecha
+        self.assertNotIn("De otro", html)      # la de otra persona no
+
+    def test_acordame_y_sin_google(self):
+        from unittest import mock
+        with mock.patch("equipo.roque_chat._llamar", return_value={"ok": True, "conectado": True}) as llamar:
+            r = self.client.post("/roque/calendario/nuevo/", {"titulo": "Pagar", "fecha": "2026-12-07", "hora": "09:00",
+                                                              "aviso_min": "10"})
+        self.assertEqual(r["HX-Trigger"], "calendario-cambio")
+        self.assertEqual(llamar.call_args.kwargs["data"]["aviso_min"], "10")
+        with mock.patch("equipo.roque_chat._llamar", return_value={"conectado": False, "eventos": []}):
+            self.assertContains(self.client.get("/roque/calendario/datos/"), "/google")

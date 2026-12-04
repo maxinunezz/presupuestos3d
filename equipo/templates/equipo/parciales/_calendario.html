@@ -1,0 +1,29 @@
+{% load i18n %}<div class="cal__barra">
+  <div class="cal__nav">
+    <button class="btn btn--fantasma" hx-get="/roque/calendario/datos/?vista={{ vista }}&desde={{ anterior|date:'Y-m-d' }}" hx-target="#calendario" aria-label="{% translate "Anterior" %}"><i data-lucide="chevron-left"></i></button>
+    <button class="btn btn--fantasma" hx-get="/roque/calendario/datos/?vista={{ vista }}" hx-target="#calendario">{% translate "Hoy" %}</button>
+    <button class="btn btn--fantasma" hx-get="/roque/calendario/datos/?vista={{ vista }}&desde={{ siguiente|date:'Y-m-d' }}" hx-target="#calendario" aria-label="{% translate "Siguiente" %}"><i data-lucide="chevron-right"></i></button>
+    <b class="cal__titulo">{% if vista == "mes" %}{{ base|date:"F Y"|capfirst }}{% else %}{{ dias.0.fecha|date:"j M" }} – {{ dias.6.fecha|date:"j M" }}{% endif %}</b>
+  </div>
+  <div class="filtros"><label class="chip{% if vista == 'semana' %} activo{% endif %}" hx-get="/roque/calendario/datos/?vista=semana&desde={{ base|date:'Y-m-d' }}" hx-target="#calendario">{% translate "Semana" %}</label><label class="chip{% if vista == 'mes' %} activo{% endif %}" hx-get="/roque/calendario/datos/?vista=mes&desde={{ base|date:'Y-m-d' }}" hx-target="#calendario">{% translate "Mes" %}</label></div>
+</div>
+{% if error %}<div class="aviso-chat"><i data-lucide="circle-alert"></i>{% translate error %}</div>
+{% elif not conectado %}<div class="aviso-chat"><i data-lucide="link"></i>{% translate "Conectá tu Google para ver tu agenda: escribile /google a Roque en Telegram. Mientras tanto ves tus tarjetas con fecha." %}</div>{% endif %}
+<div class="cal__leyenda"><span data-tipo="google"><span class="punto"></span>{% translate "Tu Google" %}</span><span data-tipo="recordatorio"><span class="punto"></span>{% translate "Recordatorios de Roque" %}</span><span data-tipo="kanban"><span class="punto"></span>{% translate "Tus tarjetas" %}</span></div>
+{% if vista == "semana" %}
+<div class="cal cal--semana">
+  {% for d in dias %}<section class="cal__dia{% if d.es_hoy %} cal__dia--hoy{% endif %}">
+    <div class="cal__fecha"><span>{{ d.fecha|date:"D"|capfirst }}</span><b>{{ d.fecha|date:"j" }}</b></div>
+    {% for i in d.items %}{% include "equipo/parciales/_cal_item.html" %}{% empty %}<p class="cal__vacio">—</p>{% endfor %}
+  </section>{% endfor %}
+</div>
+{% else %}
+<div class="cal cal--mes">
+  {% for d in semanas.0 %}<div class="cal__cab">{{ d.fecha|date:"D"|capfirst }}</div>{% endfor %}
+  {% for semana in semanas %}{% for d in semana %}<section class="cal__dia{% if d.es_hoy %} cal__dia--hoy{% endif %}{% if d.otro_mes %} cal__dia--fuera{% endif %}">
+    <div class="cal__fecha"><b>{{ d.fecha|date:"j" }}</b></div>
+    {% for i in d.items|slice:":3" %}{% include "equipo/parciales/_cal_item.html" with corto=True %}{% endfor %}
+    {% if d.items|length > 3 %}<button class="cal__mas" hx-get="/roque/calendario/datos/?vista=semana&desde={{ d.fecha|date:'Y-m-d' }}" hx-target="#calendario">+{{ d.items|length|add:"-3" }}</button>{% endif %}
+  </section>{% endfor %}{% endfor %}
+</div>
+{% endif %}
