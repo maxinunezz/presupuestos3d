@@ -142,20 +142,20 @@
                 {% if m.current.printing %}
                 <form method="post" action="{{ m.current.run_url }}" style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="btn-mark-run">▶ {% translate "Corrida impresa" %}</button>
+                    <button type="submit" class="btn-mark-run"><i data-lucide="layers"></i>{% translate "Corrida impresa" %}</button>
                 </form>
                 {% else %}
                 <form method="post" action="{{ m.current.empezar_url }}" style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="btn-mark-run">▶ {% translate "Empezar" %}</button>
+                    <button type="submit" class="btn-mark-run"><i data-lucide="play"></i>{% translate "Empezar" %}</button>
                 </form>
                 {% endif %}
                 {% if m.current.printing %}
                 <form method="post" action="{{ m.current.mark_done_url }}" onsubmit="return confirm('{% translate "¿Marcar este pedido como impreso?" %}');" style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="btn-mark-done">✅ {% translate "Pedido impreso" %}</button>
+                    <button type="submit" class="btn-mark-done"><i data-lucide="check"></i>{% translate "Pedido impreso" %}</button>
                 </form>
-                <br><a class="btn-change-machine" href="{{ m.current.change_machine_url }}">🔄 {% translate "Cambiar de máquina" %}</a>
+                <a class="btn-change-machine" href="{{ m.current.change_machine_url }}"><i data-lucide="repeat"></i>{% translate "Cambiar de máquina" %}</a>
                 {% endif %}
             {% else %}
                 <div class="idle">{% translate "Libre — sin trabajos en cola." %}</div>

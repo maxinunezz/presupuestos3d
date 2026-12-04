@@ -2,6 +2,7 @@
 {% block titulo %}Roque IA{% endblock %}
 {% block contenido %}
 <div class="cabecera"><div><h1>Roque IA</h1><p>Tu chat privado con Roque: el mismo de Telegram, sincronizado.</p></div></div>
+{% include "equipo/parciales/_pestanas_roque.html" with pestana="chat" %}
 {% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>Roque IA todavía no está conectado a Roque. Lo activa IT.</div>
 {% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas).</div>
 {% else %}

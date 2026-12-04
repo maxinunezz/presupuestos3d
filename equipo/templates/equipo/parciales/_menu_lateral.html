@@ -1,7 +1,9 @@
 {% load static %}  <aside class="menu-lateral" aria-label="Menú">
-    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="" class="logo-claro"><img src="{% static 'equipo/3darg-white.svg' %}" alt="" class="logo-oscuro"><span>presupuestos3d</span></a>
+    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/logo-3darg.png' %}" alt="" class="logo-claro"><img src="{% static 'equipo/logo-3darg-oscuro.png' %}" alt="" class="logo-oscuro"><span>Presupuestos3D</span></a>
     {% for item in menu %}
-      <a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span>{% if item.contador %}<span class="cuenta">{{ item.contador }}</span>{% endif %}</a>
+      {% if item.hijos %}<details class="menu-grupo menu-grupo--propio"{% if item.activo %} open{% endif %}><summary><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span><i data-lucide="chevron-right" class="chev"></i></summary>
+        {% for h in item.hijos %}<a href="{{ h.url }}"{% if h.activo %} aria-current="page"{% endif %}>{{ h.nombre }}</a>{% endfor %}</details>
+      {% else %}<a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span>{% if item.contador %}<span class="cuenta">{{ item.contador }}</span>{% endif %}</a>{% endif %}
     {% endfor %}
     {% if menu_secciones %}<div class="menu-separador"></div>{% endif %}
     {% for s in menu_secciones %}

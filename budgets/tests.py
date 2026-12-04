@@ -1418,14 +1418,14 @@ class PanelVentasColumnasTests(TestCase):
 
         self.assertEqual(self.admin.producto_display(pres), "Llavero personalizado")
         self.assertEqual(self.admin.cantidad_display(pres), 3)
-        self.assertEqual(self.admin.precio_unitario_display(pres), "$ 1.000,00")
+        self.assertEqual(self.admin.precio_unitario_display(pres), "$\u00a01.000,00")
         # Costo unitario: material $1000 + máquina $100 + mano de obra $30 +
         # agregados $100 = $1230/u. Beneficio = (1000-1230)*3 = -$690,00.
-        self.assertEqual(self.admin.material_display(pres), "$ 3.000,00")
-        self.assertEqual(self.admin.machine_display(pres), "$ 300,00")
-        self.assertEqual(self.admin.labor_display(pres), "$ 90,00")
-        self.assertEqual(self.admin.extras_display(pres), "$ 300,00")
-        self.assertEqual(self.admin.beneficio_display(pres), "$ -690,00")
+        self.assertEqual(self.admin.material_display(pres), "$\u00a03.000,00")
+        self.assertEqual(self.admin.machine_display(pres), "$\u00a0300,00")
+        self.assertEqual(self.admin.labor_display(pres), "$\u00a090,00")
+        self.assertEqual(self.admin.extras_display(pres), "$\u00a0300,00")
+        self.assertEqual(self.admin.beneficio_display(pres), "$\u00a0-690,00")
         dt = timezone.localtime(pres.approved_at)
         self.assertEqual(
             self.admin.approved_at_display(pres),
@@ -1855,8 +1855,8 @@ class PanelVentasCobrosTests(TestCase):
         self.assertContains(resp, "Por estado de cobro")
         self.assertContains(resp, "Por método de pago")
         cobros = resp.context["cobros"]
-        self.assertEqual(cobros["total_cobrado"], "$ 1.000,00")
-        self.assertEqual(cobros["total_pendiente"], "$ 500,00")
+        self.assertEqual(cobros["total_cobrado"], "$\u00a01.000,00")
+        self.assertEqual(cobros["total_pendiente"], "$\u00a0500,00")
 
     def test_resumen_de_cobros_respeta_filtros(self):
         self._aprobado(
@@ -1865,8 +1865,8 @@ class PanelVentasCobrosTests(TestCase):
         self._aprobado(Decimal("500"), Presupuesto.EstadoVenta.PENDIENTE)
         resp = self.client.get(self.url, {"estado_venta": Presupuesto.EstadoVenta.PAGADO})
         cobros = resp.context["cobros"]
-        self.assertEqual(cobros["total_cobrado"], "$ 1.000,00")
-        self.assertEqual(cobros["total_pendiente"], "$ 0,00")
+        self.assertEqual(cobros["total_cobrado"], "$\u00a01.000,00")
+        self.assertEqual(cobros["total_pendiente"], "$\u00a00,00")
 
 
 class FechaCobroAutocompletadaTests(TestCase):

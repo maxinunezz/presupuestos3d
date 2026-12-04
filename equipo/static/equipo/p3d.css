@@ -57,7 +57,7 @@ html.oscuro .logo-oscuro { display: block !important; }
 .menu-lateral { padding: 26px 16px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 14px; align-self: start;
                 max-height: calc(100vh - 28px); overflow-y: auto; }
 .menu-lateral__logo { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 17px; padding: 0 14px 22px; }
-.menu-lateral__logo img { width: 30px; height: 30px; }
+.menu-lateral__logo img { width: 36px; height: auto; }
 .enlace { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: 12px; color: var(--texto);
           font-size: 16px; }
 .enlace:hover { background: var(--hundido); }
@@ -280,6 +280,32 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
 .chat { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - 200px); background: var(--tarjeta);
         border-radius: 20px; box-shadow: var(--sombra); overflow: hidden; }
 .chat__mensajes { overflow-y: auto; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; }
+.pestanas { display: flex; gap: 8px; margin: 0 0 18px; }
+.pestanas a { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 99px;
+  border: 1px solid var(--borde); color: var(--texto); font-weight: 500; }
+.pestanas a:hover { background: var(--hundido); }
+.pestanas a[aria-current="page"] { background: var(--oscuro); color: var(--sobre-oscuro); border-color: var(--oscuro); }
+.filtros-registro { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.filtros-registro select.chip { background-color: var(--tarjeta); color: var(--texto); }
+.filtros-registro__n { color: var(--texto-3); font-size: 14px; }
+.registro { padding: 8px 0; }
+.registro__dia { padding: 16px 22px 6px; color: var(--texto-3); font-size: 13px; text-transform: capitalize; }
+.registro__fila { display: grid; grid-template-columns: 52px auto auto 1fr auto; gap: 14px; align-items: center; padding: 11px 22px;
+  border-top: 1px solid var(--borde); font-size: 14.5px; }
+.registro__fila:not(:has(.registro__quien)) { grid-template-columns: 52px auto 1fr auto; }
+.registro__hora { color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.registro__quien { font-weight: 600; }
+.registro__tipo { background: var(--hundido); border-radius: 99px; padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+.registro__texto { min-width: 0; overflow-wrap: anywhere; }
+.registro__texto a { text-decoration: underline; }
+.registro__estado { border-radius: 99px; padding: 3px 10px; font-size: 13px; white-space: nowrap; background: var(--hundido); }
+.registro__estado--hecha, .registro__estado--registrada, .registro__estado--controlada { background: var(--listo-f); color: var(--listo-t); }
+.registro__estado--pendiente, .registro__estado--pregunta, .registro__estado--ejecutando, .registro__estado--eligiendo { background: var(--confirmar-f); color: var(--confirmar-t); }
+.registro__estado--rechazada, .registro__estado--fallo, .registro__estado--cancelada { background: var(--alerta-f); color: var(--alerta-t); }
+@media (max-width: 760px) {
+  .registro__fila, .registro__fila:not(:has(.registro__quien)) { grid-template-columns: 44px 1fr; gap: 6px 10px; padding: 12px 16px; }
+  .registro__fila > :nth-child(n+3) { grid-column: 2; }
+}
 .chat__cargando { margin: auto; display: grid; justify-items: center; gap: 10px; color: var(--texto-3); }
 .chat__cargando svg { animation: gira 1s linear infinite; }
 @keyframes gira { to { transform: rotate(360deg); } }
@@ -299,6 +325,9 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
               display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
 
 /* ---------------------------------------------------------------- entrar */
+.entrar__marca { display: grid; justify-items: center; gap: 12px; margin-bottom: 4px; }
+.entrar__marca img { width: 132px; height: auto; }
+.entrar__marca h1 { margin: 0; text-align: center; }
 .entrar { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .entrar form { background: var(--tarjeta); border-radius: 22px; box-shadow: var(--sombra); padding: 34px; width: min(420px, 100%);
                display: grid; gap: 16px; }
@@ -312,7 +341,7 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .menu-lateral { display: none; }
   .principal { padding: 14px 16px 110px; }
   .barra__logo { display: block; }
-  .barra__logo img { width: 30px; height: 30px; display: block; }
+  .barra__logo img { width: 36px; height: auto; display: block; }
   .buscador .entrada { height: 50px; }
   .cabecera h1 { font-size: 32px; }
   .cabecera { flex-direction: column; gap: 10px; }

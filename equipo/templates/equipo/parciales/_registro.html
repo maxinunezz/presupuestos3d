@@ -1,0 +1,18 @@
+{% if error %}<div class="tarjeta__alerta"><i data-lucide="wifi-off"></i>{{ error }}</div>{% else %}
+<form class="filtros-registro" hx-get="/roque/registro/datos/" hx-target="#registro" hx-trigger="change">
+  {% if ve_todo %}<select class="chip" name="quien"><option value="">Todas las personas</option>{% for p in personas %}<option {% if p == quien %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>{% endif %}
+  <select class="chip" name="tipo"><option value="">Todo tipo</option>{% for t in tipos %}<option {% if t == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <span class="filtros-registro__n">{{ filas|length }} movimiento{{ filas|length|pluralize }} · últimos 90 días</span>
+</form>
+<div class="bloque registro">
+  {% for f in filas %}
+  {% ifchanged f.cuando.date %}<div class="registro__dia">{{ f.cuando|date:"l d/m" }}</div>{% endifchanged %}
+  <div class="registro__fila">
+    <span class="registro__hora">{{ f.cuando|date:"H:i" }}</span>
+    {% if ve_todo %}<span class="registro__quien">{{ f.quien }}</span>{% endif %}
+    <span class="registro__tipo">{{ f.tipo }}</span>
+    <span class="registro__texto">{{ f.texto|default:"—" }}{% if f.presupuesto and "#" not in f.texto %} · <a href="/admin/budgets/presupuesto/{{ f.presupuesto }}/change/">#{{ f.presupuesto }}</a>{% endif %}</span>
+    <span class="registro__estado registro__estado--{{ f.estado_clave }}">{{ f.estado }}</span>
+  </div>
+  {% empty %}<div class="vacio"><span class="ico"><i data-lucide="history"></i></span>Todavía no hay nada en el registro.</div>{% endfor %}
+</div>{% endif %}

@@ -37,7 +37,9 @@ def _menu(request, activo):
         {"clave": "taller", "nombre": "Taller y varios", "url": "/taller/", "icono": "wrench",
          "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
                                     .exclude(estado_taller__in=["hecha", "idea"]).count()},
-        {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot"},
+        {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot",
+         "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
+                   {"clave": "roque_registro", "nombre": "Registro", "url": "/roque/registro/"}]},
     ]
     secciones = []
     if u.is_staff:
@@ -59,7 +61,9 @@ def _menu(request, activo):
     if servicios.puede(u, "equipo.editar_manual"):
         final.append({"clave": "manual", "nombre": "Manual de Roque", "url": "/manual/", "icono": "book-open"})
     for item in propio + final:
-        item["activo"] = item["clave"] == activo
+        for h in item.get("hijos", []):
+            h["activo"] = h["clave"] == activo
+        item["activo"] = item["clave"] == activo or any(h["activo"] for h in item.get("hijos", []))
     return {"menu": propio, "menu_secciones": secciones, "menu_final": final, "yo": Persona.de_usuario(u),
             "yo_nombre": servicios.nombre_de(u), "ve_plata": servicios.ve_plata(u)}
 
@@ -412,3 +416,10 @@ def buscar(request):
 def roque(request):
     from . import roque_chat
     return render(request, "equipo/roque.html", _ctx(request, "roque", **roque_chat.contexto(request)))
+
+
+@login_required
+def roque_registro(request):
+    from . import roque_chat
+    return render(request, "equipo/roque_registro.html",
+                  _ctx(request, "roque_registro", **roque_chat.contexto_registro(request)))

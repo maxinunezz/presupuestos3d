@@ -107,3 +107,44 @@ def boton(request):
                                   for m in datos.get("mensajes", [])])
     except (requests.RequestException, ValueError):
         return _parcial(request, [], error="No le llegó a Roque. Probá de nuevo.")
+
+
+# ---------------------------------------------------------------- Registro (04/12/2026)
+
+def es_ceo(user):
+    """El registro completo (lo de todos) es solo para el CEO: grupo Dirección. El resto ve lo suyo."""
+    return bool(user and user.is_authenticated and user.groups.filter(name="Dirección").exists())
+
+
+def contexto_registro(request):
+    yo = _yo(request)
+    if not _configurado():
+        return {"chat_estado": "sin_config"}
+    if not yo and not es_ceo(request.user):
+        return {"chat_estado": "sin_telegram"}
+    return {"chat_estado": "ok", "ve_todo": es_ceo(request.user)}
+
+
+@login_required
+def registro_datos(request):
+    yo, todos = _yo(request), es_ceo(request.user)
+    if not _configurado() or not (yo or todos):
+        return HttpResponse(status=204)
+    try:
+        datos = _llamar("GET", "registro/", params={"telegram_id": yo.telegram_id if yo else 0,
+                                                    **({"todos": "1"} if todos else {})})
+    except (requests.RequestException, ValueError):
+        log.exception("Roque IA: no pude leer el registro")
+        return render(request, "equipo/parciales/_registro.html", {"error": "No me pude conectar con Roque. Probá en un rato."})
+    filas = datos.get("registro", [])
+    for f in filas:
+        f["cuando"] = parse_datetime(f.get("cuando") or "")
+    quien, tipo = request.GET.get("quien", ""), request.GET.get("tipo", "")
+    personas = sorted({f["quien"] for f in filas})
+    tipos = sorted({f["tipo"] for f in filas})
+    if quien:
+        filas = [f for f in filas if f["quien"] == quien]
+    if tipo:
+        filas = [f for f in filas if f["tipo"] == tipo]
+    return render(request, "equipo/parciales/_registro.html", {
+        "filas": filas, "personas": personas, "tipos": tipos, "quien": quien, "tipo": tipo, "ve_todo": todos})

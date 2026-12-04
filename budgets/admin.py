@@ -508,7 +508,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
                 {
                     "label": label,
                     "count": len(ps),
-                    "total": f"$ {format_money(sum((p.total for p in ps), Decimal('0')))}",
+                    "total": f"$\u00a0{format_money(sum((p.total for p in ps), Decimal('0')))}",
                 }
             )
         por_medio = []
@@ -521,12 +521,12 @@ class PanelVentasAdmin(admin.ModelAdmin):
                 {
                     "label": label,
                     "count": len(ps),
-                    "total": f"$ {format_money(sum((p.total for p in ps), Decimal('0')))}",
+                    "total": f"$\u00a0{format_money(sum((p.total for p in ps), Decimal('0')))}",
                 }
             )
         return {
-            "total_cobrado": f"$ {format_money(cobrado)}",
-            "total_pendiente": f"$ {format_money(facturacion - cobrado)}",
+            "total_cobrado": f"$\u00a0{format_money(cobrado)}",
+            "total_pendiente": f"$\u00a0{format_money(facturacion - cobrado)}",
             "por_estado": por_estado,
             "por_medio": por_medio,
         }
@@ -581,7 +581,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Total pedido"))
     def total_display(self, obj):
-        return f"$ {format_money(obj.total)}"
+        return f"$\u00a0{format_money(obj.total)}"
 
     @admin.display(description=_("Producto"))
     def producto_display(self, obj):
@@ -601,7 +601,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
     def precio_unitario_display(self, obj):
         items = list(obj.items.all())
         if len(items) == 1:
-            return f"$ {format_money(items[0].effective_unit_price)}"
+            return f"$\u00a0{format_money(items[0].effective_unit_price)}"
         return "—"
 
     @admin.display(description=_("Aprobado el"), ordering="approved_at")
@@ -620,7 +620,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Beneficio"))
     def beneficio_display(self, obj):
-        return f"$ {format_money(obj.profit_total)}"
+        return f"$\u00a0{format_money(obj.profit_total)}"
 
     def _costo_componente(self, obj, campo):
         """Suma, sobre todos los ítems del pedido, un componente del costo
@@ -641,19 +641,19 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Material"))
     def material_display(self, obj):
-        return f"$ {format_money(self._costo_componente(obj, 'material'))}"
+        return f"$\u00a0{format_money(self._costo_componente(obj, 'material'))}"
 
     @admin.display(description=_("Mano de obra"))
     def labor_display(self, obj):
-        return f"$ {format_money(self._costo_componente(obj, 'labor'))}"
+        return f"$\u00a0{format_money(self._costo_componente(obj, 'labor'))}"
 
     @admin.display(description=_("Máquina"))
     def machine_display(self, obj):
-        return f"$ {format_money(self._costo_componente(obj, 'machine'))}"
+        return f"$\u00a0{format_money(self._costo_componente(obj, 'machine'))}"
 
     @admin.display(description=_("Extras (agregados)"))
     def extras_display(self, obj):
-        return f"$ {format_money(self._costo_componente(obj, 'extras'))}"
+        return f"$\u00a0{format_money(self._costo_componente(obj, 'extras'))}"
 
     @admin.display(description=_("Observaciones"))
     def observaciones_display(self, obj):

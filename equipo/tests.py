@@ -272,6 +272,25 @@ class PantallaTests(_Base):
             self.assertContains(self.client.get("/roque/mensajes/?primera=1"), "No me pude conectar con Roque")
             self.assertEqual(self.client.get("/roque/mensajes/").status_code, 204)
 
+    def test_registro_de_roque_todo_solo_para_el_ceo(self):
+        from unittest import mock
+        Persona.objects.filter(nombre="Lucas").update(telegram_id=1)
+        Persona.objects.filter(nombre="Dana").update(telegram_id=3)
+        filas = [{"cuando": "2026-12-04T10:00:00-03:00", "quien": "Dana", "uid": 3, "tipo": "Venta",
+                  "texto": "50 Llavero · Aonikenk", "estado": "Registrada", "estado_clave": "registrada", "presupuesto": 188}]
+        with self.settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x"), \
+                mock.patch("equipo.roque_chat._llamar", side_effect=lambda *a, **k: {"registro": [dict(f) for f in filas]}) as llamada:
+            self.client.force_login(self.dana)
+            self.assertContains(self.client.get("/roque/registro/"), "Lo que le pediste a Roque")
+            r = self.client.get("/roque/registro/datos/")
+            self.assertContains(r, "50 Llavero · Aonikenk")
+            self.assertNotIn("todos", llamada.call_args.kwargs["params"])
+            self.client.force_login(self.lucas)
+            r = self.client.get("/roque/registro/datos/?quien=Dana")
+            self.assertEqual(llamada.call_args.kwargs["params"]["todos"], "1")
+            self.assertContains(r, "Todas las personas")
+            self.assertContains(r, 'class="registro__quien">Dana')
+
     def test_manual_solo_con_permiso_y_con_versiones(self):
         self.client.force_login(self.dana)
         self.assertEqual(self.client.get("/manual/").status_code, 404)

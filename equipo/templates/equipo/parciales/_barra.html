@@ -1,4 +1,4 @@
-{% load static %}      <a class="barra__logo" href="/"><img src="{% static 'equipo/3darg-black.svg' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/3darg-white.svg' %}" alt="3DARG" class="logo-oscuro"></a>
+{% load static %}      <a class="barra__logo" href="/"><img src="{% static 'equipo/logo-3darg.png' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/logo-3darg-oscuro.png' %}" alt="3DARG" class="logo-oscuro"></a>
       <div class="buscador"><i data-lucide="search"></i>
         <input class="entrada" type="search" name="q" placeholder="Buscá pedido, cliente o T-0236" autocomplete="off"
                hx-get="{% url 'buscar' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados">

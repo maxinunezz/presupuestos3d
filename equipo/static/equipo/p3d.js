@@ -98,13 +98,52 @@
   // Roque IA: siempre mostrar lo último
   function chatAbajo() { const m = document.getElementById('mensajes'); if (m) m.scrollTop = m.scrollHeight; }
 
+  // Admin: los filtros de los listados son botones con desplegable arriba de la tabla (uno abierto por vez)
+  function filtros() {
+    const ds = [...document.querySelectorAll('#changelist-filter details:not([data-ok])')];
+    ds.forEach((d) => {
+      d.dataset.ok = '1'; d.open = false;
+      const s = d.querySelector('summary'), lis = [...d.querySelectorAll('li')];
+      const titulo = (d.dataset.filterTitle || s.textContent).trim().replace(/^[^\p{L}\p{N}]+/u, '');
+      const sel = d.querySelector('li.selected');
+      const activo = sel && lis.indexOf(sel) > 0;
+      s.textContent = (titulo.charAt(0).toUpperCase() + titulo.slice(1)) + (activo ? ': ' + sel.textContent.trim() : '');
+      d.classList.toggle('activo', !!activo);
+      d.addEventListener('toggle', () => { if (d.open) ds.forEach((o) => { if (o !== d) o.open = false; }); });
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#changelist-filter details')) document.querySelectorAll('#changelist-filter details[open]').forEach((d) => { d.open = false; });
+  });
+  // Campanita: queda abierta un momento al sacar el mouse, para poder llegar a cada aviso
+  function campana() {
+    const c = document.getElementById('stock-bell');
+    if (!c || c.dataset.ok) return; c.dataset.ok = '1';
+    let t = null;
+    c.addEventListener('mouseenter', () => { clearTimeout(t); c.classList.add('abierta'); });
+    c.addEventListener('mouseleave', () => { t = setTimeout(() => c.classList.remove('abierta'), 450); });
+  }
+  // Gráficos (Chart.js) con los colores del tema
+  function graficos() {
+    if (!window.Chart || !Chart.instances) return;
+    const v = (n) => getComputedStyle(html).getPropertyValue(n).trim();
+    const texto = v('--texto-2'), borde = v('--borde');
+    Object.values(Chart.instances).forEach((g) => {
+      const o = g.options; if (!o || g._p3d) return; g._p3d = true;
+      Object.values(o.scales || {}).forEach((e) => { e.ticks = { ...(e.ticks || {}), color: texto }; e.grid = { ...(e.grid || {}), color: borde }; });
+      if (o.plugins && o.plugins.legend) o.plugins.legend.labels = { ...(o.plugins.legend.labels || {}), color: texto };
+      g.update('none');
+    });
+  }
+
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
-    kanban(root); taller(); indicador(); subida(root); chatAbajo();
+    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
+  window.addEventListener('load', graficos);
   document.addEventListener('htmx:afterSwap', (e) => iniciar(e.target));
   document.addEventListener('htmx:oobAfterSwap', (e) => iniciar(e.target));
   document.addEventListener('p3d:visor-listo', () => iniciar(document));
