@@ -1,0 +1,11 @@
+{% load i18n %}<div class="indicador" role="tablist">{% for c in columnas %}<button role="tab" data-col="col-{{ c.clave }}" data-etapa="{{ c.clave }}" aria-selected="{{ forloop.first|yesno:'true,false' }}"><span class="punto"></span>{% translate c.nombre %} <b>{{ c.tarjetas|length }}</b></button>{% endfor %}</div>
+<div class="kanban">
+{% for c in columnas %}
+  <section class="columna" id="col-{{ c.clave }}" data-etapa="{{ c.clave }}">
+    <div class="columna__cab"><span class="punto"></span>{% translate c.nombre %} <span class="n">{{ c.tarjetas|length }}</span></div>
+    <div class="columna__lista">
+      {% for v in c.tarjetas %}{% include "equipo/parciales/_tarjeta.html" %}{% empty %}<div class="columna__vacia">{% translate "Nada en esta etapa" %}.</div>{% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>

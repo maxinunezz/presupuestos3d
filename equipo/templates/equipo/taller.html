@@ -1,0 +1,26 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Taller y varios" %}{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Taller y varios" %}</h1><p>{% translate "Lo que no es de un pedido: arreglos, mantenimiento, compras del taller, y las ideas para más adelante" %}.</p></div>
+  <button class="btn btn--principal" data-accion="abrir" data-destino="nueva-tarea"><i data-lucide="plus"></i>{% translate "Nueva tarea" %}</button></div>
+<div class="indicador" role="tablist">{% for c in columnas %}<button role="tab" data-col="col-{{ c.clave }}" data-etapa="{{ c.clave }}" aria-selected="{% if c.clave == 'por_hacer' %}true{% else %}false{% endif %}"><span class="punto"></span>{% translate c.nombre %} <b>{{ c.tarjetas|length }}</b></button>{% endfor %}</div>
+<div class="kanban" data-taller>
+{% for c in columnas %}
+  <section class="columna" id="col-{{ c.clave }}" data-etapa="{{ c.clave }}">
+    <div class="columna__cab"><span class="punto"></span>{% translate c.nombre %} <span class="n">{{ c.tarjetas|length }}</span></div>
+    <div class="columna__lista" data-estado="{{ c.clave }}" id="lista-{{ c.clave }}">
+      {% for v in c.tarjetas %}{% include "equipo/parciales/_tarjeta_taller.html" %}{% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+<dialog id="nueva-tarea"><h3>{% translate "Nueva tarea" %}</h3>
+  <form hx-post="/taller/nueva/" hx-target="#lista-por_hacer" hx-swap="afterbegin" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('dialog').close()}" style="display:grid;gap:14px">
+    <div class="campo"><label>{% translate "Dónde va" %}</label><select class="entrada" name="estado"><option value="por_hacer">{% translate "Por hacer" %}</option><option value="idea">{% translate "Ideas (para más adelante)" %}</option></select></div>
+    <div class="campo"><label>{% translate "Qué hay que hacer" %}</label><input class="entrada" name="titulo" required placeholder="{% translate "Ej.: Reparar Ender 3v3" %}"></div>
+    <div class="campo"><label>{% translate "De quién" %}</label><select class="entrada" name="dueno"><option value="">{% translate "Sin dueño" %}</option>{% for p in personas %}<option value="{{ p.pk }}" {% if yo == p %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+    <div class="campo"><label>{% translate "Para cuándo (opcional)" %}</label><input class="entrada" type="date" name="fecha"></div>
+    <div class="pie"><button type="button" class="btn btn--fantasma" data-accion="cerrar">{% translate "Cancelar" %}</button><button class="btn btn--principal">{% translate "Crear tarea" %}</button></div>
+  </form></dialog>
+{% endblock %}

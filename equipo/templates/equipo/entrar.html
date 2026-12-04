@@ -1,0 +1,11 @@
+{% extends "equipo/entrar_base.html" %}{% load i18n %}
+{% block formulario %}
+  {% if request.GET.cambiada %}<div class="tarjeta__ok">{% translate "Listo, cambiaste tu contraseña. Entrá con la nueva" %}.</div>{% endif %}
+  <p class="entrar__texto">{% translate "Entrá con tu usuario y contraseña" %}.</p>
+  {% if form.errors %}<div class="tarjeta__alerta">{% translate "Usuario o contraseña incorrectos. Probá de nuevo" %}.</div>{% endif %}
+  <div class="campo"><label for="id_username">{% translate "Usuario" %}</label><input class="entrada" id="id_username" name="username" autocomplete="username" autofocus required></div>
+  <div class="campo"><label for="id_password">{% translate "Contraseña" %}</label><input class="entrada" id="id_password" type="password" name="password" autocomplete="current-password" required></div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn--principal">{% translate "Entrar" %}</button>
+  <a class="entrar__enlace" href="{% url 'contrasena_olvide' %}">{% translate "¿Olvidaste tu contraseña?" %}</a>
+{% endblock %}

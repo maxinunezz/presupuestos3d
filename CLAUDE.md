@@ -792,3 +792,16 @@ proyecto:
   de asumir dónde mirar logs.
 - **Bitácora de deploys**: Slack `#reportes-it` — mandar el mensaje siempre
   se confirma antes con el dueño, no es automático.
+
+## Equipo: kanban de producción y pantalla propia (12/2026)
+- App `equipo`: **una tarjeta por pedido** (`Tarjeta`, número fijo T-0236 que no se cambia ni se borra) cuya etapa se
+  CALCULA del pedido real (`equipo/etapas.py`: estado del presupuesto + etapa de diseño + cola de impresión). Nadie
+  la mueve a mano: los botones/arrastre ejecutan la operación real (`equipo/servicios.py::ejecutar`) con los controles
+  de siempre. Señales en `equipo/signals.py` la ponen al día; `manage.py sincronizar_kanban` es el control periódico.
+- Tablero «Taller y varios» (tarjetas tipo taller, sí se crean y mueven a mano), comentarios, adjuntos (Cloudinary con
+  CLOUDINARY_URL; si no, storage local), historial (`Evento`), Manual de Roque (`Pagina` + versiones).
+- Permisos del kanban por GRUPO (Dirección, Producción, Diseño, Ventas), no por superusuario (`servicios.puede`).
+- Pantalla propia en `/` (login `/entrar/`): Inicio, Kanban, Taller y varios, Roque IA, Manual; el resto del menú lleva
+  al admin en el mismo orden de `config/admin_dashboard.py`. Estilo en `equipo/static/equipo/p3d.css` (Pastel).
+- API para Roque en `/api/equipo/` (EQUIPO_API_TOKEN). Roque IA llama a Roque (ROQUE_CHAT_URL + ROQUE_CHAT_TOKEN).
+- Copia de Notion: `manage.py importar_de_notion <exportación> [--guardar]` (Manual + fichas de marca + tareas sueltas).

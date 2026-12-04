@@ -1,0 +1,8 @@
+{% extends "equipo/entrar_base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Olvidé mi contraseña · presupuestos3d" %}{% endblock %}
+{% block formulario %}
+  <p class="entrar__texto">{% translate "Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña" %}.</p>
+  <div class="campo"><label for="id_username">{% translate "Usuario, mail o nombre" %}</label><input class="entrada" id="id_username" name="username" autocomplete="username" autofocus required></div>
+  <button class="btn btn--principal">{% translate "Mandarme el código" %}</button>
+  <a class="entrar__enlace" href="{% url 'entrar' %}">{% translate "Volver a entrar" %}</a>
+{% endblock %}

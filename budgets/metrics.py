@@ -23,6 +23,8 @@ from django.utils.translation import gettext, gettext_lazy as _
 
 from .models import Pieza, Presupuesto, Producto, Socio
 from .pdf import format_money
+from moneda.servicios import mostrar, para_grafico
+from moneda.unidades import gramos
 
 # Cuántos períodos hacia atrás se grafican en la serie de facturación.
 PERIODS = {
@@ -506,7 +508,7 @@ def build_metrics(period: str, now: datetime = None) -> dict:
 #  Helpers de formato
 # ---------------------------------------------------------------------------
 def _money(value) -> str:
-    return "$ " + format_money(value or 0)
+    return mostrar(value or 0)
 
 
 def _pct(value) -> str:
@@ -715,7 +717,7 @@ def template_context(m: dict) -> dict:
 
     fact_chart = {
         "labels": [s["label"] for s in m["serie"]],
-        "data": [float(s["total"]) for s in m["serie"]],
+        "data": [para_grafico(s["total"]) for s in m["serie"]],
     }
     maq_chart = {
         "labels": [r["name"] for r in m["uso_maquinas"]],
@@ -729,10 +731,10 @@ def template_context(m: dict) -> dict:
             str(gettext("Agregados")),
         ],
         "data": [
-            float(m["cost_material"]),
-            float(m["cost_labor"]),
-            float(m["cost_machine"]),
-            float(m["cost_aggregates"]),
+            para_grafico(m["cost_material"]),
+            para_grafico(m["cost_labor"]),
+            para_grafico(m["cost_machine"]),
+            para_grafico(m["cost_aggregates"]),
         ],
     }
     # Detalle al pasar el mouse por cada porción: top 3 filamentos/agregados
@@ -781,7 +783,7 @@ def template_context(m: dict) -> dict:
         "gasto_compras": _money(m["gasto_compras"]),
         "n_compras": m["n_compras"],
         "consumo_valor": _money(m["consumo_valor"]),
-        "fil_grams": f'{m["fil_grams"]:.0f} g',
+        "fil_grams": gramos(m["fil_grams"]),
         "low_stock": m["low_stock"],
         # KPIs costos de producción / resultado
         "cost_material": _money(m["cost_material"]),
@@ -838,7 +840,7 @@ def template_context(m: dict) -> dict:
             {
                 "label": row["label"],
                 "money": _money(row["money"]),
-                "grams": f'{row["grams"]:.0f} g',
+                "grams": gramos(row["grams"]),
             }
             for row in m["material_breakdown"]
         ],

@@ -26,6 +26,7 @@ from .models import (
     Tablero,
 )
 from .scheduler import compute_schedule, material_forecast, persist_schedule
+from moneda.servicios import mostrar
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50).
@@ -204,7 +205,7 @@ class MaquinaAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Depreciación acumulada"))
     def depreciacion_display(self, obj):
-        return f"$ {obj.accumulated_depreciation:,.2f}"
+        return mostrar(obj.accumulated_depreciation)
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
@@ -1119,14 +1120,18 @@ class TableroAdmin(admin.ModelAdmin):
         forecast = material_forecast(now)
 
         def fc_rows(rows, unidad=None):
+            from moneda.unidades import gramos
+
+            # filamento: gramos (onzas/libras en inglés); agregados: tal cual, con su unidad
+            fmt = (lambda v: gramos(v)) if unidad == "g" else (lambda v: f"{v:.0f}")
             out = []
             for r in rows:
                 out.append(
                     {
                         "item": r["item"],
-                        "stock": f'{r["stock"]:.0f}',
-                        "needed": f'{r["needed"]:.0f}',
-                        "shortfall": f'{r["shortfall"]:.0f}',
+                        "stock": fmt(r["stock"]),
+                        "needed": fmt(r["needed"]),
+                        "shortfall": fmt(r["shortfall"]),
                         "unit": r.get("unit", unidad or "g"),
                         "runs_out_at": _fmt_dt(r["runs_out_at"]),
                     }
@@ -1264,15 +1269,15 @@ class HerramientaAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Depreciación mensual"))
     def depreciacion_mensual_display(self, obj):
-        return f"$ {obj.depreciacion_mensual:,.2f}"
+        return mostrar(obj.depreciacion_mensual)
 
     @admin.display(description=_("Depreciación acumulada"))
     def depreciacion_acumulada_display(self, obj):
-        return f"$ {obj.depreciacion_acumulada:,.2f}"
+        return mostrar(obj.depreciacion_acumulada)
 
     @admin.display(description=_("Valor contable neto"))
     def valor_contable_neto_display(self, obj):
-        return f"$ {obj.valor_contable_neto:,.2f}"
+        return mostrar(obj.valor_contable_neto)
 
 
 class PrototipoFilamentoInline(admin.TabularInline):

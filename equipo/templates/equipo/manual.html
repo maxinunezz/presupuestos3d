@@ -1,0 +1,19 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Manual de Roque" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Manual de Roque" %}</h1><p>{% translate "Roque lee esta página antes de cada mensaje. Frases cortas, una idea por línea" %}.</p></div></div>
+{% if guardado %}<div class="aviso-chat"><i data-lucide="check"></i>{% translate "Guardado. Roque lo usa desde su próximo mensaje" %}.</div>{% endif %}
+<div class="grilla-inicio" style="grid-template-columns: minmax(0,2fr) minmax(260px,1fr)">
+  <form method="post" class="bloque" style="display:grid;gap:14px">{% csrf_token %}
+    <textarea class="entrada" name="contenido" style="min-height:60vh;font-family:ui-monospace,monospace;font-size:14px">{{ pagina.contenido }}</textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;color:var(--texto-2);font-size:14px">
+      <span>{% translate "Última edición" %}: {{ pagina.editada|date:"d/m H:i" }}{% if pagina.editada_por %} · {{ pagina.editada_por }}{% endif %}</span>
+      <button class="btn btn--principal">{% translate "Guardar" %}</button></div>
+  </form>
+  <section class="bloque"><h2><i data-lucide="history"></i>{% translate "Versiones" %}</h2>
+    {% for ver in versiones %}<div class="fila"><span class="fila__txt"><b>{{ ver.creada|date:"d/m H:i" }}</b><small>{{ ver.autor|default:"—" }}</small></span>
+      <form method="post">{% csrf_token %}<input type="hidden" name="version" value="{{ ver.pk }}"><button class="btn" onclick="return confirm('¿Volver a esta versión? La actual queda guardada en el historial.')">{% translate "Volver a esta" %}</button></form></div>
+    {% empty %}<p style="color:var(--texto-3)">{% translate "Todavía no hay versiones" %}.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -11,6 +11,7 @@ from budgets.metrics import PERIODS
 
 from .metrics import build_caja, caja_template_context, export_caja_xlsx
 from .models import CuentaCaja, MovimientoCaja, PanelCaja
+from moneda.servicios import mostrar
 
 
 @admin.register(CuentaCaja)
@@ -34,7 +35,7 @@ class CuentaCajaAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Saldo actual"))
     def saldo_actual_display(self, obj):
-        return f"$ {obj.saldo_actual:,.2f}"
+        return mostrar(obj.saldo_actual)
 
 
 @admin.register(MovimientoCaja)

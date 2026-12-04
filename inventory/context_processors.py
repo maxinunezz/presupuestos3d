@@ -10,11 +10,20 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils.translation import gettext
 
+from moneda.unidades import cantidad_insumo, gramos
+
+
+def _insumo(q, a):
+    """Cantidad de un agregado: gramos/metros/mililitros se convierten según el idioma; el resto, con su unidad."""
+    if a.unit in ("GRAM", "METER", "ML"):
+        return cantidad_insumo(q, a.unit)
+    return f"{q:.0f} {a.get_unit_display()}"
+
 
 def low_stock_alerts(request):
-    # Solo calculamos para usuarios del staff dentro del admin: en el front o
-    # para anónimos no hace falta (y evitamos consultas innecesarias).
-    if not request.path.startswith("/admin/"):
+    # Solo para usuarios del staff en páginas completas: el admin y las pantallas nuevas (kanban, taller,
+    # Roque IA, inicio) muestran la misma campanita desde el 04/12/2026. Ni la API ni los pedacitos de htmx.
+    if request.path.startswith(("/api/", "/static/", "/archivo/", "/media/")) or request.headers.get("HX-Request"):
         return {}
     user = getattr(request, "user", None)
     if user is None or not user.is_active or not user.is_staff:
@@ -32,8 +41,8 @@ def low_stock_alerts(request):
         items.append(
             {
                 "label": str(f),
-                "current": f"{f.stock_grams:.0f} g",
-                "minimum": f"{f.min_stock:.0f} g",
+                "current": gramos(f.stock_grams),
+                "minimum": gramos(f.min_stock),
                 "url": reverse("admin:inventory_filament_change", args=[f.pk]),
                 "kind": gettext("Filamento"),
             }
@@ -43,12 +52,11 @@ def low_stock_alerts(request):
         min_stock__gt=0, stock_quantity__lt=F("min_stock")
     )
     for a in low_aggregates:
-        unit = a.get_unit_display()
         items.append(
             {
                 "label": a.name,
-                "current": f"{a.stock_quantity:.0f} {unit}",
-                "minimum": f"{a.min_stock:.0f} {unit}",
+                "current": _insumo(a.stock_quantity, a),
+                "minimum": _insumo(a.min_stock, a),
                 "url": reverse("admin:inventory_aggregate_change", args=[a.pk]),
                 "kind": gettext("Agregado"),
             }

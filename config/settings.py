@@ -66,6 +66,8 @@ INSTALLED_APPS = [
     'production',
     'gastos',
     'caja',
+    'equipo',
+    'moneda',
 ]
 
 MIDDLEWARE = [
@@ -116,6 +118,28 @@ REST_FRAMEWORK = {
 AGENTES_API_TOKEN = os.environ.get('AGENTES_API_TOKEN', '')
 # Token APARTE para que Roque escriba (crear/aprobar/cancelar presupuestos). Vacío = escritura apagada.
 AGENTES_ESCRITURA_TOKEN = os.environ.get('AGENTES_ESCRITURA_TOKEN', '')
+# ---- Equipo (kanban de producción, 03/12/2026)
+# Token de Roque para /api/equipo/ (lee el tablero, comenta, adjunta, Manual). Vacío = la API responde 403.
+EQUIPO_API_TOKEN = os.environ.get('EQUIPO_API_TOKEN', '')
+# Dueño de la tarjeta según la etapa (nombres de Persona). El de «A confirmar» es quien vendió el pedido.
+EQUIPO_DUENOS = {
+    'diseno': os.environ.get('EQUIPO_DUENO_DISENO', 'Dana'),
+    'imprimir': os.environ.get('EQUIPO_DUENO_PRODUCCION', 'Maxi'),
+    'imprimiendo': os.environ.get('EQUIPO_DUENO_PRODUCCION', 'Maxi'),
+    'post': os.environ.get('EQUIPO_DUENO_PRODUCCION', 'Maxi'),
+    'listo': os.environ.get('EQUIPO_DUENO_ENTREGA', 'Lucas'),
+    'entregado': os.environ.get('EQUIPO_DUENO_ENTREGA', 'Lucas'),
+}
+# Archivos de las tarjetas (fotos, STL, 3MF): Cloudinary si está CLOUDINARY_URL; si no, el storage local (desarrollo).
+CLOUDINARY_URL = os.environ.get('CLOUDINARY_URL', '')
+EQUIPO_CLOUDINARY_CARPETA = os.environ.get('EQUIPO_CLOUDINARY_CARPETA', 'presupuestos3d/kanban')
+EQUIPO_ADJUNTO_MAX_MB = int(os.environ.get('EQUIPO_ADJUNTO_MAX_MB', '50'))
+# Roque IA: dónde está Roque y su clave para el chat (vacío = el apartado muestra «no configurado»).
+ROQUE_CHAT_URL = os.environ.get('ROQUE_CHAT_URL', '').rstrip('/')
+ROQUE_CHAT_TOKEN = os.environ.get('ROQUE_CHAT_TOKEN', '')
+LOGIN_URL = 'entrar'
+LOGIN_REDIRECT_URL = 'inicio'
+LOGOUT_REDIRECT_URL = 'entrar'
 # Seña mínima (%) para confirmar un pedido de cliente (27/11/2026). 0 = no se exige.
 SENA_MINIMA_PCT = os.environ.get('SENA_MINIMA_PCT', '50')
 # Quién puede marcar «Diseño listo» por Roque (27/11/2026: solo Lucas cierra diseño y cotización).
@@ -162,6 +186,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.i18n',
                 'inventory.context_processors.low_stock_alerts',
+                'moneda.context_processors.cotizacion',
             ],
         },
     },
@@ -259,3 +284,10 @@ STORAGES = {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
+
+# --- Mail (12/2026: «olvidé mi contraseña») ---
+# Mismo proveedor que la tienda: Resend por su API HTTP (config/email_backends.py), porque Railway bloquea SMTP.
+# EMAIL_HOST_PASSWORD = API key de Resend (dominio verificado 3darg.com). Sin variables, los mails salen por consola.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Presupuestos3D <noreply@3darg.com>")

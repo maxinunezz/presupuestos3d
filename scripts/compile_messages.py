@@ -1424,14 +1424,175 @@ BLOCKTRANS = {
     'No hay socios activos cargados.': 'No active partners loaded.',
 }
 
+# Pantallas nuevas (app equipo: kanban, taller, Roque IA, inicio, entrar), 04/12/2026.
+# Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
+EQUIPO = {
+    # olvidé mi contraseña y configuración (04/12)
+    'Código correcto. Ahora elegí tu contraseña nueva': 'Code is correct. Now choose your new password',
+    'Seguir': 'Continue', 'Pasó demasiado tiempo. Pedí un código nuevo.': 'Too much time passed. Request a new code.',
+    'Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña':
+        'Enter your username, email or name and we will send you a code to change your password',
+    'Usuario, mail o nombre': 'Username, email or name',
+    'Si los datos coinciden con alguien del equipo, te mandamos un código a tu mail y, si tenés Telegram unido, también por Roque. Vence en 10 minutos':
+        'If it matches someone on the team, we sent a code to your email and, if you have Telegram linked, also through Roque. It expires in 10 minutes',
+    '¿No te llegó? Revisá spam y el chat privado con Roque, o': "Didn't get it? Check spam and your private chat with Roque, or",
+    'Si no tenés mail cargado ni Telegram unido, pedile a IT que te la cambie':
+        "If you have neither an email nor Telegram linked, ask IT to change it",
+    'Tu código para cambiar la contraseña de presupuestos3d': 'Your code to change your presupuestos3d password',
+    '🔑 Tu código para cambiar la contraseña de presupuestos3d es %(codigo)s\nVence en %(minutos)s minutos. Si no lo pediste vos, ignoralo y avisale a IT.':
+        "🔑 Your code to change your presupuestos3d password is %(codigo)s\nIt expires in %(minutos)s minutes. If you didn't request it, ignore it and tell IT.",
+    'Cambiaste tu contraseña de presupuestos3d': 'You changed your presupuestos3d password',
+    '✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo.':
+        "✅ You changed your presupuestos3d password. If it wasn't you, tell IT right away.",
+    '¿Olvidaste tu contraseña?': 'Forgot your password?',
+    'Olvidé mi contraseña · presupuestos3d': 'Forgot password · presupuestos3d',
+    'Poné tu usuario y Roque te manda por Telegram un código para cambiar la contraseña':
+        'Enter your username and Roque will send you a code on Telegram to change your password',
+    'Mandarme el código': 'Send me the code', 'Volver a entrar': 'Back to sign in',
+    'Contraseña nueva · presupuestos3d': 'New password · presupuestos3d',
+    'Si el usuario «%(usuario)s» tiene Telegram unido, Roque te mandó un código por privado. Vence en 10 minutos.':
+        'If the user «%(usuario)s» has Telegram linked, Roque sent you a private code. It expires in 10 minutes.',
+    'Código': 'Code', 'Contraseña nueva': 'New password', 'Repetila': 'Repeat it',
+    'Cambiar la contraseña': 'Change password',
+    '¿No te llegó? Revisá el chat privado con Roque, o': "Didn't get it? Check your private chat with Roque, or",
+    'pedí otro código': 'request another code',
+    'Si no tenés Telegram unido, pedile a IT que te la cambie': "If you don't have Telegram linked, ask IT to change it",
+    'Listo, cambiaste tu contraseña. Entrá con la nueva': 'Done, your password was changed. Sign in with the new one',
+    'El código venció o ya no sirve. Pedí uno nuevo.': 'The code expired or is no longer valid. Request a new one.',
+    'El código no es correcto.': 'The code is not correct.',
+    'Demasiados intentos. Pedí un código nuevo.': 'Too many attempts. Request a new code.',
+    'Usuarios, grupos de permisos y claves de acceso': 'Users, permission groups and access keys',
+    'Agregar': 'Add',
+    # menú, marco y barra
+    'Inicio': 'Home', 'Kanban': 'Kanban', 'Taller y varios': 'Workshop & misc', 'Taller': 'Workshop',
+    'Roque IA': 'Roque AI', 'Chat': 'Chat', 'Registro': 'Log', 'Manual de Roque': "Roque's manual",
+    'Menú': 'Menu', 'Secciones': 'Sections', 'Más': 'More', 'Claro / oscuro': 'Light / dark', 'Salir': 'Log out',
+    'Cerrar': 'Close', '¿Seguro?': 'Are you sure?', 'Sí': 'Yes', 'Todavía no': 'Not yet',
+    'Buscá pedido, cliente o T-0236': 'Search order, customer or T-0236', 'No encontré nada con «': 'Nothing found for «',
+    'Alertas de bajo stock': 'Low stock alerts', 'Bajo stock': 'Low stock', 'Stock OK': 'Stock OK',
+    'Quedan': 'Left', 'mínimo': 'minimum', 'Todo el stock está por encima del mínimo. ✓': 'All stock is above the minimum. ✓',
+    'Presupuestos3D': 'Presupuestos3D',
+    # entrar
+    'Entrar · presupuestos3d': 'Sign in · presupuestos3d', 'Entrar': 'Sign in', 'Usuario': 'Username',
+    'Contraseña': 'Password', 'Entrá con tu usuario y contraseña': 'Sign in with your username and password',
+    'Usuario o contraseña incorrectos. Probá de nuevo': 'Wrong username or password. Try again',
+    # inicio
+    'Hola': 'Hi', 'Esto es lo tuyo para hoy': "Here's what you have today", 'Mis tarjetas': 'My cards',
+    'No tenés tarjetas a tu nombre': 'You have no cards assigned', 'Ver el kanban': 'Open the kanban',
+    'Entregas de hoy y mañana': 'Deliveries today and tomorrow', 'Hoy': 'Today', 'Mañana': 'Tomorrow',
+    'No hay entregas para hoy ni mañana': 'No deliveries today or tomorrow', 'Esperan tu aprobación': 'Waiting for your approval',
+    'Alertas': 'Alerts', 'Stock bajo': 'Low stock',
+    # kanban y tarjetas
+    'Un pedido por tarjeta. Avanza solo cuando el pedido avanza': 'One order per card. It only moves when the order moves',
+    'Nuevo pedido': 'New order', 'Mías': 'Mine', 'Vencidas': 'Overdue', 'Dueño': 'Owner', 'Sin dueño': 'No owner',
+    'Nada en esta etapa': 'Nothing in this stage', 'Número fijo': 'Fixed number',
+    'Número fijo: no se puede cambiar': "Fixed number: it can't be changed", 'Comentarios': 'Comments', 'Adjuntos': 'Attachments',
+    'No se pudo': "Couldn't do it", 'No se pudo: %(motivo)s': "Couldn't do it: %(motivo)s",
+    'A confirmar': 'To confirm', 'Diseño': 'Design', 'Para imprimir': 'To print', 'Imprimiendo': 'Printing',
+    'Post-impresión': 'Post-processing', 'Listo para entregar': 'Ready to deliver', 'Entregado': 'Delivered',
+    'Falta la seña: cargala para confirmar el pedido': 'Deposit missing: record it to confirm the order',
+    'Hay productos sin diseño listo: se diseñan al confirmar': 'Some products have no finished design: they get designed after confirming',
+    'Cobrar saldo': 'Collect the balance', 'esperando al cliente': 'waiting for the customer', 'en diseño': 'in design',
+    'falta ficha de costeo': 'costing sheet missing', 'Esperando que el cliente apruebe el diseño': 'Waiting for the customer to approve the design',
+    'Esperando que Lucas marque «Diseño listo»': 'Waiting for Lucas to mark «Design ready»',
+    'Falta la ficha de costeo: no se sabe qué imprimir': "Costing sheet missing: we don't know what to print",
+    'Confirmar pedido': 'Confirm order', 'Marcar diseño listo': 'Mark design ready', 'Volver a diseño': 'Back to design',
+    'Mandar al cliente': 'Send to customer', 'Ver la cola de impresión': 'Open the print queue',
+    'Pasar a Listo para entregar': 'Move to Ready to deliver', 'Marcar entregado': 'Mark delivered',
+    'Cierra el diseño y el precio de los productos que esperan. Las piezas entran a la cola de impresión.':
+        'Locks the design and price of the waiting products. The parts go into the print queue.',
+    'Se cierra el pedido. Esto no se puede deshacer desde acá.': "The order gets closed. This can't be undone from here.",
+    'Confirmó el pedido': 'Confirmed the order', 'Terminó la post-impresión': 'Finished post-processing',
+    'Marcó el pedido como entregado': 'Marked the order as delivered',
+    # ficha
+    'Entrega': 'Delivery', 'vencida': 'overdue', 'Productos': 'Products', 'Notas del pedido': 'Order notes', 'Saldo': 'Balance',
+    'Cambiar…': 'Change…', 'Pasar a': 'Move to', 'Comentar': 'Comment', 'Escribí un comentario…': 'Write a comment…',
+    'Todavía no hay comentarios': 'No comments yet', 'Soltá fotos o archivos 3D': 'Drop photos or 3D files',
+    'JPG, PNG, WEBP, HEIC · STL, 3MF': 'JPG, PNG, WEBP, HEIC · STL, 3MF', 'Cámara / Archivo': 'Camera / File',
+    'arrastrá para girar': 'drag to rotate', 'Historial': 'History', 'Bajar': 'Download', 'editado': 'edited',
+    'por Telegram': 'via Telegram', 'Mandar a la papelera': 'Move to trash',
+    'El archivo va a la papelera (se puede recuperar desde el admin).': 'The file goes to the trash (it can be restored from the admin).',
+    '¿Es de un pedido real? N° de pedido': 'Is it from a real order? Order no.', 'Ej.: 188': 'E.g.: 188',
+    'Unir al pedido': 'Link to order', 'Unir': 'Link',
+    'Los comentarios y adjuntos pasan a la tarjeta del pedido y esta tarea sale de Taller. No se puede deshacer.':
+        "Comments and attachments move to the order's card and this task leaves the Workshop. It can't be undone.",
+    'Pedido': 'Order',
+    # taller
+    'Lo que no es de un pedido: arreglos, mantenimiento, compras del taller, y las ideas para más adelante':
+        "What isn't part of an order: repairs, maintenance, workshop purchases, and ideas for later",
+    'Nueva tarea': 'New task', 'Dónde va': 'Where it goes', 'Por hacer': 'To do', 'En curso': 'In progress', 'Hecha': 'Done',
+    'Ideas': 'Ideas', 'Ideas (para más adelante)': 'Ideas (for later)', 'Qué hay que hacer': 'What needs to be done',
+    'Ej.: Reparar Ender 3v3': 'E.g.: Repair Ender 3v3', 'De quién': 'Whose', 'Para cuándo (opcional)': 'Due date (optional)',
+    'Cancelar': 'Cancel', 'Crear tarea': 'Create task',
+    # roque ia
+    'Tu chat privado con Roque: el mismo de Telegram, sincronizado': 'Your private chat with Roque: the same as on Telegram, in sync',
+    'Roque IA todavía no está conectado a Roque. Lo activa IT': "Roque AI isn't connected to Roque yet. IT turns it on",
+    'Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas)':
+        "Your user isn't linked to your Telegram yet. Ask IT (Team → People)",
+    'Roque puede hacer lo mismo que por Telegram, con tus permisos': 'Roque can do the same as on Telegram, with your permissions',
+    'Trayendo la conversación…': 'Loading the conversation…', 'Adjuntar foto o archivo': 'Attach photo or file',
+    'Escribile a Roque…': 'Write to Roque…', 'Mandar': 'Send', 'Escribile a Roque como en Telegram': 'Write to Roque like on Telegram',
+    '¿Qué tengo para hoy?': 'What do I have today?', '¿Qué filamentos están bajos?': 'Which filaments are low?',
+    'Telegram': 'Telegram', 'No me pude conectar con Roque. Probá en un rato.': "Couldn't reach Roque. Try again in a bit.",
+    'No le llegó a Roque. Probá de nuevo.': "It didn't reach Roque. Try again.",
+    'Registro de Roque': "Roque's log", 'Trayendo el registro…': 'Loading the log…',
+    'Todo lo que el equipo le pidió a Roque y qué pasó con cada cosa': 'Everything the team asked Roque for and what happened with each',
+    'Lo que le pediste a Roque y qué pasó con cada cosa': 'What you asked Roque for and what happened with each',
+    'Todas las personas': 'Everyone', 'Todo tipo': 'All types', 'movimiento': 'entry', 'últimos 90 días': 'last 90 days',
+    'Todavía no hay nada en el registro': 'Nothing in the log yet',
+    'Venta': 'Sale', 'Compra / gasto': 'Purchase / expense', 'Alta de producto': 'New product', 'Aprobar': 'Approve',
+    'Cancelar pedido': 'Cancel order', 'Registrar pago': 'Record payment', 'Terminar post-impresión': 'Finish post-processing',
+    'Envío': 'Shipping', 'Editar pedido': 'Edit order', 'Etapa de diseño': 'Design stage', 'Prioridad': 'Priority',
+    'Prototipo': 'Prototype', 'Esperando aprobación': 'Waiting for approval', 'Hecho': 'Done', 'Rechazado': 'Rejected',
+    'Falló': 'Failed', 'Esperando respuesta': 'Waiting for an answer', 'Respondida': 'Answered',
+    'Eligiendo producto': 'Choosing product', 'Controlada': 'Checked', 'Registrada': 'Recorded', 'Cancelada': 'Cancelled',
+    # manual
+    'Roque lee esta página antes de cada mensaje. Frases cortas, una idea por línea':
+        'Roque reads this page before every message. Short sentences, one idea per line',
+    'Guardado. Roque lo usa desde su próximo mensaje': 'Saved. Roque uses it from his next message on',
+    'Última edición': 'Last edited', 'Guardar': 'Save', 'Versiones': 'Versions', 'Volver a esta': 'Restore this one',
+    'Todavía no hay versiones': 'No versions yet',
+    # moneda (cotización del dólar MEP)
+    'Cotización del dólar': 'Dollar exchange rate', 'Cotizaciones del dólar': 'Dollar exchange rates',
+    'Fecha': 'Date', 'Venta (pesos por dólar)': 'Sell (pesos per dollar)', 'Compra (pesos por dólar)': 'Buy (pesos per dollar)',
+    'Día de mercado al que corresponde': 'Market day it belongs to', 'Fuente': 'Source', 'Hora de la fuente': 'Source time',
+    'Guardada': 'Saved',
+    'Los montos se guardan en pesos y se muestran en dólares con la cotización MEP del día':
+        'Amounts are stored in pesos and shown in dollars using the day\'s MEP rate',
+    # avisos y errores
+    '%(nombre)s quedó en la papelera': '%(nombre)s was moved to the trash',
+    '%(codigo)s: ahora es de %(persona)s': '%(codigo)s: now belongs to %(persona)s', 'nadie': 'nobody',
+    '%(codigo)s creada': '%(codigo)s created',
+    'Solo se puede editar tu comentario en los primeros 10 minutos.': 'You can only edit your comment during the first 10 minutes.',
+    'No hay productos esperando diseño.': 'No products are waiting for design.', 'No hay productos para cambiar.': 'No products to change.',
+    'El pedido todavía no está listo para entregar.': "The order isn't ready to deliver yet.", 'Acción desconocida.': 'Unknown action.',
+    'Solo Lucas puede cambiar el dueño de una tarjeta.': "Only Lucas can change a card's owner.",
+    'Escribí qué hay que hacer.': 'Write what needs to be done.', 'Estado inválido.': 'Invalid status.',
+    'Solo Lucas (o IT) puede unir una tarea a un pedido.': 'Only Lucas (or IT) can link a task to an order.',
+    'Solo se une una tarea abierta de Taller y varios.': 'Only an open Workshop & misc task can be linked.',
+    'No existe ese pedido. Cargalo primero en Presupuestos y después unilo.': "That order doesn't exist. Create it in Budgets first and then link it.",
+    'El comentario está vacío.': 'The comment is empty.',
+    'Ese tipo de archivo no se acepta: subí fotos (JPG, PNG, WEBP, HEIC) o archivos 3D (STL, 3MF).':
+        "That file type isn't accepted: upload photos (JPG, PNG, WEBP, HEIC) or 3D files (STL, 3MF).",
+}
+
 # OVERRIDES: resuelven choques de la misma cadena entre apps (un msgid =
 # una sola traducción). "Presupuesto" debe ser SIEMPRE "Budget" (no "Quote").
 OVERRIDES = {
     'Presupuesto': 'Budget',
+    'Inicio': 'Home',  # menú de las pantallas nuevas y migas del admin
+    # Unidades (etapa 2): en inglés se ve y se carga en el sistema imperial, así que las etiquetas dicen esa unidad.
+    'Costo por kg': 'Cost per lb (US$)', 'Costo por gramo (congelado)': 'Cost per oz (US$, frozen)',
+    'Stock disponible (g)': 'Available stock (oz)', 'Stock mínimo (g)': 'Minimum stock (oz)',
+    'Gramos usados (por corrida)': 'Filament per run (oz)', 'Gramos': 'Filament (oz)',
+    'Peso (kg)': 'Weight (lb)', 'Largo (cm)': 'Length (in)', 'Ancho (cm)': 'Width (in)', 'Alto (cm)': 'Height (in)',
+    '%(runs)s corrida/s · %(grams)s · %(hours)s': '%(runs)s run/s · %(grams)s · %(hours)s',
+    'Stock': 'Stock', 'Costo': 'Cost', 'Stock actual': 'Current stock', 'Mínimo': 'Minimum', 'Comprar': 'Buy',
+    'Stock disponible': 'Available stock', 'Cantidad': 'Quantity',
 }
 
 _EN = {}
-for _d in (COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, OVERRIDES):
+for _d in (EQUIPO, COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, OVERRIDES):
     _EN.update(_d)
 
 TRANSLATIONS = {'en': _EN}

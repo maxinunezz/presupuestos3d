@@ -21,6 +21,7 @@ from .models import (
     PanelGastos,
     TopeGasto,
 )
+from moneda.servicios import mostrar
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50).
@@ -110,7 +111,7 @@ class GastoAdmin(admin.ModelAdmin):
     def monto_display(self, obj):
         from budgets.pdf import format_money
 
-        return f"$ {format_money(obj.monto)}"
+        return mostrar(obj.monto)
 
     @admin.display(description=_("Cuotas"))
     def cuotas_display(self, obj):
@@ -205,7 +206,7 @@ class GastoRecurrenteAdmin(admin.ModelAdmin):
             return "-"
         from budgets.pdf import format_money
 
-        return f"{g.fecha:%d/%m/%Y} · $ {format_money(g.monto)}"
+        return f"{g.fecha:%d/%m/%Y} · {mostrar(g.monto)}"
 
     @admin.action(description=_("Ya lo pagué: cargar el gasto de este mes"))
     def ya_lo_pague(self, request, queryset):

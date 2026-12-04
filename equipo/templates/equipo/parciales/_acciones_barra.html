@@ -1,0 +1,18 @@
+{% load i18n %}{# Arriba a la derecha: idioma, cotización y claro/oscuro; el mismo en el admin y en las pantallas nuevas (04/12). #}
+<div class="admin-usertools acciones-barra">
+{% if user.is_active %}
+{% get_current_language as CURRENT_LANGUAGE %}
+{% get_available_languages as LANGUAGES %}
+<form id="lang-switch" action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <select name="language" onchange="this.form.submit()" title="{% translate 'Idioma' %}">
+        {% for code, name in LANGUAGES %}
+        <option value="{{ code }}"{% if code == CURRENT_LANGUAGE %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% if cotizacion_vigente %}<span class="cotizacion" title="{% translate 'Los montos se guardan en pesos y se muestran en dólares con la cotización MEP del día' %}">{{ cotizacion_texto }}</span>{% endif %}
+<button type="button" class="boton-tema" data-accion="tema" title="{% translate 'Claro / oscuro' %}" aria-label="{% translate 'Claro / oscuro' %}"><i data-lucide="sun-moon"></i></button>
+{% endif %}
+</div>

@@ -1,0 +1,13 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Configuración" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Configuración" %}</h1><p>{% translate "Usuarios, grupos de permisos y claves de acceso" %}.</p></div></div>
+<div class="config">
+  {% for it in items %}
+  <div class="config__item">
+    <a class="config__abrir" href="{{ it.url }}"><span class="ico"><i data-lucide="{{ it.icono }}"></i></span><span>{{ it.nombre }}</span><i data-lucide="chevron-right" class="ico-sm"></i></a>
+    {% if it.agregar %}<a class="btn btn--fantasma" href="{{ it.agregar }}"><i data-lucide="plus"></i>{% translate "Agregar" %}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

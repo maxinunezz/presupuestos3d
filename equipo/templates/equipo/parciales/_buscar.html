@@ -1,0 +1,1 @@
+{% load i18n %}{% for r in res %}<a href="{{ r.url }}"><span class="codigo">{{ r.codigo }}</span> {{ r.texto }}</a>{% empty %}{% if q|length >= 2 %}<div style="padding:12px;color:var(--texto-2)">{% translate "No encontré nada con «" %}{{ q }}».</div>{% endif %}{% endfor %}

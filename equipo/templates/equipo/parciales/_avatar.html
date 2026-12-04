@@ -1,0 +1,1 @@
+{% load i18n %}{% if persona %}<span class="avatar{% if tam == 'sm' %} avatar--sm{% endif %}" data-persona="{{ persona.nombre|lower }}" title="{{ persona.nombre }}">{{ persona.iniciales }}</span>{% else %}<span class="avatar{% if tam == 'sm' %} avatar--sm{% endif %}" title="{% translate "Sin dueño" %}"><i data-lucide="user-round" class="ico-sm"></i></span>{% endif %}

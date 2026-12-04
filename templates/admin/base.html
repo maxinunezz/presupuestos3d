@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% load static equipo_extras %}
+{# Marco común (04/12/2026): las pantallas del admin usan el mismo menú lateral, buscador, pie del celular y estilo #}
+{# «Pastel» que las pantallas nuevas (equipo/base.html). Extiende el base.html de Django (este archivo vive en #}
+{# templates/, que tiene prioridad, así que el extends resuelve al de contrib) y solo reemplaza el encabezado y el #}
+{# menú; el contenido de cada pantalla del admin sigue igual. Colores y formas: equipo/static/equipo/p3d-admin.css. #}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'equipo/p3d.css' %}">
+<link rel="stylesheet" href="{% static 'equipo/p3d-admin.css' %}">
+<link rel="icon" href="{% static 'equipo/logo-p3d.svg' %}" type="image/svg+xml">
+{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+<script src="{% static 'equipo/p3d.js' %}" defer></script>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} p3d-admin{% endblock %}
+
+{% block header %}
+  {% if not is_popup and user.is_authenticated %}{% menu_lateral %}{% endif %}
+  <header id="header" class="barra">
+    {% include "equipo/parciales/_barra.html" %}
+    <div class="barra__acciones">{% block usertools %}{% endblock %}</div>
+  </header>
+{% endblock %}
+
+{# El menú propio reemplaza al de Django #}
+{% block nav-sidebar %}{% endblock %}
+
+{% block extrabody %}{{ block.super }}
+{% if not is_popup and user.is_authenticated %}{% marco_pie %}{% endif %}
+{% endblock extrabody %}

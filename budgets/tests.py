@@ -1418,14 +1418,14 @@ class PanelVentasColumnasTests(TestCase):
 
         self.assertEqual(self.admin.producto_display(pres), "Llavero personalizado")
         self.assertEqual(self.admin.cantidad_display(pres), 3)
-        self.assertEqual(self.admin.precio_unitario_display(pres), "$ 1.000,00")
+        self.assertEqual(self.admin.precio_unitario_display(pres), "$\u00a01.000,00")
         # Costo unitario: material $1000 + máquina $100 + mano de obra $30 +
         # agregados $100 = $1230/u. Beneficio = (1000-1230)*3 = -$690,00.
-        self.assertEqual(self.admin.material_display(pres), "$ 3.000,00")
-        self.assertEqual(self.admin.machine_display(pres), "$ 300,00")
-        self.assertEqual(self.admin.labor_display(pres), "$ 90,00")
-        self.assertEqual(self.admin.extras_display(pres), "$ 300,00")
-        self.assertEqual(self.admin.beneficio_display(pres), "$ -690,00")
+        self.assertEqual(self.admin.material_display(pres), "$\u00a03.000,00")
+        self.assertEqual(self.admin.machine_display(pres), "$\u00a0300,00")
+        self.assertEqual(self.admin.labor_display(pres), "$\u00a090,00")
+        self.assertEqual(self.admin.extras_display(pres), "$\u00a0300,00")
+        self.assertEqual(self.admin.beneficio_display(pres), "$\u00a0-690,00")
         dt = timezone.localtime(pres.approved_at)
         self.assertEqual(
             self.admin.approved_at_display(pres),
@@ -1535,7 +1535,7 @@ class MetricasPanelMesDropdownTests(TestCase):
         resp = self.client.get(self.url, {"period": "month"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["selected_date_value"], hoy.strftime("%Y-%m"))
-        self.assertEqual(resp.context["facturacion"], "$ 1.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a01.000,00")
         # Desglose desplegable de "Costo de producción" (vive en Panel de
         # costos): el filamento usado aparece con sus gramos.
         resp_costos = self.client.get(
@@ -1550,7 +1550,7 @@ class MetricasPanelMesDropdownTests(TestCase):
         resp = self.client.get(self.url, {"period": "month", "date": "2026-03"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["selected_date_value"], "2026-03")
-        self.assertEqual(resp.context["facturacion"], "$ 2.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a02.000,00")
 
     def test_date_invalido_cae_al_mes_actual(self):
         hoy = timezone.localtime(timezone.now())
@@ -1609,7 +1609,7 @@ class MetricasVentasPaginaTests(TestCase):
         self.assertContains(resp, "Conversión")
         self.assertContains(resp, "Venta diaria promedio")
         self.assertContains(resp, "Productos más vendidos")
-        self.assertEqual(resp.context["facturacion"], "$ 1.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a01.000,00")
 
     def test_panel_de_ventas_orden_de_kpis(self):
         # Presupuestos aprobados primero, luego Facturación, Ticket, Conversión
@@ -1855,8 +1855,8 @@ class PanelVentasCobrosTests(TestCase):
         self.assertContains(resp, "Por estado de cobro")
         self.assertContains(resp, "Por método de pago")
         cobros = resp.context["cobros"]
-        self.assertEqual(cobros["total_cobrado"], "$ 1.000,00")
-        self.assertEqual(cobros["total_pendiente"], "$ 500,00")
+        self.assertEqual(cobros["total_cobrado"], "$\u00a01.000,00")
+        self.assertEqual(cobros["total_pendiente"], "$\u00a0500,00")
 
     def test_resumen_de_cobros_respeta_filtros(self):
         self._aprobado(
@@ -1865,8 +1865,8 @@ class PanelVentasCobrosTests(TestCase):
         self._aprobado(Decimal("500"), Presupuesto.EstadoVenta.PENDIENTE)
         resp = self.client.get(self.url, {"estado_venta": Presupuesto.EstadoVenta.PAGADO})
         cobros = resp.context["cobros"]
-        self.assertEqual(cobros["total_cobrado"], "$ 1.000,00")
-        self.assertEqual(cobros["total_pendiente"], "$ 0,00")
+        self.assertEqual(cobros["total_cobrado"], "$\u00a01.000,00")
+        self.assertEqual(cobros["total_pendiente"], "$\u00a00,00")
 
 
 class FechaCobroAutocompletadaTests(TestCase):

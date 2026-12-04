@@ -1,0 +1,591 @@
+"""Kanban de producción: la tarjeta refleja el pedido real, las acciones respetan los controles y los roles."""
+from decimal import Decimal
+from io import BytesIO
+
+from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+
+from budgets.models import PagoPresupuesto, Presupuesto, PresupuestoItem, Producto
+from budgets.tests import add_pieza, make_producto
+from inventory.models import Filament
+from production.models import Maquina, ProductionJob
+
+from . import etapas, servicios
+from .models import Adjunto, Comentario, Evento, Pagina, Persona, Tarjeta, VersionPagina
+
+
+class _Base(TestCase):
+    def setUp(self):
+        Maquina.objects.create(name="Bambu", is_active=True, supports_multicolor=True)
+        self.fil = Filament.objects.create(brand="G", material_type="PLA", color="Rojo", cost_per_kg=Decimal("10000"),
+                                           stock_grams=Decimal("10000"))
+        self.prod = make_producto(name="Cortante", sale_price=Decimal("1000"))
+        add_pieza(self.prod, self.fil, Decimal("100"))
+        self.lucas = self._usuario("admin2", "Dirección", superuser=True)
+        self.maxi = self._usuario("admin", "Producción", superuser=True)
+        self.dana = self._usuario("admin3", "Diseño")
+        self.otro = User.objects.create_user("miguel", password="x")
+
+    def _usuario(self, username, grupo, superuser=False):
+        u = User.objects.create_user(username, password="x", is_staff=True, is_superuser=superuser)
+        u.groups.add(Group.objects.get(name=grupo))
+        nombre = {"admin2": "Lucas", "admin": "Maxi", "admin3": "Dana"}[username]
+        Persona.objects.filter(nombre=nombre).update(usuario=u)
+        return u
+
+    def _pedido(self, cantidad=2, producto=None, vendedor="Lucas", sena=True):
+        p = Presupuesto.objects.create(client_name="Panadería Sol", vendedor=vendedor)
+        PresupuestoItem.objects.create(presupuesto=p, producto=producto or self.prod, quantity=cantidad)
+        if sena:
+            PagoPresupuesto.objects.create(presupuesto=p, tipo="SENA", monto=p.total / 2, medio_pago="TRANSFERENCIA")
+        servicios.sincronizar(p)
+        return p
+
+    def _tarjeta(self, p):
+        return Tarjeta.objects.get(presupuesto=p)
+
+    def _etapa(self, p):
+        p.refresh_from_db()
+        return etapas.calcular(p).etapa
+
+
+class PersonasYGruposTests(_Base):
+    def test_grupos_creados(self):
+        self.assertEqual(set(Group.objects.values_list("name", flat=True)) >= {"Dirección", "Producción", "Diseño", "Ventas"}, True)
+
+    def test_superusuario_sin_grupo_no_aprueba(self):
+        u = User.objects.create_superuser("root", password="x")
+        p = self._pedido()
+        self.assertEqual(servicios.acciones(self._tarjeta(p), u), [])
+
+
+class EtapasTests(_Base):
+    def test_recorrido_completo_refleja_el_pedido(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        self.assertEqual(t.etapa_vista, "confirmar")
+        self.assertEqual(t.dueno.nombre, "Lucas")
+        self.assertGreaterEqual(t.numero, 236)
+
+        servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        t.refresh_from_db()
+        self.assertEqual((t.etapa_vista, t.dueno.nombre), ("imprimir", "Maxi"))
+
+        j = p.jobs.first()
+        j.status = ProductionJob.Status.PRINTING
+        j.save()
+        servicios.sincronizar(p)
+        self.assertEqual(self._etapa(p), "imprimiendo")
+
+        for j in p.jobs.all():
+            j.status = ProductionJob.Status.DONE
+            j.save()
+        p.sync_status_from_jobs()
+        servicios.sincronizar(p)
+        self.assertEqual(self._etapa(p), "post")
+
+        servicios.ejecutar(self._tarjeta(p), "terminar_post", self.maxi)
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Lucas")
+
+        servicios.ejecutar(self._tarjeta(p), "entregar", self.lucas)
+        self.assertEqual(self._etapa(p), "entregado")
+        textos = list(Evento.objects.filter(tarjeta__presupuesto=p, tipo="etapa").values_list("texto", flat=True))
+        self.assertIn("Pasó a Post-impresión", textos)
+
+    def test_sin_sena_no_se_confirma_y_queda_registrado(self):
+        p = self._pedido(sena=False)
+        t = self._tarjeta(p)
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta la seña: cargala para confirmar el pedido")
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "confirmar")
+        self.assertTrue(Evento.objects.filter(tarjeta=t, tipo="rechazo").exists())
+
+    def test_diseno_cliente_y_listo(self):
+        nuevo = make_producto(name="Topper", sale_price=Decimal("1000"), diseno_listo=False)
+        add_pieza(nuevo, self.fil, Decimal("50"))
+        p = self._pedido(producto=nuevo)
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "diseno")
+        t = self._tarjeta(p)
+        self.assertEqual(t.dueno.nombre, "Dana")
+        claves = [a.clave for a in servicios.acciones(t, self.dana)]
+        self.assertEqual(claves, ["al_cliente"])  # Dana no marca diseño listo
+        servicios.ejecutar(t, "al_cliente", self.dana)
+        self.assertTrue(etapas.calcular(p).traba.es_espera)
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(t, "diseno_listo", self.dana)
+        servicios.ejecutar(t, "diseno_listo", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        self.assertTrue(p.jobs.exists())
+
+    def test_maxi_no_confirma_ni_entrega(self):
+        p = self._pedido()
+        self.assertEqual(servicios.acciones(self._tarjeta(p), self.maxi), [])
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.ejecutar(self._tarjeta(p), "confirmar", self.maxi)
+
+    def test_cancelado_sale_del_tablero(self):
+        p = self._pedido()
+        p.status = Presupuesto.Status.CANCELLED
+        p.save()
+        servicios.sincronizar(p)
+        self.assertIsNotNone(self._tarjeta(p).archivada_en)
+
+    def test_numero_no_se_cambia_ni_se_borra(self):
+        t = self._tarjeta(self._pedido())
+        t.numero = 1
+        with self.assertRaises(ValueError):
+            t.save()
+        with self.assertRaises(ValueError):
+            Tarjeta.objects.get(pk=t.pk).delete()
+
+    def test_control_corrige_lo_cambiado_por_fuera(self):
+        p = self._pedido()
+        Tarjeta.objects.filter(presupuesto=p).update(etapa_vista="listo")
+        corregidas = servicios.sincronizar_todo()
+        self.assertIn((self._tarjeta(p).codigo, "listo", "confirmar"), corregidas)
+        self.assertTrue(Evento.objects.filter(tipo="correccion").exists())
+
+    def test_reasignar_solo_lucas_y_vale_hasta_cambiar_de_etapa(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.reasignar(t, Persona.objects.get(nombre="Dana"), self.maxi)
+        servicios.reasignar(t, Persona.objects.get(nombre="Maxi"), self.lucas)
+        servicios.sincronizar(p)
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Maxi")
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._tarjeta(p).dueno.nombre, "Maxi")  # imprimir → Maxi por regla
+
+
+class ComentariosAdjuntosTests(_Base):
+    def test_comentario_y_adjuntos(self):
+        t = self._tarjeta(self._pedido())
+        servicios.comentar(t, "El cliente mandó la foto", self.dana)
+        img = SimpleUploadedFile("remera.HEIC", b"x" * 10)
+        a = servicios.adjuntar(t, img, self.dana)
+        self.assertEqual((a.clase, a.formato, a.almacen, a.subido_por), ("imagen", "heic", "local", "Dana"))
+        stl = servicios.adjuntar(t, SimpleUploadedFile("oso.stl", b"solid x"), self.lucas)
+        self.assertEqual(stl.clase, "modelo")
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.adjuntar(t, SimpleUploadedFile("virus.exe", b"x"), self.lucas)
+        servicios.adjunto_a_papelera(a, self.lucas)
+        self.assertEqual(Adjunto.objects.filter(borrado_en__isnull=True).count(), 1)
+
+    @override_settings(EQUIPO_ADJUNTO_MAX_MB=0)
+    def test_limite_de_tamano(self):
+        t = self._tarjeta(self._pedido())
+        with self.assertRaises(servicios.NoSePuede):
+            servicios.adjuntar(t, SimpleUploadedFile("a.stl", b"x" * 10), self.lucas)
+
+
+class PantallaTests(_Base):
+    def test_hay_que_entrar(self):
+        self.assertEqual(self.client.get("/kanban/").status_code, 302)
+
+    def test_kanban_lo_ven_todos_y_sin_plata(self):
+        self._pedido()
+        self.client.force_login(self.otro)
+        r = self.client.get("/kanban/")
+        self.assertContains(r, "Panadería Sol")
+        self.assertNotContains(r, "$")
+        self.assertNotContains(r, "Confirmar pedido")
+
+    def test_lucas_ve_el_boton_y_confirma_por_htmx(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/kanban/"), "Confirmar pedido")
+        r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self._etapa(p), "imprimir")
+
+    def test_rechazo_vuelve_con_motivo(self):
+        t = self._tarjeta(self._pedido(sena=False))
+        self.client.force_login(self.lucas)
+        r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
+        self.assertContains(r, "tarjeta--rebote")
+        self.assertContains(r, "No se pudo")
+
+    def test_ficha_comentar_y_adjuntar(self):
+        t = self._tarjeta(self._pedido())
+        self.client.force_login(self.dana)
+        self.assertContains(self.client.get(f"/kanban/{t.codigo}/"), t.codigo)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/comentar/", {"texto": "Hola"}), "Hola")
+        r = self.client.post(f"/kanban/{t.codigo}/adjuntar/", {"archivos": [SimpleUploadedFile("a.png", b"png")]})
+        self.assertContains(r, "a.png")
+        a = Adjunto.objects.get()
+        self.assertEqual(self.client.get(f"/archivo/{a.pk}/").status_code, 200)
+
+    def test_taller(self):
+        self.client.force_login(self.maxi)
+        r = self.client.post("/taller/nueva/", {"titulo": "Reparar Ender 3v3", "dueno": Persona.objects.get(nombre="Maxi").pk})
+        self.assertContains(r, "Reparar Ender 3v3")
+        t = Tarjeta.objects.get(tipo="taller")
+        self.client.post(f"/taller/{t.codigo}/mover/en_curso/")
+        t.refresh_from_db()
+        self.assertEqual(t.estado_taller, "en_curso")
+        self.assertContains(self.client.get("/taller/"), "Reparar Ender 3v3")
+
+    def test_taller_ideas(self):
+        self.client.force_login(self.maxi)
+        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea"})
+        self.assertEqual(r["HX-Retarget"], "#lista-idea")
+        t = Tarjeta.objects.get(tipo="taller")
+        self.assertEqual(t.estado_taller, "idea")
+        r = self.client.get("/taller/")
+        self.assertContains(r, 'id="lista-idea"')
+        self.assertContains(r, "Llaveros de animales")
+
+    def test_unir_tarea_de_taller_a_su_pedido(self):
+        p = self._pedido()
+        t = servicios.crear_taller("Llaveros Aoniken", self.maxi)
+        Comentario.objects.create(tarjeta=t, autor="Notion", texto="colores: verde", origen="notion")
+        self.client.force_login(self.dana)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": p.pk}), "Solo Lucas")
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": 99999}), "No existe ese pedido")
+        r = self.client.post(f"/kanban/{t.codigo}/unir/", {"pedido": f"#{p.pk}"})
+        destino = self._tarjeta(p)
+        self.assertEqual(r["HX-Redirect"], f"/kanban/{destino.codigo}/")
+        t.refresh_from_db()
+        self.assertIsNotNone(t.archivada_en)
+        self.assertEqual(list(destino.comentarios.values_list("texto", flat=True)), ["colores: verde"])
+        self.assertTrue(destino.eventos.filter(texto__contains=t.codigo).exists())
+        self.assertNotContains(self.client.get("/taller/"), "Llaveros Aoniken")
+
+    def test_roque_ia_abre_sin_esperar_a_roque(self):
+        from unittest import mock
+
+        import requests
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=123)
+        self.client.force_login(self.maxi)
+        with self.settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x"), \
+                mock.patch("equipo.roque_chat.requests.request", side_effect=requests.ConnectionError) as llamada:
+            r = self.client.get("/roque/")
+            self.assertContains(r, "Trayendo la conversación")
+            self.assertFalse(llamada.called)
+            self.assertContains(self.client.get("/roque/mensajes/?primera=1"), "No me pude conectar con Roque")
+            self.assertEqual(self.client.get("/roque/mensajes/").status_code, 204)
+
+    def test_registro_de_roque_todo_solo_para_el_ceo(self):
+        from unittest import mock
+        Persona.objects.filter(nombre="Lucas").update(telegram_id=1)
+        Persona.objects.filter(nombre="Dana").update(telegram_id=3)
+        filas = [{"cuando": "2026-12-04T10:00:00-03:00", "quien": "Dana", "uid": 3, "tipo": "Venta",
+                  "texto": "50 Llavero · Aonikenk", "estado": "Registrada", "estado_clave": "registrada", "presupuesto": 188}]
+        with self.settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x"), \
+                mock.patch("equipo.roque_chat._llamar", side_effect=lambda *a, **k: {"registro": [dict(f) for f in filas]}) as llamada:
+            self.client.force_login(self.dana)
+            self.assertContains(self.client.get("/roque/registro/"), "Lo que le pediste a Roque")
+            r = self.client.get("/roque/registro/datos/")
+            self.assertContains(r, "50 Llavero · Aonikenk")
+            self.assertNotIn("todos", llamada.call_args.kwargs["params"])
+            self.client.force_login(self.lucas)
+            r = self.client.get("/roque/registro/datos/?quien=Dana")
+            self.assertEqual(llamada.call_args.kwargs["params"]["todos"], "1")
+            self.assertContains(r, "Todas las personas")
+            self.assertContains(r, 'class="registro__quien">Dana')
+
+    def test_manual_solo_con_permiso_y_con_versiones(self):
+        self.client.force_login(self.dana)
+        self.assertEqual(self.client.get("/manual/").status_code, 404)
+        self.client.force_login(self.maxi)
+        self.client.post("/manual/", {"contenido": "## Equipo\n- Lucas decide"})
+        self.assertEqual(Pagina.objects.get(slug="manual-roque").contenido, "## Equipo\n- Lucas decide")
+        self.assertEqual(VersionPagina.objects.count(), 1)
+
+    def test_inicio_y_busqueda(self):
+        p = self._pedido()
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/"), "Esperan tu aprobación")
+        self.assertContains(self.client.get("/buscar/", {"q": f"#{p.pk}"}), "Panadería Sol")
+
+    def test_menu_respeta_permisos(self):
+        self.client.force_login(self.otro)
+        r = self.client.get("/")
+        self.assertNotContains(r, "Manual de Roque")
+        self.assertNotContains(r, "Métricas")
+        self.client.force_login(self.lucas)
+        r = self.client.get("/")
+        self.assertContains(r, "Manual de Roque")
+        self.assertContains(r, "Métricas")
+
+    def test_roque_ia_sin_configurar(self):
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/roque/"), "todavía no está conectado")
+
+
+@override_settings(EQUIPO_API_TOKEN="tok")
+class ApiRoqueTests(_Base):
+    def setUp(self):
+        super().setUp()
+        from rest_framework.test import APIClient
+        self.api = APIClient()
+        self.api.credentials(HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Dana")
+
+    def test_sin_clave_403(self):
+        from rest_framework.test import APIClient
+        self.assertEqual(APIClient().get("/api/equipo/tablero/").status_code, 403)
+
+    @override_settings(EQUIPO_API_TOKEN="")
+    def test_sin_variable_falla_cerrado(self):
+        self.assertEqual(self.api.get("/api/equipo/tablero/").status_code, 403)
+
+    def test_tablero_detalle_comentar_adjuntar(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        datos = self.api.get("/api/equipo/tablero/").json()["tarjetas"]
+        self.assertEqual([(d["codigo"], d["etapa"], d["pedido"]) for d in datos], [(t.codigo, "confirmar", p.pk)])
+        self.assertNotIn("total", str(datos))
+        r = self.api.post(f"/api/equipo/tarjetas/{t.codigo}/comentar/", {"texto": "Foto por Telegram"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        r = self.api.post(f"/api/equipo/tarjetas/{t.codigo}/adjuntar/",
+                          {"archivos": [SimpleUploadedFile("foto.jpg", b"jpg")]}, format="multipart")
+        self.assertEqual(r.json()["subidos"], ["foto.jpg"])
+        det = self.api.get(f"/api/equipo/tarjetas/{t.codigo}/").json()
+        self.assertEqual((det["comentarios"], det["adjuntos"]), (1, 1))
+        self.assertEqual(det["ultimos_comentarios"][0]["autor"], "Dana")
+
+    def test_taller_y_novedades(self):
+        r = self.api.post("/api/equipo/taller/", {"titulo": "Cambiar boquilla", "dueno": "Maxi"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        codigo = r.json()["codigo"]
+        self.assertEqual(self.api.post(f"/api/equipo/taller/{codigo}/estado/", {"estado": "hecha"}, format="json")
+                         .json()["estado"], "hecha")
+        nov = self.api.get("/api/equipo/novedades/", {"excluir_autor": "Sistema"}).json()["novedades"]
+        self.assertEqual([n["texto"] for n in nov], ["Tarea creada", "Por hacer → Hecha"])
+        self.assertTrue(self.api.post(f"/api/equipo/taller/{codigo}/archivar/", {"archivar": True}, format="json")
+                        .json()["archivada"])
+        self.assertEqual(self.api.get("/api/equipo/tablero/", {"tipo": "taller", "con_hechas": "1"}).json()["tarjetas"], [])
+        self.assertEqual(self.api.get("/api/equipo/novedades/", {"excluir_autor": "Dana"}).json()["novedades"], [])
+
+    def test_manual(self):
+        self.assertEqual(self.api.post("/api/equipo/manual/", {"lineas": ["Dana no ve plata"], "firma": "Maxi"},
+                                       format="json").status_code, 200)
+        self.assertIn("- Dana no ve plata (Maxi)", self.api.get("/api/equipo/manual/").json()["contenido"])
+
+
+class ImportarDeNotionTests(TestCase):
+    def test_manual_marcas_y_tareas_sueltas(self):
+        import json
+        import os
+        import tempfile
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        def sel(v, t="select"):
+            return {"type": t, t: {"name": v} if v else None}
+
+        def tit(v):
+            return {"type": "title", "title": [{"plain_text": v}]}
+
+        tareas = [{"id": "a", "properties": {"Tarea": tit("Reparar Ender"), "ID": {"type": "unique_id", "unique_id": {"number": 7}},
+                                              "Estado": sel("Por hacer", "status"), "Responsable": sel("Maxi"),
+                                              "Pedido": {"type": "relation", "relation": []}}},
+                  {"id": "b", "properties": {"Tarea": tit("Hecha vieja"), "Estado": sel("Hecha", "status"),
+                                              "Pedido": {"type": "relation", "relation": []}}},
+                  {"id": "c", "properties": {"Tarea": tit("Imprimir pedido"), "Estado": sel("Por hacer", "status"),
+                                              "Pedido": {"type": "relation", "relation": [{"id": "x"}]}}}]
+        marcas = [{"id": "m", "properties": {"Marca": tit("lumy"), "Tono de voz": {"type": "rich_text", "rich_text": [{"plain_text": "cálido"}]}}}]
+        manual = {"id": "man", "_contenido": [{"type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "Equipo"}]}},
+                                              {"type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [{"plain_text": "Lucas decide"}]}}]}
+        with tempfile.TemporaryDirectory() as d:
+            json.dump({"estructura": {"id": "42299aa4-dd39-817f-b2c6-000b59ccd3af"}, "paginas": tareas}, open(os.path.join(d, "t.json"), "w"))
+            json.dump({"estructura": {"id": "52a7a185-0266-4ed8-9d53-8930f78a144b"}, "paginas": marcas}, open(os.path.join(d, "m.json"), "w"))
+            json.dump({"pagina": manual}, open(os.path.join(d, "man.json"), "w"))
+            call_command("importar_de_notion", d, stdout=StringIO())
+            self.assertFalse(Tarjeta.objects.exists())
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+        t = Tarjeta.objects.get()
+        self.assertEqual((t.titulo, t.dueno.nombre, t.estado_taller), ("Reparar Ender", "Maxi", "por_hacer"))
+        texto = Pagina.objects.get(slug="manual-roque").contenido
+        self.assertIn("## Equipo\n- Lucas decide", texto)
+        self.assertIn("- lumy: tono de voz: cálido", texto)
+        self.assertEqual(VersionPagina.objects.count(), 1)
+
+    def test_ideas_van_a_la_columna_ideas(self):
+        import json
+        import os
+        import tempfile
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        def sel(v, t="select"):
+            return {"type": t, t: {"name": v} if v else None}
+
+        def tit(v):
+            return {"type": "title", "title": [{"plain_text": v}]}
+
+        sin_pedido = {"type": "relation", "relation": []}
+        tareas = [{"id": "i", "properties": {"Tarea": tit("Ideas Mascotas"), "ID": {"type": "unique_id", "unique_id": {"number": 9}},
+                                              "Estado": sel("Por hacer", "status"), "Categoría": sel("Ideas"), "Pedido": sin_pedido}}]
+        ideas = [{"id": "n1", "properties": {"Idea": tit("Catálogo de diciembre"), "Estado": sel("Nueva", "status"),
+                                             "Propuesta por": sel("Dana")}},
+                 {"id": "n2", "properties": {"Idea": tit("Descartada"), "Estado": sel("Descartada", "status")}}]
+        with tempfile.TemporaryDirectory() as d:
+            json.dump({"estructura": {"id": "42299aa4-dd39-817f-b2c6-000b59ccd3af"}, "paginas": tareas}, open(os.path.join(d, "t.json"), "w"))
+            json.dump({"estructura": {"id": "97aaa94b-c91f-4979-8e90-fcdd34f10fb7"}, "paginas": ideas}, open(os.path.join(d, "i.json"), "w"))
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+            # una tarea ya copiada como «Por hacer» antes del 04/12 se pasa a Ideas al volver a correr
+            Tarjeta.objects.filter(titulo="Ideas Mascotas").update(estado_taller="por_hacer")
+            call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
+        self.assertEqual(sorted(Tarjeta.objects.values_list("titulo", "estado_taller")),
+                         [("Catálogo de diciembre", "idea"), ("Ideas Mascotas", "idea")])
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x")
+class OlvideContrasenaTests(TestCase):
+    """«Olvidé mi contraseña»: Roque manda un código por Telegram; vence, sirve una vez, tiene tope de intentos."""
+
+    def setUp(self):
+        from unittest import mock
+        self.u = User.objects.create_user("admin3", password="vieja-clave-123")
+        Persona.objects.filter(nombre="Dana").update(usuario=self.u, telegram_id=333)
+        self.enviados = []
+        p = mock.patch("equipo.contrasena.requests.post",
+                       side_effect=lambda url, data, **k: self.enviados.append((url, dict(data))) or mock.Mock(ok=True))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _codigo(self):
+        import re
+        return re.search(r"\b(\d{6})\b", self.enviados[-1][1]["texto"]).group(1)
+
+    def _cambiar(self, codigo, clave="Nueva-Clave-2026", repetida=None):
+        r = self.client.post("/entrar/nueva/", {"codigo": codigo})
+        if r.status_code != 302:
+            return r
+        return self.client.post("/entrar/nueva/", {"new_password1": clave, "new_password2": repetida or clave})
+
+    def test_primero_el_codigo_y_despues_la_contrasena(self):
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        r = self.client.get("/entrar/nueva/")
+        self.assertContains(r, 'name="codigo"')
+        self.assertNotContains(r, 'name="new_password1"')
+        # sin código correcto no se puede mandar la contraseña
+        self.client.post("/entrar/nueva/", {"new_password1": "Nueva-Clave-2026", "new_password2": "Nueva-Clave-2026"})
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+        r = self.client.post("/entrar/nueva/", {"codigo": "999999" if self._codigo() != "999999" else "888888"})
+        self.assertContains(r, "no es correcto")
+        self.assertNotContains(r, 'name="new_password1"')
+        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo()}, follow=True)
+        self.assertContains(r, 'name="new_password1"')
+        self.assertNotContains(r, 'name="codigo"')
+
+    def test_el_login_tiene_el_enlace(self):
+        self.assertContains(self.client.get("/entrar/"), "/entrar/olvide/")
+
+    def test_flujo_completo(self):
+        r = self.client.post("/entrar/olvide/", {"username": "ADMIN3"})
+        self.assertRedirects(r, "/entrar/nueva/")
+        url, datos = self.enviados[0]
+        self.assertEqual((url, datos["telegram_id"]), ("http://roque.test/chat/avisar/", 333))
+        from .models import CodigoContrasena
+        self.assertNotIn(self._codigo(), CodigoContrasena.objects.get().codigo)  # se guarda cifrado
+        r = self._cambiar(self._codigo(), "Nueva-Clave-2026", "Nueva-Clave-2026")
+        self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("Nueva-Clave-2026"))
+        self.assertIn("Cambiaste tu contraseña", self.enviados[-1][1]["texto"])
+        # el código sirve una sola vez
+        self.assertEqual(self.client.get("/entrar/nueva/").status_code, 302)
+
+    def test_codigo_mal_cinco_veces_lo_bloquea_y_vencido_no_sirve(self):
+        from django.utils import timezone
+
+        from .models import CodigoContrasena
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        bueno = self._codigo()
+        malo = "000000" if bueno != "000000" else "111111"
+        for _ in range(5):
+            r = self._cambiar(malo, "Nueva-Clave-2026", "Nueva-Clave-2026")
+        r = self._cambiar(bueno, "Nueva-Clave-2026", "Nueva-Clave-2026")
+        self.assertContains(r, "venció")
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        CodigoContrasena.objects.filter(usado=False).update(creado=timezone.now() - timezone.timedelta(minutes=11))
+        r = self._cambiar(self._codigo(), "Nueva-Clave-2026", "Nueva-Clave-2026")
+        self.assertContains(r, "venció")
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+
+    def test_mismas_reglas_de_contrasena(self):
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        r = self._cambiar(self._codigo(), "123", "123")
+        self.assertEqual(r.status_code, 200)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+
+    def test_tope_por_hora_y_no_delata_usuarios(self):
+        for _ in range(5):
+            self.client.post("/entrar/olvide/", {"username": "admin3"})
+        self.assertEqual(len(self.enviados), 3)
+        r = self.client.post("/entrar/olvide/", {"username": "no-existe"})
+        self.assertRedirects(r, "/entrar/nueva/")  # misma respuesta exista o no
+        sin_telegram = User.objects.create_user("miguel", password="x")
+        self.assertIsNotNone(sin_telegram)
+        self.client.post("/entrar/olvide/", {"username": "miguel"})
+        self.assertEqual(len(self.enviados), 3)
+
+
+    def test_por_mail_y_nombre_y_llega_a_los_dos_lados(self):
+        from django.core import mail
+        self.u.email = "dana@ejemplo.com"
+        self.u.save()
+        for escrito in ("Dana", "DANA@ejemplo.com"):
+            self.client.post("/entrar/olvide/", {"username": escrito})
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(self.enviados), 2)
+        codigo = self._codigo()
+        self.assertIn(codigo, mail.outbox[-1].body)
+        self.assertEqual(mail.outbox[-1].to, ["dana@ejemplo.com"])
+        r = self._cambiar(codigo, "Nueva-Clave-2026", "Nueva-Clave-2026")
+        self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
+        self.assertIn("Cambiaste tu contraseña", mail.outbox[-1].subject)
+
+    def test_solo_mail_sin_telegram_y_en_ingles(self):
+        from django.core import mail
+        from django.utils import translation
+        self.addCleanup(translation.activate, "es-ar")
+        u = User.objects.create_user("lucas", email="lucas@ejemplo.com", password="x")
+        self.client.cookies["django_language"] = "en"
+        self.client.post("/entrar/olvide/", {"username": "lucas@ejemplo.com"})
+        self.assertEqual(len(self.enviados), 0)
+        self.assertEqual(mail.outbox[0].to, [u.email])
+        self.assertIn("Your code", mail.outbox[0].body)
+
+    def test_mail_repetido_no_adivina(self):
+        from django.core import mail
+        User.objects.create_user("a1", email="igual@ejemplo.com")
+        User.objects.create_user("a2", email="igual@ejemplo.com")
+        r = self.client.post("/entrar/olvide/", {"username": "igual@ejemplo.com"})
+        self.assertRedirects(r, "/entrar/nueva/")
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class ConfiguracionYBarraTests(_Base):
+    def test_configuracion_por_engranaje_y_no_en_el_menu(self):
+        self.client.force_login(self.maxi)
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="menu-lateral__config" href="/configuracion/"', html)
+        self.assertNotIn("<span>Configuración</span><i data-lucide=\"chevron-right\"", html)
+        r = self.client.get("/configuracion/")
+        self.assertContains(r, "/admin/auth/user/")
+        self.assertContains(r, "/admin/auth/group/")
+        # la campanita va al lado del buscador y el claro/oscuro arriba a la derecha
+        barra = html[html.index('class="barra"'):html.index("<main>")]
+        self.assertLess(barra.index('class="buscador"'), barra.index('id="stock-bell"'))
+        self.assertLess(barra.index('id="stock-bell"'), barra.index('class="barra__acciones"'))
+        self.assertIn('class="boton-tema"', barra[barra.index('class="barra__acciones"'):])
+
+    def test_configuracion_solo_staff(self):
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get("/configuracion/").status_code, 404)

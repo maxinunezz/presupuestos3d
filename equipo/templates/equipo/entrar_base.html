@@ -1,0 +1,12 @@
+{% load i18n %}{% load static %}<!doctype html>
+{% get_current_language as IDIOMA %}<html lang="{{ IDIOMA|default:"es" }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{% translate "Entrar · presupuestos3d" %}{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="icon" href="{% static 'equipo/logo-p3d.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'equipo/p3d.css' %}"><script src="{% static 'equipo/p3d.js' %}" defer></script></head>
+<body><div class="entrar">
+<form method="post">{% csrf_token %}
+  <div class="entrar__marca"><img src="{% static 'equipo/logo-p3d.svg' %}" alt="Presupuestos3D" class="logo-claro"><img src="{% static 'equipo/logo-p3d-oscuro.svg' %}" alt="Presupuestos3D" class="logo-oscuro">
+    <h1>{% translate "Presupuestos3D" %}</h1></div>
+  {% block formulario %}{% endblock %}
+</form></div></body></html>

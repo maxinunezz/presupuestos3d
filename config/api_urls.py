@@ -49,6 +49,7 @@ from budgets.api_agentes_escritura import (
     CompletarPresupuestoEscritura,
     CrearPresupuestoEscritura,
 )
+from equipo import api as equipo_api
 from inventory.views import AggregateViewSet, FilamentViewSet, StockMovementViewSet
 
 # Nota: el flujo de Costeo de productos / Presupuestos (Producto, Presupuesto)
@@ -122,6 +123,16 @@ urlpatterns = router.urls + [
          name="agentes-escritura-prioridad"),
     path("agentes/escritura/prototipos/", PrototipoEscritura.as_view(), name="agentes-escritura-prototipo"),
     path("agentes/escritura/deshacer/", DeshacerEscritura.as_view(), name="agentes-escritura-deshacer"),
+    # Kanban para Roque (token propio EQUIPO_API_TOKEN): ver equipo/api.py
+    path("equipo/tablero/", equipo_api.Tablero.as_view(), name="equipo-tablero"),
+    path("equipo/tarjetas/<str:codigo>/", equipo_api.Detalle.as_view(), name="equipo-detalle"),
+    path("equipo/tarjetas/<str:codigo>/comentar/", equipo_api.Comentar.as_view(), name="equipo-comentar"),
+    path("equipo/tarjetas/<str:codigo>/adjuntar/", equipo_api.Adjuntar.as_view(), name="equipo-adjuntar"),
+    path("equipo/taller/", equipo_api.Taller.as_view(), name="equipo-taller"),
+    path("equipo/taller/<str:codigo>/estado/", equipo_api.TallerEstado.as_view(), name="equipo-taller-estado"),
+    path("equipo/taller/<str:codigo>/archivar/", equipo_api.TallerArchivar.as_view(), name="equipo-taller-archivar"),
+    path("equipo/novedades/", equipo_api.Novedades.as_view(), name="equipo-novedades"),
+    path("equipo/manual/", equipo_api.Manual.as_view(), name="equipo-manual"),
     path(
         "productos/costo/",
         ProductoCostoPorSkuView.as_view(),

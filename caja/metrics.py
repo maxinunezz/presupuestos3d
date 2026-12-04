@@ -18,6 +18,7 @@ from budgets.metrics import PERIODS, period_bounds
 from budgets.pdf import format_money
 
 from .models import CuentaCaja, MovimientoCaja
+from moneda.servicios import mostrar
 
 ZERO = Decimal("0")
 
@@ -87,7 +88,7 @@ def build_caja(period: str, now=None) -> dict:
 
 
 def _money(value) -> str:
-    return "$ " + format_money(value or 0)
+    return mostrar(value or 0)
 
 
 def caja_template_context(data: dict) -> dict:

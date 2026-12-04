@@ -1,0 +1,26 @@
+{% load i18n %}{# Una tarjeta por pedido. NUNCA muestra plata. La etapa sale del pedido real. data-puede: le toca avanzar a quien mira. #}
+<article class="tarjeta{% if v.etapa == 'entregado' %} tarjeta--entregada{% endif %}{% if motivo %} tarjeta--rebote{% endif %}"
+         id="{{ v.codigo }}" data-etapa="{{ v.etapa }}" data-puede="{{ v.avanzar|yesno:'1,0' }}">
+  <div class="tarjeta__cab">
+    <span class="codigo" title="{% translate "Número fijo: no se puede cambiar" %}"><i data-lucide="lock"></i>{{ v.codigo }}</span>
+    <span class="chip-etapa" style="padding:2px 10px;font-size:13px"><span class="punto"></span>{% translate v.etapa_nombre %}</span>
+  </div>
+  <span class="tarjeta__pedido">#{{ v.pedido.pk }} · {{ v.cliente }}</span>
+  <a class="tarjeta__titulo" href="/kanban/{{ v.codigo }}/" hx-get="/kanban/{{ v.codigo }}/" hx-target="#panel" hx-push-url="true">{{ v.titulo }}</a>
+  {% if v.subestados %}<div class="subestados">{% for nombre, listo, espera, texto in v.subestados %}<span class="{% if listo %}ok{% elif espera %}espera{% endif %}">{% if listo %}<i data-lucide="check" class="ico-sm"></i>{{ nombre }}{% else %}{% translate nombre %}: {% translate texto %}{% endif %}</span>{% endfor %}</div>{% endif %}
+  {% if motivo %}<div class="tarjeta__alerta"><i data-lucide="circle-alert"></i><span>{% translate "No se pudo" %}: {% translate motivo %}</span></div>
+  {% elif v.traba %}<div class="tarjeta__alerta{% if v.traba.es_espera %} tarjeta__alerta--espera{% endif %}"><i data-lucide="{{ v.traba.es_espera|yesno:'hourglass,circle-alert' }}"></i><span>{% translate v.traba.texto %}</span></div>{% endif %}
+  <div class="tarjeta__pie">
+    {% if v.fecha %}<span class="fecha{% if v.vencida %} fecha--vencida{% elif v.es_hoy %} fecha--hoy{% endif %}"><i data-lucide="{{ v.vencida|yesno:'calendar-x,calendar' }}"></i>{% if v.es_hoy %}{% translate "Hoy" %}{% else %}{{ v.fecha|date:"d/m" }}{% endif %}</span>{% endif %}
+    {% if v.comentarios %}<span class="contador" title="{% translate "Comentarios" %}"><i data-lucide="message-circle"></i>{{ v.comentarios }}</span>{% endif %}
+    {% if v.adjuntos %}<span class="contador" title="{% translate "Adjuntos" %}"><i data-lucide="paperclip"></i>{{ v.adjuntos }}</span>{% endif %}
+    {% include "equipo/parciales/_avatar.html" with persona=v.dueno tam="sm" %}
+  </div>
+  {% for a in v.acciones %}
+    <div class="tarjeta__siguiente">
+    {% if a.url %}<a class="btn" href="{{ a.url }}">{% translate a.texto %} <i data-lucide="arrow-right"></i></a>
+    {% else %}<button class="btn" {% if a.avanza %}data-avanzar{% endif %} hx-post="/kanban/{{ v.codigo }}/accion/{{ a.clave }}/" hx-target="closest .tarjeta" hx-swap="outerHTML"
+        {% if a.confirmar %}hx-confirm="{% translate a.confirmar %}" data-titulo="{% translate a.texto %}: #{{ v.pedido.pk }}" data-si="{% translate a.texto %}"{% endif %}>{% translate a.texto %} <i data-lucide="arrow-right"></i></button>{% endif %}
+    </div>
+  {% endfor %}
+</article>

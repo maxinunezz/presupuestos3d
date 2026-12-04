@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+{% load i18n %}{% get_current_language as IDIOMA %}<html lang="{{ IDIOMA|default:"es" }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}{% endblock %} · presupuestos3d</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'equipo/p3d.css' %}">
+<link rel="icon" href="{% static 'equipo/logo-p3d.svg' %}" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+{% include "equipo/parciales/_visor_scripts.html" %}
+{% block scripts %}{% endblock %}
+<script src="{% static 'equipo/p3d.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div class="app"><div class="marco">
+  {% include "equipo/parciales/_menu_lateral.html" %}
+  <div class="principal">
+    <header class="barra">
+      {% include "equipo/parciales/_barra.html" %}
+      <div class="barra__acciones">{% include "equipo/parciales/_acciones_barra.html" %}</div>
+    </header>
+    <main>{% block contenido %}{% endblock %}</main>
+  </div>
+</div></div>
+{% include "equipo/parciales/_marco_pie.html" %}
+</body>
+</html>
