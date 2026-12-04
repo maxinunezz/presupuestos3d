@@ -4,6 +4,66 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "¿Olvidaste tu contraseña?"
+msgstr "Forgot your password?"
+
+msgid "Olvidé mi contraseña · presupuestos3d"
+msgstr "Forgot password · presupuestos3d"
+
+msgid "Poné tu usuario y Roque te manda por Telegram un código para cambiar la contraseña"
+msgstr "Enter your username and Roque will send you a code on Telegram to change your password"
+
+msgid "Mandarme el código"
+msgstr "Send me the code"
+
+msgid "Volver a entrar"
+msgstr "Back to sign in"
+
+msgid "Contraseña nueva · presupuestos3d"
+msgstr "New password · presupuestos3d"
+
+msgid "Si el usuario «%(usuario)s» tiene Telegram unido, Roque te mandó un código por privado. Vence en 10 minutos."
+msgstr "If the user «%(usuario)s» has Telegram linked, Roque sent you a private code. It expires in 10 minutes."
+
+msgid "Código"
+msgstr "Code"
+
+msgid "Contraseña nueva"
+msgstr "New password"
+
+msgid "Repetila"
+msgstr "Repeat it"
+
+msgid "Cambiar la contraseña"
+msgstr "Change password"
+
+msgid "¿No te llegó? Revisá el chat privado con Roque, o"
+msgstr "Didn't get it? Check your private chat with Roque, or"
+
+msgid "pedí otro código"
+msgstr "request another code"
+
+msgid "Si no tenés Telegram unido, pedile a IT que te la cambie"
+msgstr "If you don't have Telegram linked, ask IT to change it"
+
+msgid "Listo, cambiaste tu contraseña. Entrá con la nueva"
+msgstr "Done, your password was changed. Sign in with the new one"
+
+msgid "El código venció o ya no sirve. Pedí uno nuevo."
+msgstr "The code expired or is no longer valid. Request a new one."
+
+msgid "El código no es correcto."
+msgstr "The code is not correct."
+
+msgid "Demasiados intentos. Pedí un código nuevo."
+msgstr "Too many attempts. Request a new code."
+
+msgid "Usuarios, grupos de permisos y claves de acceso"
+msgstr "Users, permission groups and access keys"
+
+msgid "Agregar"
+msgstr "Add"
+
 msgid "Inicio"
 msgstr "Home"
 

@@ -1,12 +1,15 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import roque_chat, views
+from . import contrasena, roque_chat, views
 
 urlpatterns = [
     path("", views.inicio, name="inicio"),
     path("entrar/", views.Entrar.as_view(), name="entrar"),
     path("salir/", LogoutView.as_view(), name="salir"),
+    path("entrar/olvide/", contrasena.olvide, name="contrasena_olvide"),
+    path("entrar/nueva/", contrasena.nueva, name="contrasena_nueva"),
+    path("configuracion/", views.configuracion, name="configuracion"),
     path("kanban/", views.kanban, name="kanban"),
     path("kanban/<str:codigo>/", views.ficha, name="kanban_ficha"),
     path("kanban/<str:codigo>/accion/<str:clave>/", views.accion, name="kanban_accion"),

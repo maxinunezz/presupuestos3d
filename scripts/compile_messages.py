@@ -1427,6 +1427,26 @@ BLOCKTRANS = {
 # Pantallas nuevas (app equipo: kanban, taller, Roque IA, inicio, entrar), 04/12/2026.
 # Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
 EQUIPO = {
+    # olvidé mi contraseña y configuración (04/12)
+    '¿Olvidaste tu contraseña?': 'Forgot your password?',
+    'Olvidé mi contraseña · presupuestos3d': 'Forgot password · presupuestos3d',
+    'Poné tu usuario y Roque te manda por Telegram un código para cambiar la contraseña':
+        'Enter your username and Roque will send you a code on Telegram to change your password',
+    'Mandarme el código': 'Send me the code', 'Volver a entrar': 'Back to sign in',
+    'Contraseña nueva · presupuestos3d': 'New password · presupuestos3d',
+    'Si el usuario «%(usuario)s» tiene Telegram unido, Roque te mandó un código por privado. Vence en 10 minutos.':
+        'If the user «%(usuario)s» has Telegram linked, Roque sent you a private code. It expires in 10 minutes.',
+    'Código': 'Code', 'Contraseña nueva': 'New password', 'Repetila': 'Repeat it',
+    'Cambiar la contraseña': 'Change password',
+    '¿No te llegó? Revisá el chat privado con Roque, o': "Didn't get it? Check your private chat with Roque, or",
+    'pedí otro código': 'request another code',
+    'Si no tenés Telegram unido, pedile a IT que te la cambie': "If you don't have Telegram linked, ask IT to change it",
+    'Listo, cambiaste tu contraseña. Entrá con la nueva': 'Done, your password was changed. Sign in with the new one',
+    'El código venció o ya no sirve. Pedí uno nuevo.': 'The code expired or is no longer valid. Request a new one.',
+    'El código no es correcto.': 'The code is not correct.',
+    'Demasiados intentos. Pedí un código nuevo.': 'Too many attempts. Request a new code.',
+    'Usuarios, grupos de permisos y claves de acceso': 'Users, permission groups and access keys',
+    'Agregar': 'Add',
     # menú, marco y barra
     'Inicio': 'Home', 'Kanban': 'Kanban', 'Taller y varios': 'Workshop & misc', 'Taller': 'Workshop',
     'Roque IA': 'Roque AI', 'Chat': 'Chat', 'Registro': 'Log', 'Manual de Roque': "Roque's manual",

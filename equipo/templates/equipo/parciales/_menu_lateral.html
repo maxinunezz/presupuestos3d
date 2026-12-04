@@ -1,5 +1,5 @@
 {% load i18n %}{% load static %}  <aside class="menu-lateral" aria-label="{% translate "Menú" %}">
-    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/logo-3darg.png' %}" alt="" class="logo-claro"><img src="{% static 'equipo/logo-3darg-oscuro.png' %}" alt="" class="logo-oscuro"><span>{% translate "Presupuestos3D" %}</span></a>
+    <a class="menu-lateral__logo" href="/"><img src="{% static 'equipo/logo-p3d.svg' %}" alt="" class="logo-claro"><img src="{% static 'equipo/logo-p3d-oscuro.svg' %}" alt="" class="logo-oscuro"><span>{% translate "Presupuestos3D" %}</span></a>
     {% for item in menu %}
       {% if item.hijos %}<details class="menu-grupo menu-grupo--propio"{% if item.activo %} open{% endif %}><summary><i data-lucide="{{ item.icono }}"></i><span>{% translate item.nombre %}</span><i data-lucide="chevron-right" class="chev"></i></summary>
         {% for h in item.hijos %}<a href="{{ h.url }}"{% if h.activo %} aria-current="page"{% endif %}>{% translate h.nombre %}</a>{% endfor %}</details>
@@ -15,7 +15,9 @@
       <a class="enlace" href="{{ item.url }}" {% if item.activo %}aria-current="page"{% endif %}><i data-lucide="{{ item.icono }}"></i><span>{% translate item.nombre %}</span></a>
     {% endfor %}
     <div class="menu-lateral__pie">
-      <button class="enlace" style="border:0;background:none;width:100%;cursor:pointer" data-accion="tema"><i data-lucide="sun-moon"></i><span>{% translate "Claro / oscuro" %}</span></button>
-      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%;cursor:pointer"><span class="avatar avatar--sm" data-persona="{{ yo.nombre|lower }}">{{ yo.iniciales|default:"?" }}</span><span>{{ yo_nombre }}</span><i data-lucide="log-out" class="ico-sm" style="margin-left:auto"></i></button></form>
+      <div class="menu-lateral__yo">
+        <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%;cursor:pointer" title="{% translate "Salir" %}"><span class="avatar avatar--sm" data-persona="{{ yo.nombre|lower }}">{{ yo.iniciales|default:"?" }}</span><span>{{ yo_nombre }}</span><i data-lucide="log-out" class="ico-sm" style="margin-left:auto"></i></button></form>
+        {% if config_url %}<a class="menu-lateral__config" href="{{ config_url }}" title="{% translate "Configuración" %}" aria-label="{% translate "Configuración" %}"{% if config_activo %} aria-current="page"{% endif %}><i data-lucide="settings"></i></a>{% endif %}
+      </div>
     </div>
   </aside>

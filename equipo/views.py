@@ -42,10 +42,13 @@ def _menu(request, activo):
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
                    {"clave": "roque_registro", "nombre": "Registro", "url": "/roque/registro/"}]},
     ]
-    secciones = []
+    secciones, config_url = [], None
     if u.is_staff:
         for app in admin.site.get_app_list(request):
             if app["app_label"] in ("equipo",):
+                continue
+            if app["app_label"] == "configuracion":  # no va en el menú: se entra por el engranaje, al lado de Salir
+                config_url = "/configuracion/"
                 continue
             items = [{"nombre": str(m["name"]), "url": m.get("admin_url") or "#",
                       "activo": bool(m.get("admin_url")) and request.path.startswith(m["admin_url"])}
@@ -65,7 +68,9 @@ def _menu(request, activo):
         for h in item.get("hijos", []):
             h["activo"] = h["clave"] == activo
         item["activo"] = item["clave"] == activo or any(h["activo"] for h in item.get("hijos", []))
+    config_activo = activo == "configuracion" or request.path.startswith(("/admin/auth/", "/admin/authtoken/"))
     return {"menu": propio, "menu_secciones": secciones, "menu_final": final, "yo": Persona.de_usuario(u),
+            "config_url": config_url, "config_activo": config_activo,
             "yo_nombre": servicios.nombre_de(u), "ve_plata": servicios.ve_plata(u)}
 
 
@@ -80,6 +85,20 @@ def _es_htmx(request):
 def _aviso(texto, deshacer=None, error=False):
     texto = gettext(texto)  # los mensajes fijos (y los de NoSePuede) salen en el idioma elegido
     return render_to_string("equipo/parciales/_aviso.html", {"texto": texto, "error": error, "oob": True})
+
+
+@login_required
+def configuracion(request):
+    """Configuración (usuarios, grupos, tokens): ya no está en el menú, se entra por el engranaje al lado de Salir."""
+    if not request.user.is_staff:
+        raise Http404
+    app = next((a for a in admin.site.get_app_list(request) if a["app_label"] == "configuracion"), None)
+    if not app:
+        raise Http404
+    iconos = {"Group": "users", "User": "user", "TokenProxy": "key-round"}
+    items = [{"nombre": str(m["name"]), "url": m["admin_url"], "agregar": m.get("add_url"),
+              "icono": iconos.get(m["object_name"], "settings")} for m in app["models"] if m.get("admin_url")]
+    return render(request, "equipo/configuracion.html", _ctx(request, "configuracion", items=items))
 
 
 class Entrar(LoginView):

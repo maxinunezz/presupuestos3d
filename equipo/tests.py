@@ -439,3 +439,101 @@ class ImportarDeNotionTests(TestCase):
             call_command("importar_de_notion", d, "--guardar", stdout=StringIO())
         self.assertEqual(sorted(Tarjeta.objects.values_list("titulo", "estado_taller")),
                          [("Catálogo de diciembre", "idea"), ("Ideas Mascotas", "idea")])
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x")
+class OlvideContrasenaTests(TestCase):
+    """«Olvidé mi contraseña»: Roque manda un código por Telegram; vence, sirve una vez, tiene tope de intentos."""
+
+    def setUp(self):
+        from unittest import mock
+        self.u = User.objects.create_user("admin3", password="vieja-clave-123")
+        Persona.objects.filter(nombre="Dana").update(usuario=self.u, telegram_id=333)
+        self.enviados = []
+        p = mock.patch("equipo.contrasena.requests.post",
+                       side_effect=lambda url, data, **k: self.enviados.append((url, dict(data))) or mock.Mock(ok=True))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _codigo(self):
+        import re
+        return re.search(r"\b(\d{6})\b", self.enviados[-1][1]["texto"]).group(1)
+
+    def test_el_login_tiene_el_enlace(self):
+        self.assertContains(self.client.get("/entrar/"), "/entrar/olvide/")
+
+    def test_flujo_completo(self):
+        r = self.client.post("/entrar/olvide/", {"username": "ADMIN3"})
+        self.assertRedirects(r, "/entrar/nueva/")
+        url, datos = self.enviados[0]
+        self.assertEqual((url, datos["telegram_id"]), ("http://roque.test/chat/avisar/", 333))
+        from .models import CodigoContrasena
+        self.assertNotIn(self._codigo(), CodigoContrasena.objects.get().codigo)  # se guarda cifrado
+        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "Nueva-Clave-2026",
+                                                "new_password2": "Nueva-Clave-2026"})
+        self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("Nueva-Clave-2026"))
+        self.assertIn("Cambiaste tu contraseña", self.enviados[-1][1]["texto"])
+        # el código sirve una sola vez
+        self.assertEqual(self.client.get("/entrar/nueva/").status_code, 302)
+
+    def test_codigo_mal_cinco_veces_lo_bloquea_y_vencido_no_sirve(self):
+        from django.utils import timezone
+
+        from .models import CodigoContrasena
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        bueno = self._codigo()
+        malo = "000000" if bueno != "000000" else "111111"
+        for _ in range(5):
+            r = self.client.post("/entrar/nueva/", {"codigo": malo, "new_password1": "Nueva-Clave-2026",
+                                                    "new_password2": "Nueva-Clave-2026"})
+        r = self.client.post("/entrar/nueva/", {"codigo": bueno, "new_password1": "Nueva-Clave-2026",
+                                                "new_password2": "Nueva-Clave-2026"})
+        self.assertContains(r, "venció")
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        CodigoContrasena.objects.filter(usado=False).update(creado=timezone.now() - timezone.timedelta(minutes=11))
+        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "Nueva-Clave-2026",
+                                                "new_password2": "Nueva-Clave-2026"})
+        self.assertContains(r, "venció")
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+
+    def test_mismas_reglas_de_contrasena(self):
+        self.client.post("/entrar/olvide/", {"username": "admin3"})
+        r = self.client.post("/entrar/nueva/", {"codigo": self._codigo(), "new_password1": "123",
+                                                "new_password2": "123"})
+        self.assertEqual(r.status_code, 200)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("vieja-clave-123"))
+
+    def test_tope_por_hora_y_no_delata_usuarios(self):
+        for _ in range(5):
+            self.client.post("/entrar/olvide/", {"username": "admin3"})
+        self.assertEqual(len(self.enviados), 3)
+        r = self.client.post("/entrar/olvide/", {"username": "no-existe"})
+        self.assertRedirects(r, "/entrar/nueva/")  # misma respuesta exista o no
+        sin_telegram = User.objects.create_user("miguel", password="x")
+        self.assertIsNotNone(sin_telegram)
+        self.client.post("/entrar/olvide/", {"username": "miguel"})
+        self.assertEqual(len(self.enviados), 3)
+
+
+class ConfiguracionYBarraTests(_Base):
+    def test_configuracion_por_engranaje_y_no_en_el_menu(self):
+        self.client.force_login(self.maxi)
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="menu-lateral__config" href="/configuracion/"', html)
+        self.assertNotIn("<span>Configuración</span><i data-lucide=\"chevron-right\"", html)
+        r = self.client.get("/configuracion/")
+        self.assertContains(r, "/admin/auth/user/")
+        self.assertContains(r, "/admin/auth/group/")
+        # la campanita va al lado del buscador y el claro/oscuro arriba a la derecha
+        barra = html[html.index('class="barra"'):html.index("<main>")]
+        self.assertLess(barra.index('class="buscador"'), barra.index('id="stock-bell"'))
+        self.assertLess(barra.index('id="stock-bell"'), barra.index('class="barra__acciones"'))
+        self.assertIn('class="boton-tema"', barra[barra.index('class="barra__acciones"'):])
+
+    def test_configuracion_solo_staff(self):
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get("/configuracion/").status_code, 404)

@@ -435,3 +435,14 @@ body.p3d-admin #header a, body.p3d-admin .object-tools a, body.p3d-admin #conten
 body.p3d-admin #container a:link, body.p3d-admin #container a:visited, body.p3d-admin .abajo a:not(#_), body.p3d-admin .hoja a:not(#_) {
   text-decoration: none; }
 body.p3d-admin #container #content a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* barra (04/12): campanita a la derecha del buscador, del mismo alto; claro/oscuro arriba a la derecha */
+body.p3d-admin #header > #stock-bell { flex: none; }
+body.p3d-admin #header > #stock-bell .bell-icon { width: 56px; height: 56px; border-radius: 14px; }
+body.p3d-admin #header > #stock-bell .bell-dropdown { left: 0; right: auto; top: 56px; }
+body.p3d-admin .boton-tema { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; border: 0;
+  cursor: pointer; background: var(--tarjeta); color: var(--texto-2); box-shadow: var(--sombra); padding: 0; }
+@media (max-width: 900px) {
+  body.p3d-admin #header > #stock-bell .bell-icon { width: 50px; height: 50px; }
+  body.p3d-admin #header > #stock-bell .bell-dropdown { left: auto; right: 0; top: 50px; }
+}

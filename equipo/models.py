@@ -247,3 +247,27 @@ class VersionPagina(models.Model):
 
     class Meta:
         ordering = ["-creada"]
+
+
+class CodigoContrasena(models.Model):
+    """«Olvidé mi contraseña» (12/2026): código de 6 números que Roque manda por Telegram. Se guarda cifrado como una
+    contraseña, vence a los 10 minutos, sirve una vez y se bloquea a los 5 intentos fallidos."""
+    VENCE_MINUTOS = 10
+    MAX_INTENTOS = 5
+    MAX_POR_HORA = 3
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="codigos_contrasena")
+    codigo = models.CharField(max_length=128)
+    creado = models.DateTimeField(auto_now_add=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
+    usado = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = _("Código para cambiar la contraseña")
+        verbose_name_plural = _("Códigos para cambiar la contraseña")
+        ordering = ["-creado"]
+
+    @property
+    def vigente(self):
+        return (not self.usado and self.intentos < self.MAX_INTENTOS
+                and timezone.now() - self.creado < timezone.timedelta(minutes=self.VENCE_MINUTOS))

@@ -1,6 +1,7 @@
-{% load i18n %}{% load static %}      <a class="barra__logo" href="/"><img src="{% static 'equipo/logo-3darg.png' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/logo-3darg-oscuro.png' %}" alt="3DARG" class="logo-oscuro"></a>
+{% load i18n %}{% load static %}      <a class="barra__logo" href="/"><img src="{% static 'equipo/logo-p3d.svg' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/logo-p3d-oscuro.svg' %}" alt="3DARG" class="logo-oscuro"></a>
       <div class="buscador"><i data-lucide="search"></i>
         <input class="entrada" type="search" name="q" placeholder="{% translate "Buscá pedido, cliente o T-0236" %}" autocomplete="off"
                hx-get="{% url 'buscar' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados">
         <div id="resultados" class="buscador__resultados"></div>
       </div>
+      {% if user.is_active %}{% include "equipo/parciales/_campana.html" %}{% endif %}
