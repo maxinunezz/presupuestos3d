@@ -258,3 +258,50 @@ class PantallaTests(_Base):
     def test_roque_ia_sin_configurar(self):
         self.client.force_login(self.lucas)
         self.assertContains(self.client.get("/roque/"), "todavía no está conectado")
+
+
+@override_settings(EQUIPO_API_TOKEN="tok")
+class ApiRoqueTests(_Base):
+    def setUp(self):
+        super().setUp()
+        from rest_framework.test import APIClient
+        self.api = APIClient()
+        self.api.credentials(HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Dana")
+
+    def test_sin_clave_403(self):
+        from rest_framework.test import APIClient
+        self.assertEqual(APIClient().get("/api/equipo/tablero/").status_code, 403)
+
+    @override_settings(EQUIPO_API_TOKEN="")
+    def test_sin_variable_falla_cerrado(self):
+        self.assertEqual(self.api.get("/api/equipo/tablero/").status_code, 403)
+
+    def test_tablero_detalle_comentar_adjuntar(self):
+        p = self._pedido()
+        t = self._tarjeta(p)
+        datos = self.api.get("/api/equipo/tablero/").json()["tarjetas"]
+        self.assertEqual([(d["codigo"], d["etapa"], d["pedido"]) for d in datos], [(t.codigo, "confirmar", p.pk)])
+        self.assertNotIn("total", str(datos))
+        r = self.api.post(f"/api/equipo/tarjetas/{t.codigo}/comentar/", {"texto": "Foto por Telegram"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        r = self.api.post(f"/api/equipo/tarjetas/{t.codigo}/adjuntar/",
+                          {"archivos": [SimpleUploadedFile("foto.jpg", b"jpg")]}, format="multipart")
+        self.assertEqual(r.json()["subidos"], ["foto.jpg"])
+        det = self.api.get(f"/api/equipo/tarjetas/{t.codigo}/").json()
+        self.assertEqual((det["comentarios"], det["adjuntos"]), (1, 1))
+        self.assertEqual(det["ultimos_comentarios"][0]["autor"], "Dana")
+
+    def test_taller_y_novedades(self):
+        r = self.api.post("/api/equipo/taller/", {"titulo": "Cambiar boquilla", "dueno": "Maxi"}, format="json")
+        self.assertEqual(r.status_code, 201)
+        codigo = r.json()["codigo"]
+        self.assertEqual(self.api.post(f"/api/equipo/taller/{codigo}/estado/", {"estado": "hecha"}, format="json")
+                         .json()["estado"], "hecha")
+        nov = self.api.get("/api/equipo/novedades/", {"excluir_autor": "Sistema"}).json()["novedades"]
+        self.assertEqual([n["texto"] for n in nov], ["Tarea creada", "Por hacer → Hecha"])
+        self.assertEqual(self.api.get("/api/equipo/novedades/", {"excluir_autor": "Dana"}).json()["novedades"], [])
+
+    def test_manual(self):
+        self.assertEqual(self.api.post("/api/equipo/manual/", {"lineas": ["Dana no ve plata"], "firma": "Maxi"},
+                                       format="json").status_code, 200)
+        self.assertIn("- Dana no ve plata (Maxi)", self.api.get("/api/equipo/manual/").json()["contenido"])
