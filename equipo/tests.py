@@ -299,6 +299,9 @@ class ApiRoqueTests(_Base):
                          .json()["estado"], "hecha")
         nov = self.api.get("/api/equipo/novedades/", {"excluir_autor": "Sistema"}).json()["novedades"]
         self.assertEqual([n["texto"] for n in nov], ["Tarea creada", "Por hacer → Hecha"])
+        self.assertTrue(self.api.post(f"/api/equipo/taller/{codigo}/archivar/", {"archivar": True}, format="json")
+                        .json()["archivada"])
+        self.assertEqual(self.api.get("/api/equipo/tablero/", {"tipo": "taller", "con_hechas": "1"}).json()["tarjetas"], [])
         self.assertEqual(self.api.get("/api/equipo/novedades/", {"excluir_autor": "Dana"}).json()["novedades"], [])
 
     def test_manual(self):

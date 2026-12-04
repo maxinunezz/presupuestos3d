@@ -48,7 +48,8 @@ def _tarjeta(codigo):
 def _datos(t):
     base = {"codigo": t.codigo, "numero": t.numero, "tipo": t.tipo, "dueno": t.dueno.nombre if t.dueno else None,
             "url": f"/kanban/{t.codigo}/", "comentarios": t.comentarios.count(),
-            "adjuntos": t.adjuntos.filter(borrado_en__isnull=True).count()}
+            "adjuntos": t.adjuntos.filter(borrado_en__isnull=True).count(),
+            "creada": t.creada, "actualizada": t.actualizada}
     if t.tipo == Tarjeta.Tipo.TALLER:
         return {**base, "titulo": t.titulo, "estado": t.estado_taller, "estado_nombre": t.get_estado_taller_display(),
                 "fecha": t.fecha.isoformat() if t.fecha else None, "archivada": bool(t.archivada_en)}
@@ -119,6 +120,22 @@ class TallerEstado(_Vista):
             servicios.mover_taller(t, request.data.get("estado"), self.autor(request))
         except servicios.NoSePuede as exc:
             return Response({"error": str(exc)}, status=400)
+        return Response(_datos(t))
+
+
+class TallerArchivar(_Vista):
+    """POST {archivar: true|false}: saca (o devuelve) una tarea de taller del tablero. Lo usa el «Deshacer» de Roque."""
+
+    def post(self, request, codigo):
+        from django.utils import timezone
+        t = _tarjeta(codigo)
+        if not t or t.tipo != Tarjeta.Tipo.TALLER:
+            return Response({"error": "Esa tarea de taller no existe."}, status=404)
+        archivar = str(request.data.get("archivar", "true")).lower() not in ("false", "0", "no")
+        t.archivada_en = timezone.now() if archivar else None
+        t.save(update_fields=["archivada_en", "actualizada"])
+        Evento.objects.create(tarjeta=t, autor=self.autor(request), tipo=Evento.Tipo.TALLER,
+                              texto="Archivada (Deshacer)" if archivar else "Restaurada")
         return Response(_datos(t))
 
 
