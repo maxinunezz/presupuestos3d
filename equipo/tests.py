@@ -95,14 +95,18 @@ class EtapasTests(_Base):
         textos = list(Evento.objects.filter(tarjeta__presupuesto=p, tipo="etapa").values_list("texto", flat=True))
         self.assertIn("Pasó a Post-impresión", textos)
 
-    def test_sin_sena_no_se_confirma_y_queda_registrado(self):
+    def test_sin_sena_se_confirma_y_queda_en_rojo(self):
+        """04/12/2026: la seña no frena; la tarjeta queda con «Falta cobrar la seña» en rojo hasta que se cobre."""
         p = self._pedido(sena=False)
         t = self._tarjeta(p)
-        self.assertEqual(etapas.calcular(p).traba.texto, "Falta la seña: cargala para confirmar el pedido")
-        with self.assertRaises(servicios.NoSePuede):
-            servicios.ejecutar(t, "confirmar", self.lucas)
-        self.assertEqual(self._etapa(p), "confirmar")
-        self.assertTrue(Evento.objects.filter(tarjeta=t, tipo="rechazo").exists())
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta cobrar la seña")
+        servicios.ejecutar(t, "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+        est = etapas.calcular(p)
+        self.assertEqual((est.traba.texto, est.traba.es_espera), ("Falta cobrar la seña", False))
+        PagoPresupuesto.objects.create(presupuesto=p, tipo="SENA", monto=p.total / 2, medio_pago="TRANSFERENCIA")
+        p.refresh_from_db()
+        self.assertIsNone(etapas.calcular(p).traba)
 
     def test_diseno_cliente_y_listo(self):
         nuevo = make_producto(name="Topper", sale_price=Decimal("1000"), diseno_listo=False)
@@ -208,7 +212,7 @@ class PantallaTests(_Base):
 
     def test_rechazo_vuelve_con_motivo(self):
         t = self._tarjeta(self._pedido(sena=False))
-        self.client.force_login(self.lucas)
+        self.client.force_login(self.maxi)  # confirmar no le corresponde: vuelve con el motivo
         r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
         self.assertContains(r, "tarjeta--rebote")
         self.assertContains(r, "No se pudo")
@@ -235,13 +239,14 @@ class PantallaTests(_Base):
 
     def test_taller_ideas(self):
         self.client.force_login(self.maxi)
-        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea"})
-        self.assertEqual(r["HX-Retarget"], "#lista-idea")
+        r = self.client.post("/taller/nueva/", {"titulo": "Llaveros de animales", "estado": "idea", "area": "diseno"})
+        self.assertEqual(r["HX-Retarget"], "#lista-diseno")
         t = Tarjeta.objects.get(tipo="taller")
-        self.assertEqual(t.estado_taller, "idea")
-        r = self.client.get("/taller/")
-        self.assertContains(r, 'id="lista-idea"')
+        self.assertEqual((t.estado_taller, t.area), ("idea", "diseno"))
+        r = self.client.get("/taller/?estado=idea")
+        self.assertContains(r, 'id="lista-diseno"')
         self.assertContains(r, "Llaveros de animales")
+        self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
 
     def test_unir_tarea_de_taller_a_su_pedido(self):
         p = self._pedido()
@@ -662,8 +667,8 @@ class KanbanAjustesTests(_Base):
         self.assertIn('hx-trigger="tablero-cambio from:body', self.client.get("/taller/").content.decode())
         parcial = self.client.get("/taller/", HTTP_HX_REQUEST="true", HTTP_HX_TARGET="tablero").content.decode()
         self.assertNotIn("<html", parcial)
-        self.assertIn('id="lista-hecha"', parcial)
-        self.assertIn(t.codigo, parcial.split('id="lista-hecha"')[1])
+        self.assertIn('id="lista-sin"', parcial)  # sin área: aparece la columna «Sin área»
+        self.assertIn(t.codigo, parcial.split('id="lista-sin"')[1])
 
     def test_filtro_todos(self):
         self.client.force_login(self.maxi)
@@ -765,7 +770,7 @@ class AprobacionesTests(_Base):
         p.refresh_from_db()
         self.assertEqual((s.estado, p.status), ("rechazada", "DRAFT"))
 
-    def test_aprobado_pero_falta_la_sena(self):
+    def test_aprobado_sin_sena_se_hace_y_queda_en_rojo(self):
         from .models import Solicitud
         p = self._pedido(sena=False)
         t = self._tarjeta(p)
@@ -773,9 +778,26 @@ class AprobacionesTests(_Base):
         s = Solicitud.objects.get()
         r = self.client.post(f"/api/equipo/solicitudes/{s.pk}/resolver/", {"resultado": "aprobada"},
                              HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Lucas")
-        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.status_code, 200)
         s.refresh_from_db()
-        self.assertEqual(s.estado, "fallo")
+        p.refresh_from_db()
+        self.assertEqual((s.estado, p.status), ("aprobada", "APPROVED"))
+        self.assertEqual(etapas.calcular(p).traba.texto, "Falta cobrar la seña")
+
+    def test_maxi_en_el_admin_pide_el_ok_de_lucas_para_producir(self):
+        from .models import Solicitud
+        p = self._pedido()
+        self.client.force_login(self.maxi)  # superusuario, pero confirmar es de Lucas
+        datos = {"_save": "Guardar", "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1", "form-MIN_NUM_FORMS": "0",
+                 "form-MAX_NUM_FORMS": "1000", "form-0-id": str(p.pk), "form-0-status": "APPROVED"}
+        self.client.post("/admin/budgets/presupuesto/", datos)
+        p.refresh_from_db()
+        self.assertEqual(p.status, "DRAFT")
+        self.assertEqual(Solicitud.objects.get().parametros["estado"], "APPROVED")
+        datos["form-0-status"] = "SENT"  # lo que no es pasar a producción, Maxi lo hace directo
+        self.client.post("/admin/budgets/presupuesto/", datos)
+        p.refresh_from_db()
+        self.assertEqual(p.status, "SENT")
 
     def test_admin_estado_con_aprobacion(self):
         from budgets.models import Presupuesto
@@ -814,3 +836,43 @@ class AprobacionesTests(_Base):
         r = self.client.get("/kanban/instrucciones/")
         self.assertContains(r, "Para avanzar:")
         self.assertContains(r, 'href="/kanban/instrucciones/"')
+
+
+class VariosPorAreaTests(_Base):
+    """04/12/2026: Varios tiene una columna por área; el estado es etiqueta y filtro."""
+
+    def test_columnas_por_area_y_sin_area_solo_si_hace_falta(self):
+        self.client.force_login(self.maxi)
+        servicios.crear_taller("Catálogo", self.maxi, area="marketing")
+        cols = [c["clave"] for c in self.client.get("/taller/").context["columnas"]]
+        self.assertEqual(cols, ["diseno", "marketing", "administracion", "it", "mantenimiento"])
+        servicios.crear_taller("Suelta", self.maxi)
+        cols = [c["clave"] for c in self.client.get("/taller/").context["columnas"]]
+        self.assertEqual(cols[0], "")
+
+    def test_arrastrar_cambia_el_area_y_queda_en_el_historial(self):
+        self.client.force_login(self.dana)
+        t = servicios.crear_taller("Reparar Ender", self.maxi, area="diseno")
+        r = self.client.post(f"/taller/{t.codigo}/area/mantenimiento/", HTTP_HX_REQUEST="true")
+        self.assertEqual(r["HX-Trigger"], "tablero-cambio")
+        t.refresh_from_db()
+        self.assertEqual(t.area, "mantenimiento")
+        self.assertTrue(t.eventos.filter(texto__contains="Diseño → Mantenimiento").exists())
+        self.assertEqual(self.client.post(f"/taller/{t.codigo}/area/cualquiera/").status_code, 400)
+
+    def test_filtros_estado_y_mias(self):
+        self.client.force_login(self.maxi)
+        servicios.crear_taller("De Maxi", self.maxi, area="it", dueno=Persona.objects.get(nombre="Maxi"))
+        servicios.crear_taller("De nadie", self.maxi, area="it", estado="idea")
+        titulos = lambda q: [v.titulo for c in self.client.get("/taller/" + q).context["columnas"] for v in c["tarjetas"]]  # noqa: E731
+        self.assertEqual(sorted(titulos("")), ["De Maxi", "De nadie"])
+        self.assertEqual(titulos("?mias=1"), ["De Maxi"])
+        self.assertEqual(titulos("?estado=idea"), ["De nadie"])
+
+    @override_settings(EQUIPO_API_TOKEN="tok")
+    def test_api_area(self):
+        r = self.client.post("/api/equipo/taller/", {"titulo": "Mantenimiento Bambu", "area": "mantenimiento"},
+                             HTTP_X_EQUIPO_TOKEN="tok")
+        self.assertEqual((r.status_code, r.json()["area"], r.json()["area_nombre"]), (201, "mantenimiento", "Mantenimiento"))
+        r = self.client.post(f"/api/equipo/taller/{r.json()['codigo']}/area/", {"area": "it"}, HTTP_X_EQUIPO_TOKEN="tok")
+        self.assertEqual(r.json()["area"], "it")

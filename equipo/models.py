@@ -57,6 +57,13 @@ class Tarjeta(models.Model):
         PEDIDO = "pedido", _("Pedido")
         TALLER = "taller", _("Taller y varios")
 
+    class AreaTaller(models.TextChoices):
+        DISENO = "diseno", _("Diseño")
+        MARKETING = "marketing", _("Marketing y Contenido")
+        ADMINISTRACION = "administracion", _("Administración")
+        IT = "it", _("IT")
+        MANTENIMIENTO = "mantenimiento", _("Mantenimiento")
+
     class EstadoTaller(models.TextChoices):
         IDEA = "idea", _("Ideas")  # lo que se podría hacer algún día: no cuenta como pendiente
         POR_HACER = "por_hacer", _("Por hacer")
@@ -70,6 +77,8 @@ class Tarjeta(models.Model):
     # Solo tablero «Taller y varios» (las de pedido toman todo del pedido)
     titulo = models.CharField(_("Título"), max_length=300, blank=True)
     estado_taller = models.CharField(_("Estado"), max_length=12, choices=EstadoTaller.choices, blank=True)
+    # Varios (04/12/2026): las columnas son las áreas; el estado queda como etiqueta y filtro.
+    area = models.CharField(_("Área"), max_length=16, choices=AreaTaller.choices, blank=True, default="")
     fecha = models.DateField(_("Fecha"), null=True, blank=True)
 
     dueno = models.ForeignKey(Persona, verbose_name=_("Dueño"), null=True, blank=True, on_delete=models.SET_NULL,

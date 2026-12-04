@@ -59,7 +59,18 @@ def _espera_costeo(p, item):
 
 
 def calcular(p) -> Estado:
-    """Etapa, traba y estado por producto de un presupuesto."""
+    """Etapa, traba y estado por producto de un presupuesto.
+
+    04/12/2026: la seña ya no frena la confirmación (solo el OK de Lucas). Mientras falte, la tarjeta lo dice en rojo
+    en cualquier etapa hasta la entrega (salvo que ya tenga otra traba roja, que se resuelve primero)."""
+    est = _calcular(p)
+    if est.etapa in ("diseno", "imprimir", "imprimiendo", "post", "listo") and (
+            est.traba is None or est.traba.es_espera) and p.sena_faltante() > 0:
+        est.traba = Traba("Falta cobrar la seña")
+    return est
+
+
+def _calcular(p) -> Estado:
     from budgets.models import Presupuesto, Producto
     from production.models import ProductionJob
 
@@ -73,7 +84,7 @@ def calcular(p) -> Estado:
         if p.created_at and p.created_at < timezone.now() - timedelta(days=DIAS_BORRADOR):
             return Estado("fuera")
         falta = p.sena_faltante()
-        traba = Traba("Falta la seña: cargala para confirmar el pedido") if falta > 0 else None
+        traba = Traba("Falta cobrar la seña") if falta > 0 else None
         sin_diseno = [i for i in items if not i.producto.diseno_listo]
         if not traba and sin_diseno:
             traba = Traba("Hay productos sin diseño listo: se diseñan al confirmar", es_espera=True)

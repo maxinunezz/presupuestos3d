@@ -181,6 +181,45 @@ msgstr "Change the order status"
 msgid "Cambiar la etapa de diseño de un producto"
 msgstr "Change a product's design stage"
 
+msgid "Sin área"
+msgstr "No area"
+
+msgid "Área"
+msgstr "Area"
+
+msgid "Marketing y Contenido"
+msgstr "Marketing & Content"
+
+msgid "Mantenimiento"
+msgstr "Maintenance"
+
+msgid "IT"
+msgstr "IT"
+
+msgid "Estado"
+msgstr "Status"
+
+msgid "Lo que no es de un pedido, ordenado por área. El estado de cada tarea está en la tarjeta y en los filtros"
+msgstr "Anything that isn't an order, sorted by area. Each task's status is on the card and in the filters"
+
+msgid "«Varios» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba."
+msgstr "«Misc» (anything that isn't an order) is sorted by area: Design, Marketing & Content, Administration, IT and Maintenance. Dragging a card to another column changes its area. The status (Idea, To do, In progress, Done) is on the card: change it from the card details and filter it at the top."
+
+msgid "Falta cobrar la seña"
+msgstr "Deposit not collected yet"
+
+msgid "tocar «Confirmar pedido». Lo confirma Lucas; Dana (y cualquiera que no sea Lucas) lo pide y Lucas lo aprueba. El único filtro es el OK de Lucas: la seña no frena, pero si falta, la tarjeta muestra «Falta cobrar la seña» en rojo hasta que se cobre."
+msgstr "tap «Confirm order». Lucas confirms it; Dana (and anyone other than Lucas) requests it and Lucas approves. The only gate is Lucas's OK: the deposit doesn't block it, but if it's missing the card shows «Deposit not collected yet» in red until it's paid."
+
+msgid "Mientras tanto, la tarjeta muestra «Esperando aprobación de Lucas». Cuando él aprueba, se hace sola con los controles de siempre (diseño, stock)."
+msgstr "Meanwhile the card shows «Waiting for Lucas's approval». When he approves, it happens on its own with the usual checks (design, stock)."
+
+msgid "Pedido #%(pk)s confirmado sin la seña completa: faltan $%(falta)s."
+msgstr "Order #%(pk)s confirmed without the full deposit: $%(falta)s missing."
+
+msgid "Seña pendiente (50%):"
+msgstr "Pending deposit (50%):"
+
 msgid "Tareas"
 msgstr "Tasks"
 
@@ -1095,9 +1134,6 @@ msgstr "Invoice / delivery note no."
 msgid "Notas"
 msgstr "Notes"
 
-msgid "Estado"
-msgstr "Status"
-
 msgid "Confirmada el"
 msgstr "Confirmed at"
 
@@ -1292,9 +1328,6 @@ msgstr "Marketing"
 
 msgid "Suscripciones"
 msgstr "Subscriptions"
-
-msgid "IT"
-msgstr "IT"
 
 msgid "Categoría de gasto"
 msgstr "Expense category"
@@ -1650,17 +1683,11 @@ msgstr "Responsible areas"
 msgid "Área del negocio responsable del gasto (opcional)."
 msgstr "Business area responsible for the expense (optional)."
 
-msgid "Sin área"
-msgstr "No area"
-
 msgid "Gastos por área responsable"
 msgstr "Expenses by responsible area"
 
 msgid "Desglose por área responsable"
 msgstr "Breakdown by responsible area"
-
-msgid "Área"
-msgstr "Area"
 
 msgid "No hay áreas cargadas. Cargá áreas en «Áreas responsables»."
 msgstr "No areas configured. Set them up in «Responsible areas»."
@@ -3311,9 +3338,6 @@ msgstr "Cost ($)"
 
 msgid "Proveedor / técnico"
 msgstr "Supplier / technician"
-
-msgid "Mantenimiento"
-msgstr "Maintenance"
 
 msgid "Mantenimientos"
 msgstr "Maintenance records"

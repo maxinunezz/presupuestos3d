@@ -2020,6 +2020,8 @@ class PresupuestoAdmin(admin.ModelAdmin):
         if aprobaciones.con_aprobacion(request.user):  # cambia estados con aprobación de Lucas (desde el estado)
             for a in ("approve_presupuestos", "terminar_post_impresion", "marcar_entregado", "cancelar_presupuestos"):
                 acciones.pop(a, None)
+        elif not aprobaciones.puede_aprobar(request.user):  # confirmar (pasar a producción) es solo de Lucas
+            acciones.pop("approve_presupuestos", None)
         return acciones
 
     # ---- Borrar: solo lo que no dejó huella (ver Presupuesto.motivo_no_borrar). Una venta aprobada se CANCELA.
@@ -2332,11 +2334,12 @@ class PresupuestoAdmin(admin.ModelAdmin):
                 if r.get("shortages"):
                     self._message_approval(request, obj, {"shortages": r["shortages"]})
 
-        # Dana (04/12/2026): puede cambiar el estado (cotizar y mandarlo, confirmarlo…), pero con aprobación de
-        # Lucas: el pedido queda como estaba y se le pide a Lucas (equipo.aprobaciones). Lo demás se guarda.
+        # Con OK de Lucas (04/12/2026): Dana pide cualquier cambio de estado; el resto (menos Lucas) pide el pase a
+        # producción. El pedido queda como estaba y se le pide a Lucas (equipo.aprobaciones). Lo demás se guarda.
         from equipo import aprobaciones
         old_status = getattr(request, "_old_presupuesto_status", None)
-        if old_status is not None and old_status != obj.status and aprobaciones.con_aprobacion(request.user):
+        if old_status is not None and old_status != obj.status and aprobaciones.necesita_ok_de_lucas(
+                request.user, old_status, obj.status):
             nuevo = obj.status
             obj.status = old_status
             obj.save(update_fields=["status", "updated_at"])
@@ -2371,19 +2374,6 @@ class PresupuestoAdmin(admin.ModelAdmin):
                 and not obj.stock_provisioned
             )
             falta_sena = obj.sena_faltante() if dispara_produccion else 0
-            if falta_sena > 0:
-                obj.status = old_status
-                obj.save(update_fields=["status", "updated_at"])
-                self.message_user(
-                    request,
-                    gettext(
-                        "No se confirmó el presupuesto #%(pk)s: falta cobrar la seña (mínimo 50%%). "
-                        "Faltan $%(falta)s: cargalo en «Pagos»."
-                    )
-                    % {"pk": obj.pk, "falta": f"{falta_sena:,.2f}"},
-                    level=messages.ERROR,
-                )
-                return
             result = obj.apply_status_change(old_status)
             if obj.status == Presupuesto.Status.APPROVED:
                 self._message_approval(request, obj, result)
@@ -2393,6 +2383,13 @@ class PresupuestoAdmin(admin.ModelAdmin):
                 self._message_approval(request, obj, result)
             elif obj.status == Presupuesto.Status.CANCELLED:
                 self._message_cancellation(request, obj, result)
+            if falta_sena > 0:  # 04/12/2026: no frena, pero se avisa (y la tarjeta lo marca en rojo)
+                self.message_user(
+                    request,
+                    gettext("Pedido #%(pk)s confirmado sin la seña completa: faltan $%(falta)s.")
+                    % {"pk": obj.pk, "falta": f"{falta_sena:,.2f}"},
+                    level=messages.WARNING,
+                )
 
         # Si algún trabajo quedó marcado como "Impreso" desde el inline:
         # el material ya se descontó al aprobar; acá sumamos la sobrante del
@@ -2491,7 +2488,7 @@ class PresupuestoAdmin(admin.ModelAdmin):
             falta = obj.sena_faltante()
             if obj.para_stock or not falta:
                 return ""
-            return "&nbsp;&nbsp;" + gettext("Seña mínima para confirmar:") + " " + mostrar(falta)
+            return "&nbsp;&nbsp;" + gettext("Seña pendiente (50%):") + " " + mostrar(falta)
         envio = (
             "&nbsp;&nbsp;" + gettext("Envío a cargo del cliente:") + f" ${obj.costo_envio}<br>"
             if obj.envio_cobrado_al_cliente and obj.costo_envio else ""

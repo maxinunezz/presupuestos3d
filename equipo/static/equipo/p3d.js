@@ -65,7 +65,7 @@
       lista.dataset.ok = '1';
       Sortable.create(lista, { group: 'taller', animation: 160, sort: false, filter: 'a, button, input', preventOnFilter: false,
         onEnd: (e) => { if (e.from === e.to) return;
-          htmx.ajax('POST', `/taller/${e.item.id}/mover/${e.to.dataset.estado}/`, { source: e.item, target: e.item, swap: 'outerHTML' }); } });
+          htmx.ajax('POST', `/taller/${e.item.id}/area/${e.to.dataset.area}/`, { source: e.item, target: e.item, swap: 'outerHTML' }); } });
     });
   }
   // Indicador de columnas en el celular

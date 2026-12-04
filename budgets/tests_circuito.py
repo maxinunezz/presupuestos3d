@@ -10,7 +10,7 @@ from caja.models import CuentaCaja, MovimientoCaja
 from inventory.models import Filament
 from production.models import Maquina, ProductionJob, Prototipo, PrototipoFilamento
 
-from .models import Cliente, PagoPresupuesto, Pieza, Presupuesto, PresupuestoItem, Producto, SenaFaltanteError
+from .models import Cliente, PagoPresupuesto, Pieza, Presupuesto, PresupuestoItem, Producto
 from .tests import add_pieza, make_producto
 
 ESCRITURA = "token-escritura"
@@ -41,13 +41,14 @@ class _Base(TestCase):
 
 
 class SenaTests(_Base):
-    def test_sin_sena_no_se_confirma(self):
+    def test_sin_sena_igual_se_confirma(self):
+        """04/12/2026: la seña ya no frena (el único filtro es el OK de Lucas); queda pendiente y se avisa."""
         p = self._pedido()
-        with self.assertRaises(SenaFaltanteError):
-            p.approve()
+        p.approve()
         p.refresh_from_db()
-        self.assertEqual(p.status, Presupuesto.Status.DRAFT)
-        self.assertEqual(Filament.objects.get(pk=self.fil.pk).stock_grams, Decimal("10000"))
+        self.assertEqual(p.status, Presupuesto.Status.APPROVED)
+        self.assertGreater(p.sena_faltante(), 0)
+        self.assertLess(Filament.objects.get(pk=self.fil.pk).stock_grams, Decimal("10000"))
 
     def test_con_la_mitad_se_confirma(self):
         p = self._pedido()
@@ -283,12 +284,12 @@ class ApiCircuitoTests(_Base):
 
     def test_pago_y_confirmar(self):
         p = self._pedido()
-        r = self._post(f"presupuestos/{p.pk}/aprobar", clave="a1")
-        self.assertEqual((r.status_code, r.json()["motivo"]), (409, "SenaFaltanteError"))
         r = self._post(f"presupuestos/{p.pk}/pago", clave="p1", tipo="SENA", monto="1.000", medio="Mercado Pago")
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()["saldo"], "1000.00")
         self.assertEqual(self._post(f"presupuestos/{p.pk}/aprobar", clave="a2").status_code, 200)
+        sin_sena = self._pedido()  # 04/12/2026: sin seña también se confirma (lo decide Lucas)
+        self.assertEqual(self._post(f"presupuestos/{sin_sena.pk}/aprobar", clave="a3").status_code, 200)
 
     def test_diseno_listo_solo_lucas(self):
         nuevo = make_producto(name="Nuevo", diseno_listo=False)
