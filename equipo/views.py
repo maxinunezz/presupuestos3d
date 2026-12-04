@@ -191,6 +191,14 @@ def inicio(request):
     trabadas = [v for v in tarjetas if v.traba and not v.traba.es_espera and v.etapa != "entregado"]
     taller = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True, dueno=yo)
               .exclude(estado_taller__in=["hecha", "idea"]) if yo else Tarjeta.objects.none())
+    # Diseño listo sin presupuesto (05/12/2026): sin pedido no hay tarjeta en Producción; se avisa para cargarlo
+    sin_presupuesto = []
+    if request.user.is_staff and (servicios.puede(request.user, "equipo.confirmar_pedido")
+                                  or servicios.puede(request.user, "equipo.disenio_cliente")):
+        from budgets.models import Producto
+        sin_presupuesto = list(Producto.objects.filter(
+            estado_diseno=Producto.EstadoDiseno.LISTO, is_active=True, presupuesto_items__isnull=True,
+            created_at__gte=timezone.now() - timedelta(days=60)).order_by("-updated_at")[:8])
     stock_bajo = []
     if request.user.is_staff:
         from django.db.models import F
@@ -205,7 +213,7 @@ def inicio(request):
         if aprobaciones.con_aprobacion(request.user) else []
     return render(request, "equipo/inicio.html", _ctx(
         request, "inicio", mias=mias, entregas=entregas, aprobar=aprobar, trabadas=trabadas,
-        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos,
+        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos, sin_presupuesto=sin_presupuesto,
         taller=[Vista(t, request.user) for t in taller], stock_bajo=stock_bajo, hoy=hoy))
 
 

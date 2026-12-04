@@ -24,8 +24,12 @@ log = logging.getLogger(__name__)
 
 
 def con_aprobacion(user):
-    """Lo que esta persona confirma/cambia necesita la aprobación de Lucas (aunque tenga permisos en el admin)."""
-    return servicios.puede(user, "equipo.pedir_aprobacion")
+    """Lo que esta persona confirma/cambia necesita la aprobación de Lucas (aunque tenga permisos en el admin).
+    Quien es de Dirección (Lucas) nunca queda «con aprobación», aunque le den ese permiso por error (05/12/2026: un
+    grupo compartido con todos los permisos dejó a Lucas pidiéndose aprobación a sí mismo)."""
+    if not servicios.puede(user, "equipo.pedir_aprobacion"):
+        return False
+    return not user.groups.filter(name="Dirección").exists()
 
 
 def necesita_ok_de_lucas(user, anterior, nuevo):
@@ -143,7 +147,10 @@ def _hacer(s, quien):
         pr = s.producto
         pr.estado_diseno = s.parametros["etapa"]
         pr.save()  # las tarjetas de sus pedidos se ponen al día solas (equipo.signals)
-        return f"«{pr.name}» pasó a «{pr.get_estado_diseno_display()}»."
+        extra = ""
+        if pr.estado_diseno == "LISTO" and not pr.presupuesto_items.exists():
+            extra = " No tiene presupuesto: cargalo para que aparezca en Producción."
+        return f"«{pr.name}» pasó a «{pr.get_estado_diseno_display()}».{extra}"
     raise servicios.NoSePuede("Acción desconocida.")
 
 

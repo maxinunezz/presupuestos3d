@@ -1487,6 +1487,15 @@ EQUIPO = {
     'Marcar diseño listo': 'Mark design ready',
     'Cambiar el estado del pedido': 'Change the order status',
     'Cambiar la etapa de diseño de un producto': "Change a product's design stage",
+    # Confirmado y costeo (05/12)
+    'Confirmado': 'Confirmed',
+    'Cargar el costeo': 'Add the costing',
+    'Falta el diseño listo': 'Design not ready yet',
+    'Diseño listo sin presupuesto': 'Design ready without a quote',
+    'Cargá el presupuesto para que aparezca en Producción': 'Create the quote so it shows up in Production',
+    'Lucas ya lo confirmó, pero a algún producto le falta el diseño listo o el costeo (la ficha del producto). La tarjeta dice qué falta.': "Lucas already confirmed it, but some product is missing its ready design or its costing (the product sheet). The card says what's missing.",
+    'Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta; cuando está aprobado, «Marcar diseño listo» (lo marca Lucas; Dana lo pide y Lucas lo aprueba). Si falta el costeo, «Cargar el costeo» lleva a la ficha del producto. Con las cuatro cosas (presupuesto, OK de Lucas, diseño listo y costeo) pasa solo a Para imprimir.': "Dana uses «Send to customer» or «Back to design» while it's adjusted; once approved, «Mark design ready» (Lucas marks it; Dana requests it and Lucas approves). If the costing is missing, «Add the costing» opens the product sheet. With all four (quote, Lucas's OK, ready design and costing) it moves to Ready to print on its own.",
+    'Si un producto tiene el diseño listo pero no tiene presupuesto, no hay tarjeta: aparece en Inicio como «Diseño listo sin presupuesto» para cargarlo.': "If a product's design is ready but it has no quote, there's no card: it shows up on Home as «Design ready without a quote» so it can be created.",
     # menú nuevo (05/12)
     'Roque AI': 'Roque AI',
     'Registros': 'Logs',

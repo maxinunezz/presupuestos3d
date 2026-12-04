@@ -181,6 +181,30 @@ msgstr "Change the order status"
 msgid "Cambiar la etapa de diseño de un producto"
 msgstr "Change a product's design stage"
 
+msgid "Confirmado"
+msgstr "Confirmed"
+
+msgid "Cargar el costeo"
+msgstr "Add the costing"
+
+msgid "Falta el diseño listo"
+msgstr "Design not ready yet"
+
+msgid "Diseño listo sin presupuesto"
+msgstr "Design ready without a quote"
+
+msgid "Cargá el presupuesto para que aparezca en Producción"
+msgstr "Create the quote so it shows up in Production"
+
+msgid "Lucas ya lo confirmó, pero a algún producto le falta el diseño listo o el costeo (la ficha del producto). La tarjeta dice qué falta."
+msgstr "Lucas already confirmed it, but some product is missing its ready design or its costing (the product sheet). The card says what's missing."
+
+msgid "Dana usa «Mandar al cliente» o «Volver a diseño» mientras se ajusta; cuando está aprobado, «Marcar diseño listo» (lo marca Lucas; Dana lo pide y Lucas lo aprueba). Si falta el costeo, «Cargar el costeo» lleva a la ficha del producto. Con las cuatro cosas (presupuesto, OK de Lucas, diseño listo y costeo) pasa solo a Para imprimir."
+msgstr "Dana uses «Send to customer» or «Back to design» while it's adjusted; once approved, «Mark design ready» (Lucas marks it; Dana requests it and Lucas approves). If the costing is missing, «Add the costing» opens the product sheet. With all four (quote, Lucas's OK, ready design and costing) it moves to Ready to print on its own."
+
+msgid "Si un producto tiene el diseño listo pero no tiene presupuesto, no hay tarjeta: aparece en Inicio como «Diseño listo sin presupuesto» para cargarlo."
+msgstr "If a product's design is ready but it has no quote, there's no card: it shows up on Home as «Design ready without a quote» so it can be created."
+
 msgid "Roque AI"
 msgstr "Roque AI"
 
@@ -3464,9 +3488,6 @@ msgstr "Expense"
 
 msgid "Siempre positivo; el signo lo da el tipo (Ingreso/Egreso)."
 msgstr "Always positive; the sign is given by the type (Income/Expense)."
-
-msgid "Confirmado"
-msgstr "Confirmed"
 
 msgid "Descartado"
 msgstr "Discarded"

@@ -890,3 +890,38 @@ class MenuNuevoTests(_Base):
         self.assertEqual([h["nombre"] for h in ctx["menu"][2]["hijos"]], ["Chat", "Registros", "Presupuestos", "Manual"])
         metricas = [m["nombre"] for m in ctx["menu_secciones"][0]["items"]]
         self.assertEqual(metricas, ["General", "Ventas", "eCommerce", "Costos", "Gastos", "Caja", "Socios"])
+
+
+class ConfirmadoTests(_Base):
+    """05/12/2026: a «Para imprimir» recién con presupuesto + OK de Lucas + diseño listo + costeo; si falta algo,
+    «Confirmado» (ex Diseño) dice qué falta. Dirección nunca queda «con aprobación»."""
+
+    def test_sin_costeo_queda_en_confirmado(self):
+        sin_ficha = make_producto(name="Biblioteca", sale_price=Decimal("1000"))  # sin piezas: sin costeo
+        p = self._pedido(producto=sin_ficha)
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        p.refresh_from_db()
+        est = etapas.calcular(p)
+        self.assertEqual((est.etapa, est.nombre), ("diseno", "Confirmado"))
+        self.assertIn("Falta el costeo", est.traba.texto)
+        claves = [a.clave for a in servicios.acciones(self._tarjeta(p), self.lucas)]
+        self.assertEqual(claves, ["costeo"])  # no ofrece «diseño listo» si el diseño ya está
+
+    def test_con_todo_pasa_a_imprimir(self):
+        p = self._pedido()
+        servicios.ejecutar(self._tarjeta(p), "confirmar", self.lucas)
+        self.assertEqual(self._etapa(p), "imprimir")
+
+    def test_direccion_nunca_con_aprobacion(self):
+        from django.contrib.auth.models import Permission
+
+        from . import aprobaciones
+        self.lucas.user_permissions.add(Permission.objects.get(codename="pedir_aprobacion"))
+        lucas = User.objects.get(pk=self.lucas.pk)
+        self.assertFalse(aprobaciones.con_aprobacion(lucas))
+        self.assertTrue(aprobaciones.puede_aprobar(lucas))
+
+    def test_aviso_diseno_listo_sin_presupuesto(self):
+        make_producto(name="Biblioteca nueva", sale_price=Decimal("1000"))
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/"), "Diseño listo sin presupuesto")
