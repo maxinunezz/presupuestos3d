@@ -39,7 +39,8 @@ def _menu(request, activo):
                                                .exclude(etapa_vista__in=["entregado", "cancelado", ""]).count()},
                    {"clave": "taller", "nombre": "Varios", "url": "/taller/",
                     "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
-                                               .exclude(estado_taller__in=["hecha", "idea"]).count()}]},
+                                               .exclude(estado_taller__in=["hecha", "idea"]).count()},
+                   {"clave": "instrucciones", "nombre": "Instrucciones", "url": "/kanban/instrucciones/"}]},
         {"clave": "roque", "nombre": "Roque IA", "url": "/roque/", "icono": "bot",
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
                    {"clave": "roque_registro", "nombre": "Registro", "url": "/roque/registro/"}]},
@@ -132,11 +133,14 @@ class Vista:
             self.siguiente = sig[1] if sig else None
             self.acciones = servicios.acciones(t, user)
             self.avanzar = next((a for a in self.acciones if a.avanza), None)
+            # pedidos a Lucas que todavía esperan (Dana, 04/12/2026)
+            self.esperando = [x.titulo for x in t.solicitudes.all() if x.estado == "pendiente"]
         else:
             self.pedido = None
             self.etapa = t.estado_taller
             self.etapa_nombre = t.get_estado_taller_display()
             self.traba, self.subestados, self.acciones, self.avanzar = None, [], [], None
+            self.esperando = []
             self.titulo, self.cliente, self.fecha = t.titulo, "", t.fecha
         hoy = timezone.localdate()
         cerrada = self.etapa in ("entregado", "hecha")
@@ -147,7 +151,7 @@ class Vista:
 def _tarjetas_pedido(user, solo=None):
     qs = (Tarjeta.objects.filter(tipo="pedido", archivada_en__isnull=True)
           .select_related("presupuesto", "dueno")
-          .prefetch_related("presupuesto__items__producto", "presupuesto__jobs", "presupuesto__pagos")
+          .prefetch_related("presupuesto__items__producto", "presupuesto__jobs", "presupuesto__pagos", "solicitudes")
           .annotate(n_comentarios=Count("comentarios", distinct=True),
                     n_adjuntos=Count("adjuntos", filter=Q(adjuntos__borrado_en__isnull=True), distinct=True)))
     if solo is not None:
@@ -175,7 +179,7 @@ def inicio(request):
                   key=lambda v: (not v.vencida, v.fecha or hoy + timedelta(days=999)))
     entregas = [v for v in tarjetas if v.fecha and hoy <= v.fecha <= hoy + timedelta(days=1)
                 and v.etapa not in ("entregado",)]
-    aprobar = [v for v in tarjetas if any(a.clave in ("confirmar", "diseno_listo") for a in v.acciones)]
+    aprobar = [v for v in tarjetas if any(a.clave in ("confirmar", "diseno_listo") and not a.aprobacion for a in v.acciones)]
     trabadas = [v for v in tarjetas if v.traba and not v.traba.es_espera and v.etapa != "entregado"]
     taller = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True, dueno=yo)
               .exclude(estado_taller__in=["hecha", "idea"]) if yo else Tarjeta.objects.none())
@@ -185,9 +189,39 @@ def inicio(request):
 
         from inventory.models import Filament
         stock_bajo = list(Filament.objects.filter(min_stock__gt=0, stock_grams__lt=F("min_stock"))[:8])
+    from . import aprobaciones
+    from .models import Solicitud
+    para_aprobar = (list(Solicitud.objects.filter(estado="pendiente").select_related("tarjeta", "presupuesto", "producto"))
+                    if aprobaciones.puede_aprobar(request.user) else [])
+    mis_pedidos = list(Solicitud.objects.filter(pidio=request.user).order_by("-creada")[:6]) \
+        if aprobaciones.con_aprobacion(request.user) else []
     return render(request, "equipo/inicio.html", _ctx(
         request, "inicio", mias=mias, entregas=entregas, aprobar=aprobar, trabadas=trabadas,
+        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos,
         taller=[Vista(t, request.user) for t in taller], stock_bajo=stock_bajo, hoy=hoy))
+
+
+@login_required
+@require_POST
+def resolver_solicitud(request, pk):
+    """Lucas aprueba o rechaza desde Inicio un pedido de aprobación (el mismo que le llegó por Telegram)."""
+    from . import aprobaciones
+    from .models import Solicitud
+
+    if not aprobaciones.puede_aprobar(request.user):
+        return HttpResponse(_aviso("Esto lo aprueba Lucas.", error=True), status=403)
+    s = get_object_or_404(Solicitud, pk=pk)
+    texto = aprobaciones.resolver(s, request.POST.get("aprobar") == "1", servicios.nombre_de(request.user))
+    s.refresh_from_db()
+    r = HttpResponse(_aviso(texto, error=s.estado == "fallo"))
+    r["HX-Trigger"] = "tablero-cambio"  # la fila se va (el aviso va aparte, fuera de banda)
+    return r
+
+
+@login_required
+def instrucciones(request):
+    """Kanban → Instrucciones: cómo pasa una tarjeta de una etapa a otra (no se arrastra libremente)."""
+    return render(request, "equipo/instrucciones.html", _ctx(request, "instrucciones"))
 
 
 # ---------------------------------------------------------------- Kanban
@@ -265,7 +299,8 @@ def accion(request, codigo, clave):
     t.refresh_from_db()
     r = _render_tarjeta(request, t)
     r["HX-Trigger"] = "tablero-cambio"
-    r.write(_aviso(f"{t.codigo}: {gettext(hecho).lower()}"))
+    hecho = gettext(hecho)
+    r.write(_aviso(f"{t.codigo}: {hecho[:1].lower()}{hecho[1:]}"))
     return r
 
 

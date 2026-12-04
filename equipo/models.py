@@ -95,6 +95,7 @@ class Tarjeta(models.Model):
             ("entregar_pedido", "Puede marcar pedidos como entregados"),
             ("reasignar_tarjeta", "Puede cambiar el dueño de una tarjeta"),
             ("ver_plata", "Ve montos en el kanban y en Inicio"),
+            ("pedir_aprobacion", "Confirma pedidos, marca diseño listo y cambia estados, pero con aprobación de Lucas"),
         ]
         constraints = [
             models.CheckConstraint(
@@ -271,3 +272,56 @@ class CodigoContrasena(models.Model):
     def vigente(self):
         return (not self.usado and self.intentos < self.MAX_INTENTOS
                 and timezone.now() - self.creado < timezone.timedelta(minutes=self.VENCE_MINUTOS))
+
+
+class Solicitud(models.Model):
+    """Algo que pidió alguien con «pedir_aprobacion» (Dana, 04/12/2026) y que se hace recién cuando Lucas lo aprueba.
+
+    Lucas lo aprueba por Telegram (el circuito de aprobaciones de Roque: dos pasos, suplente IT a las 12 h) o desde
+    Inicio en presupuestos3d. Al aprobarse, presupuestos3d lo hace con sus controles de siempre (seña, diseño, stock)."""
+
+    class Accion(models.TextChoices):
+        CONFIRMAR = "confirmar", _("Confirmar el pedido")
+        DISENO_LISTO = "diseno_listo", _("Marcar diseño listo")
+        ESTADO = "estado", _("Cambiar el estado del pedido")
+        PRODUCTO_ETAPA = "producto_etapa", _("Cambiar la etapa de diseño de un producto")
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", _("Esperando a Lucas")
+        APROBADA = "aprobada", _("Aprobada y hecha")
+        RECHAZADA = "rechazada", _("Rechazada")
+        FALLO = "fallo", _("Aprobada, pero no se pudo hacer")
+
+    accion = models.CharField(_("Qué"), max_length=20, choices=Accion.choices)
+    estado = models.CharField(_("Estado"), max_length=12, choices=Estado.choices, default=Estado.PENDIENTE)
+    tarjeta = models.ForeignKey(Tarjeta, null=True, blank=True, on_delete=models.CASCADE, related_name="solicitudes")
+    presupuesto = models.ForeignKey("budgets.Presupuesto", null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name="solicitudes_equipo")
+    producto = models.ForeignKey("budgets.Producto", null=True, blank=True, on_delete=models.CASCADE,
+                                 related_name="solicitudes_equipo")
+    parametros = models.JSONField(default=dict, blank=True)
+    pidio = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    pidio_nombre = models.CharField(max_length=60)
+    creada = models.DateTimeField(auto_now_add=True)
+    resuelta_en = models.DateTimeField(null=True, blank=True)
+    resuelta_por = models.CharField(max_length=60, blank=True)
+    resultado = models.TextField(blank=True)
+    roque_operacion = models.IntegerField(null=True, blank=True, help_text=_("La aprobación del lado de Roque"))
+
+    class Meta:
+        verbose_name = _("Pedido de aprobación")
+        verbose_name_plural = _("Pedidos de aprobación")
+        ordering = ["-creada"]
+
+    def __str__(self):
+        return self.titulo
+
+    @property
+    def titulo(self):
+        if self.accion == self.Accion.ESTADO:
+            return f"Pasar el pedido #{self.presupuesto_id} a «{self.parametros.get('estado_nombre', '')}»"
+        if self.accion == self.Accion.PRODUCTO_ETAPA:
+            return f"Pasar «{self.parametros.get('producto_nombre', '')}» a «{self.parametros.get('etapa_nombre', '')}»"
+        if self.accion == self.Accion.CONFIRMAR:
+            return f"Confirmar el pedido #{self.presupuesto_id}"
+        return f"Marcar diseño listo en el pedido #{self.presupuesto_id}"

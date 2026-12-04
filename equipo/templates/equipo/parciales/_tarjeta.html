@@ -10,6 +10,7 @@
   {% if v.subestados %}<div class="subestados">{% for nombre, listo, espera, texto in v.subestados %}<span class="{% if listo %}ok{% elif espera %}espera{% endif %}">{% if listo %}<i data-lucide="check" class="ico-sm"></i>{{ nombre }}{% else %}{% translate nombre %}: {% translate texto %}{% endif %}</span>{% endfor %}</div>{% endif %}
   {% if motivo %}<div class="tarjeta__alerta"><i data-lucide="circle-alert"></i><span>{% translate "No se pudo" %}: {% translate motivo %}</span></div>
   {% elif v.traba %}<div class="tarjeta__alerta{% if v.traba.es_espera %} tarjeta__alerta--espera{% endif %}"><i data-lucide="{{ v.traba.es_espera|yesno:'hourglass,circle-alert' }}"></i><span>{% translate v.traba.texto %}</span></div>{% endif %}
+  {% for e in v.esperando %}<div class="tarjeta__alerta tarjeta__alerta--espera"><i data-lucide="hourglass"></i><span>{% translate "Esperando aprobación de Lucas" %}: {{ e }}</span></div>{% endfor %}
   <div class="tarjeta__pie">
     {% if v.fecha %}<span class="fecha{% if v.vencida %} fecha--vencida{% elif v.es_hoy %} fecha--hoy{% endif %}"><i data-lucide="{{ v.vencida|yesno:'calendar-x,calendar' }}"></i>{% if v.es_hoy %}{% translate "Hoy" %}{% else %}{{ v.fecha|date:"d/m" }}{% endif %}</span>{% endif %}
     {% if v.comentarios %}<span class="contador" title="{% translate "Comentarios" %}"><i data-lucide="message-circle"></i>{{ v.comentarios }}</span>{% endif %}

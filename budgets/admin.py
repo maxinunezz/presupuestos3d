@@ -1722,7 +1722,20 @@ class ProductoAdmin(admin.ModelAdmin):
         antes = (Producto.objects.filter(pk=obj.pk).values_list("estado_diseno", flat=True).first()
                  if obj.pk else E.EN_DISENO)
         toca_listo = (antes == E.LISTO) != (obj.estado_diseno == E.LISTO)
-        if toca_listo and not request.user.has_perm("budgets.marcar_diseno_listo"):
+        from equipo import aprobaciones
+        pedir_etapa = None
+        if toca_listo and aprobaciones.con_aprobacion(request.user):
+            # Dana (04/12/2026): puede marcarlo, pero con aprobación de Lucas. Se guarda lo demás y la etapa espera.
+            pedir_etapa = obj.estado_diseno
+            obj.estado_diseno = antes or E.EN_DISENO
+            obj.diseno_listo = obj.estado_diseno == E.LISTO
+            self.message_user(
+                request,
+                gettext("«%(p)s»: le pediste a Lucas que lo apruebe. La etapa cambia cuando él lo confirme.")
+                % {"p": obj.name},
+                level=messages.WARNING,
+            )
+        elif toca_listo and not request.user.has_perm("budgets.marcar_diseno_listo"):
             obj.estado_diseno = antes or E.EN_DISENO
             obj.diseno_listo = obj.estado_diseno == E.LISTO
             self.message_user(
@@ -1732,6 +1745,9 @@ class ProductoAdmin(admin.ModelAdmin):
                 level=messages.ERROR,
             )
         super().save_model(request, obj, form, change)
+        if pedir_etapa:
+            aprobaciones.pedir(request.user, "producto_etapa", producto=obj, etapa=pedir_etapa,
+                               etapa_nombre=str(E(pedir_etapa).label), producto_nombre=obj.name)
         # Feedback del sync con 3darg-backend (ver Producto.save() /
         # config/api_3darg.py::sync_costeo_ecommerce). sync_result queda en
         # None si el producto no es de ecommerce o si la integración está
@@ -1997,6 +2013,14 @@ class PresupuestoAdmin(admin.ModelAdmin):
             return gettext("Sale del cliente (menú Clientes).")
         return obj.get_prioridad_display()
     actions = ("approve_presupuestos", "terminar_post_impresion", "marcar_entregado", "cancelar_presupuestos")
+
+    def get_actions(self, request):
+        acciones = super().get_actions(request)
+        from equipo import aprobaciones
+        if aprobaciones.con_aprobacion(request.user):  # cambia estados con aprobación de Lucas (desde el estado)
+            for a in ("approve_presupuestos", "terminar_post_impresion", "marcar_entregado", "cancelar_presupuestos"):
+                acciones.pop(a, None)
+        return acciones
 
     # ---- Borrar: solo lo que no dejó huella (ver Presupuesto.motivo_no_borrar). Una venta aprobada se CANCELA.
     def has_delete_permission(self, request, obj=None):
@@ -2307,6 +2331,23 @@ class PresupuestoAdmin(admin.ModelAdmin):
                 )
                 if r.get("shortages"):
                     self._message_approval(request, obj, {"shortages": r["shortages"]})
+
+        # Dana (04/12/2026): puede cambiar el estado (cotizar y mandarlo, confirmarlo…), pero con aprobación de
+        # Lucas: el pedido queda como estaba y se le pide a Lucas (equipo.aprobaciones). Lo demás se guarda.
+        from equipo import aprobaciones
+        old_status = getattr(request, "_old_presupuesto_status", None)
+        if old_status is not None and old_status != obj.status and aprobaciones.con_aprobacion(request.user):
+            nuevo = obj.status
+            obj.status = old_status
+            obj.save(update_fields=["status", "updated_at"])
+            aprobaciones.pedir(request.user, "estado", presupuesto=obj, estado=nuevo,
+                               estado_nombre=str(Presupuesto.Status(nuevo).label))
+            self.message_user(
+                request,
+                gettext("Pedido #%(pk)s: le pediste a Lucas que lo pase a «%(estado)s». Queda como estaba hasta que "
+                        "él lo apruebe.") % {"pk": obj.pk, "estado": Presupuesto.Status(nuevo).label},
+                level=messages.WARNING,
+            )
 
         # Si el estado cambió desde el dropdown, seteamos las fechas y
         # disparamos los efectos (al aprobar: genera la cola de producción).

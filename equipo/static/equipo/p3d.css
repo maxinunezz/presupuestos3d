@@ -429,3 +429,17 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
 .menu-grupo--propio a { display: flex; align-items: center; }
 .menu-grupo--propio a .cuenta { margin-left: auto; color: var(--texto-2); font-size: 14px; }
 @media (max-width: 900px) { .barra #lang-switch { display: none; } }  /* como en el admin: el buscador necesita el lugar */
+/* Pedidos de aprobación en Inicio (04/12) */
+.fila--solicitud { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fila--solicitud .fila__txt { flex: 1 1 240px; min-width: 0; }
+.fila__botones { display: flex; gap: 8px; margin-left: auto; }
+.fila__botones .btn { min-height: 38px; padding: 0 14px; }
+/* Kanban → Instrucciones (04/12) */
+.instrucciones { display: grid; gap: 18px; max-width: 900px; }
+.instrucciones ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; color: var(--texto-2); }
+.etapas-guia { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.etapas-guia li { display: grid; grid-template-columns: 18px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.etapas-guia li:last-child { border-bottom: 0; }
+.etapas-guia .punto { margin-top: 7px; }
+.etapas-guia p { margin: 4px 0 0; color: var(--texto-2); line-height: 1.5; }
+.etapas-guia p b { color: var(--texto); font-weight: 600; }

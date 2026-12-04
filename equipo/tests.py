@@ -113,11 +113,13 @@ class EtapasTests(_Base):
         t = self._tarjeta(p)
         self.assertEqual(t.dueno.nombre, "Dana")
         claves = [a.clave for a in servicios.acciones(t, self.dana)]
-        self.assertEqual(claves, ["al_cliente"])  # Dana no marca diseño listo
+        self.assertEqual(claves, ["diseno_listo", "al_cliente"])  # Dana pide diseño listo (con aprobación de Lucas)
+        self.assertTrue(next(a for a in servicios.acciones(self._tarjeta(p), self.dana) if a.clave == "diseno_listo").aprobacion)
         servicios.ejecutar(t, "al_cliente", self.dana)
         self.assertTrue(etapas.calcular(p).traba.es_espera)
-        with self.assertRaises(servicios.NoSePuede):
-            servicios.ejecutar(t, "diseno_listo", self.dana)
+        with self.settings(ROQUE_CHAT_URL=""):
+            servicios.ejecutar(t, "diseno_listo", self.dana)  # queda pedido a Lucas: no avanza
+        self.assertEqual(self._etapa(p), "diseno")
         servicios.ejecutar(t, "diseno_listo", self.lucas)
         self.assertEqual(self._etapa(p), "imprimir")
         self.assertTrue(p.jobs.exists())
@@ -671,7 +673,7 @@ class KanbanAjustesTests(_Base):
         self.assertTrue(servicios.puede(self.maxi, "equipo.entregar_pedido"))
         self.assertTrue(servicios.puede(self.dana, "equipo.entregar_pedido"))
         self.assertTrue(servicios.puede(self.dana, "equipo.terminar_post"))
-        self.assertFalse(servicios.puede(self.dana, "equipo.ver_plata"))  # Dana sigue sin ver plata
+        self.assertTrue(servicios.puede(self.dana, "equipo.ver_plata"))  # desde el 04/12 Dana ve plata
 
     def test_archivar_pedidos_no_toca_el_pedido_ni_el_stock(self):
         from io import StringIO
@@ -694,3 +696,121 @@ class KanbanAjustesTests(_Base):
         servicios.sincronizar_todo()  # el control periódico no la vuelve a mostrar si el pedido no cambió
         t.refresh_from_db()
         self.assertIsNotNone(t.archivada_en)
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x", EQUIPO_API_TOKEN="tok")
+class AprobacionesTests(_Base):
+    """Dana (04/12/2026): ve plata; confirma, marca diseño listo y cambia estados, pero con aprobación de Lucas."""
+
+    def setUp(self):
+        super().setUp()
+        from unittest import mock
+        self.a_roque = []
+        p = mock.patch("equipo.aprobaciones.requests.post",
+                       side_effect=lambda url, **k: self.a_roque.append((url, dict(k.get("data") or {})))
+                       or mock.Mock(ok=True, json=lambda: {"operacion_id": 55}))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _permisos_admin(self, u, *codenames):
+        from django.contrib.auth.models import Permission
+        u.user_permissions.add(*Permission.objects.filter(codename__in=codenames))
+
+    def test_dana_ve_plata_y_pide_confirmar(self):
+        from .models import Solicitud
+        p = self._pedido()
+        t = self._tarjeta(p)
+        self.assertTrue(servicios.ve_plata(self.dana))
+        [a] = servicios.acciones(t, self.dana)
+        self.assertTrue(a.aprobacion)
+        self.client.force_login(self.dana)
+        r = self.client.post(f"/kanban/{t.codigo}/accion/confirmar/", HTTP_HX_REQUEST="true")
+        self.assertContains(r, "Esperando aprobación de Lucas")
+        p.refresh_from_db()
+        self.assertEqual(p.status, "DRAFT")  # no se hizo
+        s = Solicitud.objects.get()
+        self.assertEqual((s.accion, s.estado, s.pidio_nombre, s.roque_operacion), ("confirmar", "pendiente", "Dana", 55))
+        self.assertEqual(self.a_roque[0][0], "http://roque.test/chat/aprobacion/")
+        self.assertEqual(servicios.acciones(t, self.dana), [])  # no se pide dos veces
+
+    def test_lucas_aprueba_desde_inicio_y_se_hace(self):
+        from .models import Solicitud
+        p = self._pedido()
+        t = self._tarjeta(p)
+        servicios.ejecutar(t, "confirmar", self.dana)
+        s = Solicitud.objects.get()
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/"), "Para aprobar")
+        self.client.force_login(self.dana)
+        self.assertEqual(self.client.post(f"/solicitudes/{s.pk}/resolver/", {"aprobar": "1"}).status_code, 403)
+        self.client.force_login(self.lucas)
+        self.client.post(f"/solicitudes/{s.pk}/resolver/", {"aprobar": "1"}, HTTP_HX_REQUEST="true")
+        s.refresh_from_db()
+        p.refresh_from_db()
+        self.assertEqual(s.estado, "aprobada")
+        self.assertEqual(p.status, "APPROVED")
+        self.assertEqual(self.a_roque[-1][0], "http://roque.test/chat/aprobacion/cerrar/")  # saca los botones en Telegram
+
+    def test_roque_resuelve_por_api(self):
+        from .models import Solicitud
+        p = self._pedido()
+        t = self._tarjeta(p)
+        servicios.ejecutar(t, "confirmar", self.dana)
+        s = Solicitud.objects.get()
+        url = f"/api/equipo/solicitudes/{s.pk}/resolver/"
+        self.assertEqual(self.client.post(url, {"resultado": "rechazada"}).status_code, 403)
+        r = self.client.post(url, {"resultado": "rechazada"}, HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Lucas")
+        self.assertEqual(r.status_code, 200)
+        s.refresh_from_db()
+        p.refresh_from_db()
+        self.assertEqual((s.estado, p.status), ("rechazada", "DRAFT"))
+
+    def test_aprobado_pero_falta_la_sena(self):
+        from .models import Solicitud
+        p = self._pedido(sena=False)
+        t = self._tarjeta(p)
+        servicios.ejecutar(t, "confirmar", self.dana)
+        s = Solicitud.objects.get()
+        r = self.client.post(f"/api/equipo/solicitudes/{s.pk}/resolver/", {"resultado": "aprobada"},
+                             HTTP_X_EQUIPO_TOKEN="tok", HTTP_X_EQUIPO_AUTOR="Lucas")
+        self.assertEqual(r.status_code, 409)
+        s.refresh_from_db()
+        self.assertEqual(s.estado, "fallo")
+
+    def test_admin_estado_con_aprobacion(self):
+        from budgets.models import Presupuesto
+
+        from .models import Solicitud
+        p = self._pedido(sena=False)
+        self._permisos_admin(self.dana, "view_presupuesto", "change_presupuesto")
+        self.client.force_login(self.dana)
+        acciones = self.client.get("/admin/budgets/presupuesto/").context["cl"].model_admin.get_actions(
+            self.client.get("/admin/budgets/presupuesto/").wsgi_request)
+        self.assertNotIn("approve_presupuestos", acciones)
+        cl = self.client.get("/admin/budgets/presupuesto/").context["cl"]
+        datos = {"_save": "Guardar", "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1", "form-MIN_NUM_FORMS": "0",
+                 "form-MAX_NUM_FORMS": "1000", "form-0-id": str(p.pk), "form-0-status": "SENT"}
+        self.assertEqual(len(cl.formset.forms), 1)
+        self.client.post("/admin/budgets/presupuesto/", datos)
+        p.refresh_from_db()
+        self.assertEqual(p.status, "DRAFT")
+        s = Solicitud.objects.get()
+        self.assertEqual((s.accion, s.parametros["estado"]), ("estado", "SENT"))
+        from . import aprobaciones
+        aprobaciones.resolver(s, True, "Lucas")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.SENT)
+
+    def test_plata_solo_ver_para_dana(self):
+        self._permisos_admin(self.dana, "view_movimientocaja", "add_movimientocaja", "change_movimientocaja")
+        self.client.force_login(self.dana)
+        self.assertEqual(self.client.get("/admin/caja/movimientocaja/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/caja/movimientocaja/add/").status_code, 403)
+        self.client.force_login(self.maxi)
+        self.assertEqual(self.client.get("/admin/caja/movimientocaja/add/").status_code, 200)
+
+    def test_instrucciones(self):
+        self.client.force_login(self.dana)
+        r = self.client.get("/kanban/instrucciones/")
+        self.assertContains(r, "Para avanzar:")
+        self.assertContains(r, 'href="/kanban/instrucciones/"')
