@@ -1428,6 +1428,20 @@ BLOCKTRANS = {
 # Van primero en el merge: si una cadena ya estaba traducida en otra app, gana esa.
 EQUIPO = {
     # olvidé mi contraseña y configuración (04/12)
+    'Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña':
+        'Enter your username, email or name and we will send you a code to change your password',
+    'Usuario, mail o nombre': 'Username, email or name',
+    'Si los datos coinciden con alguien del equipo, te mandamos un código a tu mail y, si tenés Telegram unido, también por Roque. Vence en 10 minutos':
+        'If it matches someone on the team, we sent a code to your email and, if you have Telegram linked, also through Roque. It expires in 10 minutes',
+    '¿No te llegó? Revisá spam y el chat privado con Roque, o': "Didn't get it? Check spam and your private chat with Roque, or",
+    'Si no tenés mail cargado ni Telegram unido, pedile a IT que te la cambie':
+        "If you have neither an email nor Telegram linked, ask IT to change it",
+    'Tu código para cambiar la contraseña de presupuestos3d': 'Your code to change your presupuestos3d password',
+    '🔑 Tu código para cambiar la contraseña de presupuestos3d es %(codigo)s\nVence en %(minutos)s minutos. Si no lo pediste vos, ignoralo y avisale a IT.':
+        "🔑 Your code to change your presupuestos3d password is %(codigo)s\nIt expires in %(minutos)s minutes. If you didn't request it, ignore it and tell IT.",
+    'Cambiaste tu contraseña de presupuestos3d': 'You changed your presupuestos3d password',
+    '✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo.':
+        "✅ You changed your presupuestos3d password. If it wasn't you, tell IT right away.",
     '¿Olvidaste tu contraseña?': 'Forgot your password?',
     'Olvidé mi contraseña · presupuestos3d': 'Forgot password · presupuestos3d',
     'Poné tu usuario y Roque te manda por Telegram un código para cambiar la contraseña':

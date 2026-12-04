@@ -1,10 +1,11 @@
 """«Olvidé mi contraseña» (12/2026): Roque le manda por Telegram un código de 6 números a la persona.
 
-1. /entrar/olvide/  → ponés tu usuario. Si está unido a un Telegram (Persona.telegram_id), Roque te manda el código.
-   La pantalla responde siempre lo mismo, exista o no el usuario, para que nadie pueda adivinar usuarios.
+1. /entrar/olvide/  → ponés tu usuario, tu mail o tu nombre del equipo («Maxi»). El código va a tu mail (Resend, el
+   mismo de la tienda) y, si tenés Telegram unido, también por Roque. La pantalla responde siempre lo mismo, exista o
+   no el usuario, para que nadie pueda adivinar usuarios ni mails.
 2. /entrar/nueva/   → ponés el código y la contraseña nueva dos veces (mismas reglas de contraseña de siempre).
    El código vence a los 10 minutos, sirve una vez y se bloquea a los 5 intentos; como mucho 3 códigos por hora.
-3. Roque avisa por Telegram que la contraseña cambió. Sin Telegram unido: la cambia IT a mano, como antes.
+3. Se avisa por mail y por Telegram que la contraseña cambió. Sin mail ni Telegram: la cambia IT a mano, como antes.
 """
 import logging
 import secrets
@@ -14,6 +15,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.mail import send_mail
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -42,28 +45,58 @@ def _telegram(user):
     return p.telegram_id if p else None
 
 
+def _buscar(texto):
+    """Usuario activo por usuario, mail o nombre del equipo (Persona). Si el mail se repite, no adivina: nadie."""
+    if not texto:
+        return None
+    activos = get_user_model().objects.filter(is_active=True)
+    candidatos = list(activos.filter(Q(username__iexact=texto) | Q(email__iexact=texto) |
+                                     Q(persona__nombre__iexact=texto)).distinct()[:2])
+    return candidatos[0] if len(candidatos) == 1 else None
+
+
+def _mail(user, asunto, texto):
+    if not user.email:
+        return False
+    try:
+        return bool(send_mail(asunto, texto, None, [user.email]))
+    except Exception:  # noqa: BLE001 — un mail que falla no puede romper la pantalla; queda en el log
+        log.exception("Olvidé mi contraseña: no pude mandar el mail")
+        return False
+
+
+def _avisar_todo(user, asunto, texto):
+    enviado = _mail(user, asunto, texto)
+    tid = _telegram(user)
+    if tid:
+        enviado = _avisar(tid, texto) or enviado
+    return enviado
+
+
 def olvide(request):
     if request.method == "POST":
-        nombre = (request.POST.get("username") or "").strip()[:150]
-        request.session[SESION] = nombre
-        user = get_user_model().objects.filter(username__iexact=nombre, is_active=True).first() if nombre else None
-        tid = _telegram(user) if user else None
+        escrito = (request.POST.get("username") or "").strip()[:150]
+        user = _buscar(escrito)
+        request.session[SESION] = user.pk if user else None
         hace_una_hora = timezone.now() - timezone.timedelta(hours=1)
-        if tid and user.codigos_contrasena.filter(creado__gte=hace_una_hora).count() < CodigoContrasena.MAX_POR_HORA:
+        if (user and (user.email or _telegram(user))
+                and user.codigos_contrasena.filter(creado__gte=hace_una_hora).count() < CodigoContrasena.MAX_POR_HORA):
             codigo = f"{secrets.randbelow(10**6):06d}"
             user.codigos_contrasena.filter(usado=False).update(usado=True)  # vale solo el último
             CodigoContrasena.objects.create(usuario=user, codigo=make_password(codigo))
-            _avisar(tid, f"🔑 Tu código para cambiar la contraseña de presupuestos3d es {codigo}\n"
-                         f"Vence en {CodigoContrasena.VENCE_MINUTOS} minutos. Si no lo pediste vos, ignoralo y avisale a IT.")
+            _avisar_todo(user, _("Tu código para cambiar la contraseña de presupuestos3d"),
+                         _("🔑 Tu código para cambiar la contraseña de presupuestos3d es %(codigo)s\n"
+                           "Vence en %(minutos)s minutos. Si no lo pediste vos, ignoralo y avisale a IT.")
+                         % {"codigo": codigo, "minutos": CodigoContrasena.VENCE_MINUTOS})
         return redirect("contrasena_nueva")
     return render(request, "equipo/olvide.html")
 
 
 def nueva(request):
-    nombre = request.session.get(SESION)
-    if not nombre:
+    if SESION not in request.session:
         return redirect("contrasena_olvide")
-    user = get_user_model().objects.filter(username__iexact=nombre, is_active=True).first()
+    pk = request.session.get(SESION)
+    user = get_user_model().objects.filter(pk=pk, is_active=True).first() if pk else None
     error, form = "", None
     if request.method == "POST":
         cod = user.codigos_contrasena.filter(usado=False).first() if user else None
@@ -82,8 +115,7 @@ def nueva(request):
                 cod.usado = True
                 cod.save(update_fields=["usado"])
                 del request.session[SESION]
-                tid = _telegram(user)
-                if tid:
-                    _avisar(tid, "✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo.")
+                _avisar_todo(user, _("Cambiaste tu contraseña de presupuestos3d"),
+                             _("✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo."))
                 return redirect("/entrar/?cambiada=1")
-    return render(request, "equipo/contrasena_nueva.html", {"error": error, "form": form, "usuario": nombre})
+    return render(request, "equipo/contrasena_nueva.html", {"error": error, "form": form})

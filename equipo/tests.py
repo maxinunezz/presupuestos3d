@@ -519,6 +519,42 @@ class OlvideContrasenaTests(TestCase):
         self.assertEqual(len(self.enviados), 3)
 
 
+    def test_por_mail_y_nombre_y_llega_a_los_dos_lados(self):
+        from django.core import mail
+        self.u.email = "dana@ejemplo.com"
+        self.u.save()
+        for escrito in ("Dana", "DANA@ejemplo.com"):
+            self.client.post("/entrar/olvide/", {"username": escrito})
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(self.enviados), 2)
+        codigo = self._codigo()
+        self.assertIn(codigo, mail.outbox[-1].body)
+        self.assertEqual(mail.outbox[-1].to, ["dana@ejemplo.com"])
+        r = self.client.post("/entrar/nueva/", {"codigo": codigo, "new_password1": "Nueva-Clave-2026",
+                                                "new_password2": "Nueva-Clave-2026"})
+        self.assertRedirects(r, "/entrar/?cambiada=1", fetch_redirect_response=False)
+        self.assertIn("Cambiaste tu contraseña", mail.outbox[-1].subject)
+
+    def test_solo_mail_sin_telegram_y_en_ingles(self):
+        from django.core import mail
+        from django.utils import translation
+        self.addCleanup(translation.activate, "es-ar")
+        u = User.objects.create_user("lucas", email="lucas@ejemplo.com", password="x")
+        self.client.cookies["django_language"] = "en"
+        self.client.post("/entrar/olvide/", {"username": "lucas@ejemplo.com"})
+        self.assertEqual(len(self.enviados), 0)
+        self.assertEqual(mail.outbox[0].to, [u.email])
+        self.assertIn("Your code", mail.outbox[0].body)
+
+    def test_mail_repetido_no_adivina(self):
+        from django.core import mail
+        User.objects.create_user("a1", email="igual@ejemplo.com")
+        User.objects.create_user("a2", email="igual@ejemplo.com")
+        r = self.client.post("/entrar/olvide/", {"username": "igual@ejemplo.com"})
+        self.assertRedirects(r, "/entrar/nueva/")
+        self.assertEqual(len(mail.outbox), 0)
+
+
 class ConfiguracionYBarraTests(_Base):
     def test_configuracion_por_engranaje_y_no_en_el_menu(self):
         self.client.force_login(self.maxi)

@@ -284,3 +284,10 @@ STORAGES = {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
+
+# --- Mail (12/2026: «olvidé mi contraseña») ---
+# Mismo proveedor que la tienda: Resend por su API HTTP (config/email_backends.py), porque Railway bloquea SMTP.
+# EMAIL_HOST_PASSWORD = API key de Resend (dominio verificado 3darg.com). Sin variables, los mails salen por consola.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Presupuestos3D <noreply@3darg.com>")

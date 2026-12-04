@@ -4,6 +4,35 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Poné tu usuario, tu mail o tu nombre y te mandamos un código para cambiar la contraseña"
+msgstr "Enter your username, email or name and we will send you a code to change your password"
+
+msgid "Usuario, mail o nombre"
+msgstr "Username, email or name"
+
+msgid "Si los datos coinciden con alguien del equipo, te mandamos un código a tu mail y, si tenés Telegram unido, también por Roque. Vence en 10 minutos"
+msgstr "If it matches someone on the team, we sent a code to your email and, if you have Telegram linked, also through Roque. It expires in 10 minutes"
+
+msgid "¿No te llegó? Revisá spam y el chat privado con Roque, o"
+msgstr "Didn't get it? Check spam and your private chat with Roque, or"
+
+msgid "Si no tenés mail cargado ni Telegram unido, pedile a IT que te la cambie"
+msgstr "If you have neither an email nor Telegram linked, ask IT to change it"
+
+msgid "Tu código para cambiar la contraseña de presupuestos3d"
+msgstr "Your code to change your presupuestos3d password"
+
+msgid "🔑 Tu código para cambiar la contraseña de presupuestos3d es %(codigo)s
+Vence en %(minutos)s minutos. Si no lo pediste vos, ignoralo y avisale a IT."
+msgstr "🔑 Your code to change your presupuestos3d password is %(codigo)s
+It expires in %(minutos)s minutes. If you didn't request it, ignore it and tell IT."
+
+msgid "Cambiaste tu contraseña de presupuestos3d"
+msgstr "You changed your presupuestos3d password"
+
+msgid "✅ Cambiaste tu contraseña de presupuestos3d. Si no fuiste vos, avisale a IT ya mismo."
+msgstr "✅ You changed your presupuestos3d password. If it wasn't you, tell IT right away."
+
 msgid "¿Olvidaste tu contraseña?"
 msgstr "Forgot your password?"
 

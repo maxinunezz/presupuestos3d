@@ -1,12 +1,12 @@
 {% extends "equipo/entrar_base.html" %}{% load i18n %}
 {% block titulo %}{% translate "Contraseña nueva · presupuestos3d" %}{% endblock %}
 {% block formulario %}
-  <p class="entrar__texto">{% blocktranslate %}Si el usuario «{{ usuario }}» tiene Telegram unido, Roque te mandó un código por privado. Vence en 10 minutos.{% endblocktranslate %}</p>
+  <p class="entrar__texto">{% translate "Si los datos coinciden con alguien del equipo, te mandamos un código a tu mail y, si tenés Telegram unido, también por Roque. Vence en 10 minutos" %}.</p>
   {% if error %}<div class="tarjeta__alerta">{{ error }}</div>{% endif %}
   {% if form.errors %}<div class="tarjeta__alerta">{% for e in form.non_field_errors %}{{ e }} {% endfor %}{% for f in form %}{% for e in f.errors %}{{ e }} {% endfor %}{% endfor %}</div>{% endif %}
   <div class="campo"><label for="id_codigo">{% translate "Código" %}</label><input class="entrada" id="id_codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus required></div>
   <div class="campo"><label for="id_new_password1">{% translate "Contraseña nueva" %}</label><input class="entrada" id="id_new_password1" type="password" name="new_password1" autocomplete="new-password" required></div>
   <div class="campo"><label for="id_new_password2">{% translate "Repetila" %}</label><input class="entrada" id="id_new_password2" type="password" name="new_password2" autocomplete="new-password" required></div>
   <button class="btn btn--principal">{% translate "Cambiar la contraseña" %}</button>
-  <p class="entrar__chico">{% translate "¿No te llegó? Revisá el chat privado con Roque, o" %} <a href="{% url 'contrasena_olvide' %}">{% translate "pedí otro código" %}</a>. {% translate "Si no tenés Telegram unido, pedile a IT que te la cambie" %}.</p>
+  <p class="entrar__chico">{% translate "¿No te llegó? Revisá spam y el chat privado con Roque, o" %} <a href="{% url 'contrasena_olvide' %}">{% translate "pedí otro código" %}</a>. {% translate "Si no tenés mail cargado ni Telegram unido, pedile a IT que te la cambie" %}.</p>
 {% endblock %}
