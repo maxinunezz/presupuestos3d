@@ -91,6 +91,36 @@ body.p3d-admin #changelist #toolbar { background: transparent; border: 0; paddin
 body.p3d-admin #changelist #toolbar form input[type="text"] { min-height: 44px; border-radius: 11px; padding: 0 14px; width: min(320px, 55vw);
                                                              max-width: 100%; }
 body.p3d-admin #changelist .actions { background: transparent; border: 0; padding: 10px 16px; color: var(--texto-2); }
+/* Barra de acciones: escondida hasta que se tilda una fila; entonces flota abajo (no hay que volver arriba) */
+body.p3d-admin #changelist-form .actions { display: none; }
+body.p3d-admin.con-seleccion #changelist-form .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 65; width: max-content;
+  max-width: calc(100vw - 32px); margin: 0; padding: 10px 12px 10px 18px; border-radius: 16px; background: var(--oscuro);
+  color: var(--sobre-oscuro); box-shadow: 0 14px 40px rgba(0, 0, 0, .28); }
+body.p3d-admin.con-seleccion #changelist-form .actions label { color: var(--sobre-oscuro); display: flex; align-items: center; gap: 8px;
+  margin: 0; font-size: 14px; }
+body.p3d-admin.con-seleccion #changelist-form .actions select { height: 40px; border-radius: 10px; border: 0; background: var(--sobre-oscuro);
+  color: var(--oscuro); padding: 0 10px; font: inherit; font-size: 14px; max-width: 320px; }
+body.p3d-admin.con-seleccion #changelist-form .actions button[name=index] { height: 40px; border-radius: 10px; border: 0; padding: 0 18px;
+  background: var(--listo-p); color: #10241a; font-weight: 600; cursor: pointer; }
+body.p3d-admin.con-seleccion #changelist-form .actions :is(.action-counter, .all, .question, .clear, .question a, .clear a) {
+  color: var(--sobre-oscuro); font-size: 13.5px; opacity: .9; }
+body.p3d-admin.con-seleccion #changelist-form .actions .hidden { display: none; }
+body.p3d-admin #changelist-form .actions__quitar { height: 36px; border: 0; border-radius: 10px; padding: 0 12px; cursor: pointer;
+  background: transparent; color: var(--sobre-oscuro); font: inherit; font-size: 13.5px; text-decoration: underline; opacity: .85; }
+body.p3d-admin.con-seleccion #changelist .results { padding-bottom: 90px; }
+/* menú «⋯» por fila */
+body.p3d-admin #result_list :is(th, td).fila-acciones { width: 44px; text-align: right; padding-left: 0; }
+body.p3d-admin #result_list .fila-menu { width: 34px; height: 34px; border-radius: 9px; border: 0; background: transparent;
+  color: var(--texto-2); cursor: pointer; display: inline-grid; place-items: center; }
+body.p3d-admin #result_list .fila-menu:hover, body.p3d-admin #result_list tr:hover .fila-menu { background: var(--hundido); color: var(--texto); }
+body.p3d-admin .fila-menu__lista { display: none; position: fixed; z-index: 80; min-width: 210px; max-width: 320px; padding: 6px;
+  background: var(--tarjeta); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .2); }
+body.p3d-admin .fila-menu__lista.abierto { display: grid; }
+body.p3d-admin .fila-menu__lista :is(a, button) { display: block; text-align: left; padding: 9px 12px; border-radius: 9px; border: 0;
+  background: transparent; color: var(--texto) !important; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none !important; }
+body.p3d-admin .fila-menu__lista :is(a, button):hover { background: var(--hundido); }
+body.p3d-admin .fila-menu__lista .peligro { color: var(--alerta-t) !important; }
 body.p3d-admin #changelist .paginator { background: transparent; border: 0; padding: 14px 16px; color: var(--texto-2); font-size: 14px; }
 body.p3d-admin .paginator a:link, body.p3d-admin .paginator a:visited { background: var(--hundido); color: var(--texto);
   border-radius: 8px; padding: 4px 10px; }
@@ -354,6 +384,7 @@ body.p3d-admin #changelist #toolbar.con-filtros #changelist-filter { margin: 0; 
 body.p3d-admin #changelist #toolbar #changelist-search { order: 1; flex: none; max-width: 100%; }
 
 /* ---------------------------------------------------------------- celular */
+@media (max-width: 900px) { body.p3d-admin.con-seleccion #changelist-form .actions { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 /* ---------------------------------------------------------------- tablas y paneles propios
    Cola, tablero de producción, caja, gastos, métricas y stock traen colores fijos (fondo blanco, texto negro,
    encabezados negros). Acá pasan a los del tema, así se leen igual en claro y en oscuro; el hover solo cambia el
@@ -363,7 +394,7 @@ body.p3d-admin #content th { background-color: var(--hundido); color: var(--text
 body.p3d-admin #content tbody th { background-color: var(--tarjeta); color: var(--texto); font-weight: 500; }
 body.p3d-admin #content tr:hover > th { background-color: var(--hundido); }
 body.p3d-admin #content tr:hover > td { background-color: var(--hundido); }
-body.p3d-admin #content tr.selected > td { background-color: var(--selected-row); }
+body.p3d-admin #content tr.selected > :is(td, th) { background-color: var(--selected-row); }
 body.p3d-admin #content :is(table.mx, table.gx, table.tb, table.total-queue, table.totals) { background: var(--tarjeta);
   border-radius: 14px; overflow: hidden; }
 body.p3d-admin #content :is(.machine-card, .recent-card, .now-card, .tb-card) { background: var(--tarjeta);

@@ -120,6 +120,74 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#changelist-filter details')) document.querySelectorAll('#changelist-filter details[open]').forEach((d) => { d.open = false; });
   });
+  // Listados: la barra de acciones aparece flotando abajo cuando hay filas tildadas (no hace falta subir), y cada
+  // fila tiene su menú «⋯» con las mismas acciones para esa fila sola.
+  function acciones() {
+    const form = document.getElementById('changelist-form');
+    const bar = form && form.querySelector('.actions'), sel = bar && bar.querySelector('select[name=action]');
+    if (!sel || form.dataset.ok) return; form.dataset.ok = '1';
+    const en = html.lang.startsWith('en');
+    const cajas = () => [...form.querySelectorAll('input.action-select')];
+    const contar = () => {
+      const n = cajas().filter((c) => c.checked).length;
+      document.body.classList.toggle('con-seleccion', n > 0);
+    };
+    form.addEventListener('change', () => setTimeout(contar, 0));
+    form.addEventListener('click', () => setTimeout(contar, 0));
+    const quitar = document.createElement('button');
+    quitar.type = 'button'; quitar.className = 'actions__quitar'; quitar.textContent = en ? 'Clear selection' : 'Quitar selección';
+    quitar.addEventListener('click', () => {
+      const t = document.getElementById('action-toggle');
+      cajas().forEach((c) => { if (c.checked) c.click(); });
+      if (t) t.checked = false;
+      setTimeout(contar, 0);
+    });
+    bar.appendChild(quitar);
+    contar();
+
+    const opciones = [...sel.options].filter((o) => o.value);
+    if (!opciones.length) return;
+    const tabla = document.getElementById('result_list');
+    const th = document.createElement('th'); th.className = 'fila-acciones'; th.setAttribute('aria-label', en ? 'Actions' : 'Acciones');
+    tabla.tHead && tabla.tHead.rows[0].appendChild(th);
+    [...tabla.tBodies].forEach((tb) => [...tb.rows].forEach((tr) => {
+      const td = document.createElement('td'); td.className = 'fila-acciones';
+      td.innerHTML = '<button type="button" class="fila-menu" aria-haspopup="menu"><i data-lucide="ellipsis"></i></button>';
+      td.firstChild.setAttribute('aria-label', en ? 'Actions for this row' : 'Acciones de esta fila');
+      tr.appendChild(td);
+    }));
+    window.lucide && lucide.createIcons();
+    const menu = document.createElement('div'); menu.className = 'fila-menu__lista'; menu.setAttribute('role', 'menu');
+    document.body.appendChild(menu);
+    const cerrar = () => { menu.classList.remove('abierto'); };
+    tabla.addEventListener('click', (e) => {
+      const b = e.target.closest('.fila-menu'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const tr = b.closest('tr'), caja = tr.querySelector('input.action-select'), ver = tr.querySelector('th a, td a[href*="/change/"]');
+      menu.innerHTML = '';
+      if (ver) { const a = document.createElement('a'); a.href = ver.href; a.textContent = en ? 'Open' : 'Abrir'; menu.appendChild(a); }
+      opciones.forEach((o) => {
+        const it = document.createElement('button'); it.type = 'button';
+        it.textContent = o.textContent.trim().replace(/\s+(seleccionad[oa]s?(\/s)?|selected)\s*$/i, '');
+        if (/delete|borrar|eliminar/i.test(o.value + o.textContent)) it.classList.add('peligro');
+        it.addEventListener('click', () => {
+          cajas().forEach((c) => { if (c.checked && c !== caja) c.click(); });
+          if (caja && !caja.checked) caja.click();
+          sel.value = o.value; cerrar();
+          form.querySelector('button[name=index]').click();
+        });
+        menu.appendChild(it);
+      });
+      const r = b.getBoundingClientRect();
+      menu.classList.add('abierto');
+      const w = menu.offsetWidth, h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+      menu.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.fila-menu__lista')) cerrar(); });
+    document.addEventListener('scroll', cerrar, { passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+  }
   // Campanita: queda abierta un momento al sacar el mouse, para poder llegar a cada aviso
   function campana() {
     const c = document.getElementById('stock-bell');
@@ -144,7 +212,7 @@
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
-    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana();
+    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
