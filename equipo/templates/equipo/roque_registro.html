@@ -1,13 +1,13 @@
-{% extends "equipo/base.html" %}
-{% block titulo %}Registro de Roque{% endblock %}
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Registro de Roque" %}{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>Roque IA</h1><p>{% if ve_todo %}Todo lo que el equipo le pidió a Roque y qué pasó con cada cosa.{% else %}Lo que le pediste a Roque y qué pasó con cada cosa.{% endif %}</p></div></div>
+<div class="cabecera"><div><h1>{% translate "Roque IA" %}</h1><p>{% if ve_todo %}{% translate "Todo lo que el equipo le pidió a Roque y qué pasó con cada cosa" %}.{% else %}{% translate "Lo que le pediste a Roque y qué pasó con cada cosa" %}.{% endif %}</p></div></div>
 {% include "equipo/parciales/_pestanas_roque.html" with pestana="registro" %}
-{% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>Roque IA todavía no está conectado a Roque. Lo activa IT.</div>
-{% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas).</div>
+{% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>{% translate "Roque IA todavía no está conectado a Roque. Lo activa IT" %}.</div>
+{% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>{% translate "Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas)" %}.</div>
 {% else %}
 <div id="registro" hx-get="/roque/registro/datos/" hx-trigger="load" hx-swap="innerHTML">
-  <div class="chat__cargando"><span class="ico"><i data-lucide="loader-circle"></i></span>Trayendo el registro…</div>
+  <div class="chat__cargando"><span class="ico"><i data-lucide="loader-circle"></i></span>{% translate "Trayendo el registro…" %}</div>
 </div>
 {% endif %}
 {% endblock %}

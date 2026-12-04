@@ -1,14 +1,14 @@
-{% if error %}<div class="tarjeta__alerta"><i data-lucide="circle-alert"></i>{{ error }}</div>{% endif %}
+{% load i18n %}{% if error %}<div class="tarjeta__alerta"><i data-lucide="circle-alert"></i>{% translate error %}</div>{% endif %}
 {% for m in mensajes %}
   {% ifchanged m.cuando.date %}<div class="chat__dia">{{ m.cuando|date:"l d/m" }}</div>{% endifchanged %}
   <div class="burbuja {% if m.de == 'roque' %}burbuja--roque{% else %}burbuja--yo{% endif %}">{{ m.texto }}
     {% if m.imagen %}<img src="{{ m.imagen }}" alt="">{% endif %}
     {% if m.botones %}<div class="burbuja__botones">{% for b in m.botones %}<button class="btn" hx-post="/roque/boton/" hx-vals='{"data": "{{ b.data|escapejs }}", "mensaje": "{{ m.id }}"}' hx-target="#mensajes" hx-swap="innerHTML">{{ b.texto }}</button>{% endfor %}</div>{% endif %}
-    <div class="burbuja__meta">{{ m.cuando|date:"H:i" }}{% if m.origen == 'telegram' %} · Telegram{% elif m.origen == 'web' %} · presupuestos3d{% endif %}</div>
+    <div class="burbuja__meta">{{ m.cuando|date:"H:i" }}{% if m.origen == 'telegram' %} · {% translate "Telegram" %}{% elif m.origen == 'web' %} · presupuestos3d{% endif %}</div>
   </div>
 {% empty %}
-  {% if not error %}<div class="vacio"><span class="ico"><i data-lucide="bot"></i></span>Escribile a Roque como en Telegram.
+  {% if not error %}<div class="vacio"><span class="ico"><i data-lucide="bot"></i></span>{% translate "Escribile a Roque como en Telegram" %}.
     <div class="chat__sugerencias">
-      <button class="chip" type="button" onclick="const t=document.querySelector('.chat__caja textarea');t.value='¿Qué tengo para hoy?';t.form.requestSubmit()">¿Qué tengo para hoy?</button>
-      <button class="chip" type="button" onclick="const t=document.querySelector('.chat__caja textarea');t.value='¿Qué filamentos están bajos?';t.form.requestSubmit()">¿Qué filamentos están bajos?</button></div></div>{% endif %}
+      <button class="chip" type="button" onclick="const t=document.querySelector('.chat__caja textarea');t.value='¿Qué tengo para hoy?';t.form.requestSubmit()">{% translate "¿Qué tengo para hoy?" %}</button>
+      <button class="chip" type="button" onclick="const t=document.querySelector('.chat__caja textarea');t.value='¿Qué filamentos están bajos?';t.form.requestSubmit()">{% translate "¿Qué filamentos están bajos?" %}</button></div></div>{% endif %}
 {% endfor %}

@@ -1,0 +1,35 @@
+{% load i18n %}{# Selector de idioma + campanita de bajo stock: el mismo en el admin y en las pantallas nuevas (04/12). #}
+<div class="admin-usertools acciones-barra">
+{% if user.is_active %}
+{% get_current_language as CURRENT_LANGUAGE %}
+{% get_available_languages as LANGUAGES %}
+<form id="lang-switch" action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <select name="language" onchange="this.form.submit()" title="{% translate 'Idioma' %}">
+        {% for code, name in LANGUAGES %}
+        <option value="{{ code }}"{% if code == CURRENT_LANGUAGE %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% if user.is_staff %}<div id="stock-bell" tabindex="0">
+    <a class="bell-icon" href="{% url 'admin:inventory_filament_changelist' %}?low_stock=yes" title="Alertas de bajo stock">
+        <i data-lucide="bell"></i>{% if low_stock_count %}<span class="bell-badge">{{ low_stock_count }}</span>{% endif %}
+    </a>
+    <div class="bell-dropdown">
+        <div class="bd-header">
+            {% if low_stock_count %}Bajo stock ({{ low_stock_count }}){% else %}Stock OK{% endif %}
+        </div>
+        {% for it in low_stock_items %}
+        <a class="bd-item" href="{{ it.url }}">
+            <span class="bd-name">{{ it.label }}</span><span class="bd-kind">{{ it.kind }}</span>
+            <div class="bd-stock">Quedan {{ it.current }} · mínimo {{ it.minimum }}</div>
+        </a>
+        {% empty %}
+        <div class="bd-empty">Todo el stock está por encima del mínimo. ✓</div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endif %}
+</div>

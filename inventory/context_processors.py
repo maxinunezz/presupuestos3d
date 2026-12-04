@@ -12,9 +12,9 @@ from django.utils.translation import gettext
 
 
 def low_stock_alerts(request):
-    # Solo calculamos para usuarios del staff dentro del admin: en el front o
-    # para anónimos no hace falta (y evitamos consultas innecesarias).
-    if not request.path.startswith("/admin/"):
+    # Solo para usuarios del staff en páginas completas: el admin y las pantallas nuevas (kanban, taller,
+    # Roque IA, inicio) muestran la misma campanita desde el 04/12/2026. Ni la API ni los pedacitos de htmx.
+    if request.path.startswith(("/api/", "/static/", "/archivo/", "/media/")) or request.headers.get("HX-Request"):
         return {}
     user = getattr(request, "user", None)
     if user is None or not user.is_active or not user.is_staff:

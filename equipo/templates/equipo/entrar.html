@@ -1,17 +1,17 @@
-{% load static %}<!doctype html>
+{% load i18n %}{% load static %}<!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entrar · presupuestos3d</title>
+<title>{% translate "Entrar · presupuestos3d" %}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <link rel="icon" href="{% static 'equipo/logo-3darg.png' %}">
 <link rel="stylesheet" href="{% static 'equipo/p3d.css' %}"><script src="{% static 'equipo/p3d.js' %}" defer></script></head>
 <body><div class="entrar">
 <form method="post">{% csrf_token %}
   <div class="entrar__marca"><img src="{% static 'equipo/logo-3darg.png' %}" alt="3DARG" class="logo-claro"><img src="{% static 'equipo/logo-3darg-oscuro.png' %}" alt="3DARG" class="logo-oscuro">
-    <h1>Presupuestos3D</h1></div>
-  <p style="margin:0;color:var(--texto-2);text-align:center">Entrá con tu usuario y contraseña.</p>
-  {% if form.errors %}<div class="tarjeta__alerta">Usuario o contraseña incorrectos. Probá de nuevo.</div>{% endif %}
-  <div class="campo"><label for="id_username">Usuario</label><input class="entrada" id="id_username" name="username" autocomplete="username" autofocus required></div>
-  <div class="campo"><label for="id_password">Contraseña</label><input class="entrada" id="id_password" type="password" name="password" autocomplete="current-password" required></div>
+    <h1>{% translate "Presupuestos3D" %}</h1></div>
+  <p style="margin:0;color:var(--texto-2);text-align:center">{% translate "Entrá con tu usuario y contraseña" %}.</p>
+  {% if form.errors %}<div class="tarjeta__alerta">{% translate "Usuario o contraseña incorrectos. Probá de nuevo" %}.</div>{% endif %}
+  <div class="campo"><label for="id_username">{% translate "Usuario" %}</label><input class="entrada" id="id_username" name="username" autocomplete="username" autofocus required></div>
+  <div class="campo"><label for="id_password">{% translate "Contraseña" %}</label><input class="entrada" id="id_password" type="password" name="password" autocomplete="current-password" required></div>
   <input type="hidden" name="next" value="{{ next }}">
-  <button class="btn btn--principal">Entrar</button>
+  <button class="btn btn--principal">{% translate "Entrar" %}</button>
 </form></div></body></html>

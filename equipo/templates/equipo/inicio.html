@@ -1,23 +1,23 @@
-{% extends "equipo/base.html" %}
-{% block titulo %}Inicio{% endblock %}
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Inicio" %}{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>Hola, {{ yo_nombre }}</h1><p>{{ hoy|date:"l j \d\e F" }}. Esto es lo tuyo para hoy.</p></div></div>
+<div class="cabecera"><div><h1>{% translate "Hola" %}, {{ yo_nombre }}</h1><p>{% if LANGUAGE_CODE == "en" %}{{ hoy|date:"l, F j" }}{% else %}{{ hoy|date:"l j \d\e F" }}{% endif %}. {% translate "Esto es lo tuyo para hoy" %}.</p></div></div>
 <div class="grilla-inicio">
-  <section class="bloque"><h2><i data-lucide="square-kanban"></i>Mis tarjetas <span class="n">{{ mias|length }}</span></h2>
-    {% for v in mias %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>{{ v.titulo }}</b><small>{{ v.codigo }} · #{{ v.pedido.pk }} {{ v.cliente }} · {{ v.etapa_nombre }}</small></span>{% if v.fecha %}<span class="fecha{% if v.vencida %} fecha--vencida{% elif v.es_hoy %} fecha--hoy{% endif %}">{% if v.es_hoy %}Hoy{% else %}{{ v.fecha|date:"d/m" }}{% endif %}</span>{% endif %}</a>
-    {% empty %}<div class="vacio"><span class="ico"><i data-lucide="sun"></i></span>No tenés tarjetas a tu nombre. <a class="btn" href="/kanban/">Ver el kanban</a></div>{% endfor %}
-    {% for v in taller %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>{{ v.titulo }}</b><small>{{ v.codigo }} · Taller y varios · {{ v.etapa_nombre }}</small></span></a>{% endfor %}
+  <section class="bloque"><h2><i data-lucide="square-kanban"></i>{% translate "Mis tarjetas" %} <span class="n">{{ mias|length }}</span></h2>
+    {% for v in mias %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>{{ v.titulo }}</b><small>{{ v.codigo }} · #{{ v.pedido.pk }} {{ v.cliente }} · {% translate v.etapa_nombre %}</small></span>{% if v.fecha %}<span class="fecha{% if v.vencida %} fecha--vencida{% elif v.es_hoy %} fecha--hoy{% endif %}">{% if v.es_hoy %}{% translate "Hoy" %}{% else %}{{ v.fecha|date:"d/m" }}{% endif %}</span>{% endif %}</a>
+    {% empty %}<div class="vacio"><span class="ico"><i data-lucide="sun"></i></span>{% translate "No tenés tarjetas a tu nombre" %}. <a class="btn" href="/kanban/">{% translate "Ver el kanban" %}</a></div>{% endfor %}
+    {% for v in taller %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>{{ v.titulo }}</b><small>{{ v.codigo }} · {% translate "Taller y varios" %} · {% translate v.etapa_nombre %}</small></span></a>{% endfor %}
   </section>
-  <section class="bloque"><h2><i data-lucide="truck"></i>Entregas de hoy y mañana <span class="n">{{ entregas|length }}</span></h2>
-    {% for v in entregas %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small>{{ v.titulo }} · {{ v.etapa_nombre }}</small></span><span class="fecha{% if v.es_hoy %} fecha--hoy{% endif %}">{% if v.es_hoy %}Hoy{% else %}Mañana{% endif %}</span></a>
-    {% empty %}<div class="vacio"><span class="ico"><i data-lucide="calendar-check"></i></span>No hay entregas para hoy ni mañana.</div>{% endfor %}
+  <section class="bloque"><h2><i data-lucide="truck"></i>{% translate "Entregas de hoy y mañana" %} <span class="n">{{ entregas|length }}</span></h2>
+    {% for v in entregas %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small>{{ v.titulo }} · {% translate v.etapa_nombre %}</small></span><span class="fecha{% if v.es_hoy %} fecha--hoy{% endif %}">{% if v.es_hoy %}{% translate "Hoy" %}{% else %}{% translate "Mañana" %}{% endif %}</span></a>
+    {% empty %}<div class="vacio"><span class="ico"><i data-lucide="calendar-check"></i></span>{% translate "No hay entregas para hoy ni mañana" %}.</div>{% endfor %}
   </section>
-  {% if aprobar %}<section class="bloque"><h2><i data-lucide="hourglass"></i>Esperan tu aprobación <span class="n">{{ aprobar|length }}</span></h2>
-    {% for v in aprobar %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small>{{ v.titulo }} · {{ v.etapa_nombre }}</small></span><i data-lucide="arrow-right"></i></a>{% endfor %}
+  {% if aprobar %}<section class="bloque"><h2><i data-lucide="hourglass"></i>{% translate "Esperan tu aprobación" %} <span class="n">{{ aprobar|length }}</span></h2>
+    {% for v in aprobar %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small>{{ v.titulo }} · {% translate v.etapa_nombre %}</small></span><i data-lucide="arrow-right"></i></a>{% endfor %}
   </section>{% endif %}
-  {% if trabadas or stock_bajo %}<section class="bloque"><h2><i data-lucide="circle-alert"></i>Alertas</h2>
-    {% for v in trabadas %}<a class="fila" href="/kanban/{{ v.codigo }}/"><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small style="color:var(--alerta-t)">{{ v.traba.texto }}</small></span></a>{% endfor %}
-    {% for f in stock_bajo %}<a class="fila" href="/admin/inventory/filament/{{ f.pk }}/change/"><span class="fila__txt"><b>Stock bajo: {{ f }}</b><small>{{ f.stock_grams|floatformat:0 }} g · mínimo {{ f.min_stock|floatformat:0 }} g</small></span></a>{% endfor %}
+  {% if trabadas or stock_bajo %}<section class="bloque"><h2><i data-lucide="circle-alert"></i>{% translate "Alertas" %}</h2>
+    {% for v in trabadas %}<a class="fila" href="/kanban/{{ v.codigo }}/"><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small style="color:var(--alerta-t)">{% translate v.traba.texto %}</small></span></a>{% endfor %}
+    {% for f in stock_bajo %}<a class="fila" href="/admin/inventory/filament/{{ f.pk }}/change/"><span class="fila__txt"><b>{% translate "Stock bajo" %}: {{ f }}</b><small>{{ f.stock_grams|floatformat:0 }} g · {% translate "mínimo" %} {{ f.min_stock|floatformat:0 }} g</small></span></a>{% endfor %}
   </section>{% endif %}
 </div>
 {% endblock %}

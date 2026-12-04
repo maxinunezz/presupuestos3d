@@ -4,6 +4,588 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Inicio"
+msgstr "Home"
+
+msgid "Kanban"
+msgstr "Kanban"
+
+msgid "Taller y varios"
+msgstr "Workshop & misc"
+
+msgid "Taller"
+msgstr "Workshop"
+
+msgid "Roque IA"
+msgstr "Roque AI"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Registro"
+msgstr "Log"
+
+msgid "Manual de Roque"
+msgstr "Roque's manual"
+
+msgid "Menú"
+msgstr "Menu"
+
+msgid "Secciones"
+msgstr "Sections"
+
+msgid "Más"
+msgstr "More"
+
+msgid "Claro / oscuro"
+msgstr "Light / dark"
+
+msgid "Salir"
+msgstr "Log out"
+
+msgid "Cerrar"
+msgstr "Close"
+
+msgid "¿Seguro?"
+msgstr "Are you sure?"
+
+msgid "Sí"
+msgstr "Yes"
+
+msgid "Todavía no"
+msgstr "Not yet"
+
+msgid "Buscá pedido, cliente o T-0236"
+msgstr "Search order, customer or T-0236"
+
+msgid "No encontré nada con «"
+msgstr "Nothing found for «"
+
+msgid "Alertas de bajo stock"
+msgstr "Low stock alerts"
+
+msgid "Bajo stock"
+msgstr "Low stock"
+
+msgid "Stock OK"
+msgstr "Stock OK"
+
+msgid "Quedan"
+msgstr "Left"
+
+msgid "mínimo"
+msgstr "minimum"
+
+msgid "Todo el stock está por encima del mínimo. ✓"
+msgstr "All stock is above the minimum. ✓"
+
+msgid "Presupuestos3D"
+msgstr "Presupuestos3D"
+
+msgid "Entrar · presupuestos3d"
+msgstr "Sign in · presupuestos3d"
+
+msgid "Entrar"
+msgstr "Sign in"
+
+msgid "Usuario"
+msgstr "Username"
+
+msgid "Contraseña"
+msgstr "Password"
+
+msgid "Entrá con tu usuario y contraseña"
+msgstr "Sign in with your username and password"
+
+msgid "Usuario o contraseña incorrectos. Probá de nuevo"
+msgstr "Wrong username or password. Try again"
+
+msgid "Hola"
+msgstr "Hi"
+
+msgid "Esto es lo tuyo para hoy"
+msgstr "Here's what you have today"
+
+msgid "Mis tarjetas"
+msgstr "My cards"
+
+msgid "No tenés tarjetas a tu nombre"
+msgstr "You have no cards assigned"
+
+msgid "Ver el kanban"
+msgstr "Open the kanban"
+
+msgid "Entregas de hoy y mañana"
+msgstr "Deliveries today and tomorrow"
+
+msgid "Hoy"
+msgstr "Today"
+
+msgid "Mañana"
+msgstr "Tomorrow"
+
+msgid "No hay entregas para hoy ni mañana"
+msgstr "No deliveries today or tomorrow"
+
+msgid "Esperan tu aprobación"
+msgstr "Waiting for your approval"
+
+msgid "Alertas"
+msgstr "Alerts"
+
+msgid "Stock bajo"
+msgstr "Low stock"
+
+msgid "Un pedido por tarjeta. Avanza solo cuando el pedido avanza"
+msgstr "One order per card. It only moves when the order moves"
+
+msgid "Nuevo pedido"
+msgstr "New order"
+
+msgid "Mías"
+msgstr "Mine"
+
+msgid "Vencidas"
+msgstr "Overdue"
+
+msgid "Dueño"
+msgstr "Owner"
+
+msgid "Sin dueño"
+msgstr "No owner"
+
+msgid "Nada en esta etapa"
+msgstr "Nothing in this stage"
+
+msgid "Número fijo"
+msgstr "Fixed number"
+
+msgid "Número fijo: no se puede cambiar"
+msgstr "Fixed number: it can't be changed"
+
+msgid "Comentarios"
+msgstr "Comments"
+
+msgid "Adjuntos"
+msgstr "Attachments"
+
+msgid "No se pudo"
+msgstr "Couldn't do it"
+
+msgid "No se pudo: %(motivo)s"
+msgstr "Couldn't do it: %(motivo)s"
+
+msgid "A confirmar"
+msgstr "To confirm"
+
+msgid "Diseño"
+msgstr "Design"
+
+msgid "Para imprimir"
+msgstr "To print"
+
+msgid "Imprimiendo"
+msgstr "Printing"
+
+msgid "Post-impresión"
+msgstr "Post-processing"
+
+msgid "Listo para entregar"
+msgstr "Ready to deliver"
+
+msgid "Entregado"
+msgstr "Delivered"
+
+msgid "Falta la seña: cargala para confirmar el pedido"
+msgstr "Deposit missing: record it to confirm the order"
+
+msgid "Hay productos sin diseño listo: se diseñan al confirmar"
+msgstr "Some products have no finished design: they get designed after confirming"
+
+msgid "Cobrar saldo"
+msgstr "Collect the balance"
+
+msgid "esperando al cliente"
+msgstr "waiting for the customer"
+
+msgid "en diseño"
+msgstr "in design"
+
+msgid "falta ficha de costeo"
+msgstr "costing sheet missing"
+
+msgid "Esperando que el cliente apruebe el diseño"
+msgstr "Waiting for the customer to approve the design"
+
+msgid "Esperando que Lucas marque «Diseño listo»"
+msgstr "Waiting for Lucas to mark «Design ready»"
+
+msgid "Falta la ficha de costeo: no se sabe qué imprimir"
+msgstr "Costing sheet missing: we don't know what to print"
+
+msgid "Confirmar pedido"
+msgstr "Confirm order"
+
+msgid "Marcar diseño listo"
+msgstr "Mark design ready"
+
+msgid "Volver a diseño"
+msgstr "Back to design"
+
+msgid "Mandar al cliente"
+msgstr "Send to customer"
+
+msgid "Ver la cola de impresión"
+msgstr "Open the print queue"
+
+msgid "Pasar a Listo para entregar"
+msgstr "Move to Ready to deliver"
+
+msgid "Marcar entregado"
+msgstr "Mark delivered"
+
+msgid "Cierra el diseño y el precio de los productos que esperan. Las piezas entran a la cola de impresión."
+msgstr "Locks the design and price of the waiting products. The parts go into the print queue."
+
+msgid "Se cierra el pedido. Esto no se puede deshacer desde acá."
+msgstr "The order gets closed. This can't be undone from here."
+
+msgid "Confirmó el pedido"
+msgstr "Confirmed the order"
+
+msgid "Terminó la post-impresión"
+msgstr "Finished post-processing"
+
+msgid "Marcó el pedido como entregado"
+msgstr "Marked the order as delivered"
+
+msgid "Entrega"
+msgstr "Delivery"
+
+msgid "vencida"
+msgstr "overdue"
+
+msgid "Productos"
+msgstr "Products"
+
+msgid "Notas del pedido"
+msgstr "Order notes"
+
+msgid "Saldo"
+msgstr "Balance"
+
+msgid "Cambiar…"
+msgstr "Change…"
+
+msgid "Pasar a"
+msgstr "Move to"
+
+msgid "Comentar"
+msgstr "Comment"
+
+msgid "Escribí un comentario…"
+msgstr "Write a comment…"
+
+msgid "Todavía no hay comentarios"
+msgstr "No comments yet"
+
+msgid "Soltá fotos o archivos 3D"
+msgstr "Drop photos or 3D files"
+
+msgid "JPG, PNG, WEBP, HEIC · STL, 3MF"
+msgstr "JPG, PNG, WEBP, HEIC · STL, 3MF"
+
+msgid "Cámara / Archivo"
+msgstr "Camera / File"
+
+msgid "arrastrá para girar"
+msgstr "drag to rotate"
+
+msgid "Historial"
+msgstr "History"
+
+msgid "Bajar"
+msgstr "Download"
+
+msgid "editado"
+msgstr "edited"
+
+msgid "por Telegram"
+msgstr "via Telegram"
+
+msgid "Mandar a la papelera"
+msgstr "Move to trash"
+
+msgid "El archivo va a la papelera (se puede recuperar desde el admin)."
+msgstr "The file goes to the trash (it can be restored from the admin)."
+
+msgid "¿Es de un pedido real? N° de pedido"
+msgstr "Is it from a real order? Order no."
+
+msgid "Ej.: 188"
+msgstr "E.g.: 188"
+
+msgid "Unir al pedido"
+msgstr "Link to order"
+
+msgid "Unir"
+msgstr "Link"
+
+msgid "Los comentarios y adjuntos pasan a la tarjeta del pedido y esta tarea sale de Taller. No se puede deshacer."
+msgstr "Comments and attachments move to the order's card and this task leaves the Workshop. It can't be undone."
+
+msgid "Pedido"
+msgstr "Order"
+
+msgid "Lo que no es de un pedido: arreglos, mantenimiento, compras del taller, y las ideas para más adelante"
+msgstr "What isn't part of an order: repairs, maintenance, workshop purchases, and ideas for later"
+
+msgid "Nueva tarea"
+msgstr "New task"
+
+msgid "Dónde va"
+msgstr "Where it goes"
+
+msgid "Por hacer"
+msgstr "To do"
+
+msgid "En curso"
+msgstr "In progress"
+
+msgid "Hecha"
+msgstr "Done"
+
+msgid "Ideas"
+msgstr "Ideas"
+
+msgid "Ideas (para más adelante)"
+msgstr "Ideas (for later)"
+
+msgid "Qué hay que hacer"
+msgstr "What needs to be done"
+
+msgid "Ej.: Reparar Ender 3v3"
+msgstr "E.g.: Repair Ender 3v3"
+
+msgid "De quién"
+msgstr "Whose"
+
+msgid "Para cuándo (opcional)"
+msgstr "Due date (optional)"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Crear tarea"
+msgstr "Create task"
+
+msgid "Tu chat privado con Roque: el mismo de Telegram, sincronizado"
+msgstr "Your private chat with Roque: the same as on Telegram, in sync"
+
+msgid "Roque IA todavía no está conectado a Roque. Lo activa IT"
+msgstr "Roque AI isn't connected to Roque yet. IT turns it on"
+
+msgid "Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas)"
+msgstr "Your user isn't linked to your Telegram yet. Ask IT (Team → People)"
+
+msgid "Roque puede hacer lo mismo que por Telegram, con tus permisos"
+msgstr "Roque can do the same as on Telegram, with your permissions"
+
+msgid "Trayendo la conversación…"
+msgstr "Loading the conversation…"
+
+msgid "Adjuntar foto o archivo"
+msgstr "Attach photo or file"
+
+msgid "Escribile a Roque…"
+msgstr "Write to Roque…"
+
+msgid "Mandar"
+msgstr "Send"
+
+msgid "Escribile a Roque como en Telegram"
+msgstr "Write to Roque like on Telegram"
+
+msgid "¿Qué tengo para hoy?"
+msgstr "What do I have today?"
+
+msgid "¿Qué filamentos están bajos?"
+msgstr "Which filaments are low?"
+
+msgid "Telegram"
+msgstr "Telegram"
+
+msgid "No me pude conectar con Roque. Probá en un rato."
+msgstr "Couldn't reach Roque. Try again in a bit."
+
+msgid "No le llegó a Roque. Probá de nuevo."
+msgstr "It didn't reach Roque. Try again."
+
+msgid "Registro de Roque"
+msgstr "Roque's log"
+
+msgid "Trayendo el registro…"
+msgstr "Loading the log…"
+
+msgid "Todo lo que el equipo le pidió a Roque y qué pasó con cada cosa"
+msgstr "Everything the team asked Roque for and what happened with each"
+
+msgid "Lo que le pediste a Roque y qué pasó con cada cosa"
+msgstr "What you asked Roque for and what happened with each"
+
+msgid "Todas las personas"
+msgstr "Everyone"
+
+msgid "Todo tipo"
+msgstr "All types"
+
+msgid "movimiento"
+msgstr "entry"
+
+msgid "últimos 90 días"
+msgstr "last 90 days"
+
+msgid "Todavía no hay nada en el registro"
+msgstr "Nothing in the log yet"
+
+msgid "Venta"
+msgstr "Sale"
+
+msgid "Compra / gasto"
+msgstr "Purchase / expense"
+
+msgid "Alta de producto"
+msgstr "New product"
+
+msgid "Aprobar"
+msgstr "Approve"
+
+msgid "Cancelar pedido"
+msgstr "Cancel order"
+
+msgid "Registrar pago"
+msgstr "Record payment"
+
+msgid "Terminar post-impresión"
+msgstr "Finish post-processing"
+
+msgid "Envío"
+msgstr "Shipping"
+
+msgid "Editar pedido"
+msgstr "Edit order"
+
+msgid "Etapa de diseño"
+msgstr "Design stage"
+
+msgid "Prioridad"
+msgstr "Priority"
+
+msgid "Prototipo"
+msgstr "Prototype"
+
+msgid "Esperando aprobación"
+msgstr "Waiting for approval"
+
+msgid "Hecho"
+msgstr "Done"
+
+msgid "Rechazado"
+msgstr "Rejected"
+
+msgid "Falló"
+msgstr "Failed"
+
+msgid "Esperando respuesta"
+msgstr "Waiting for an answer"
+
+msgid "Respondida"
+msgstr "Answered"
+
+msgid "Eligiendo producto"
+msgstr "Choosing product"
+
+msgid "Controlada"
+msgstr "Checked"
+
+msgid "Registrada"
+msgstr "Recorded"
+
+msgid "Cancelada"
+msgstr "Cancelled"
+
+msgid "Roque lee esta página antes de cada mensaje. Frases cortas, una idea por línea"
+msgstr "Roque reads this page before every message. Short sentences, one idea per line"
+
+msgid "Guardado. Roque lo usa desde su próximo mensaje"
+msgstr "Saved. Roque uses it from his next message on"
+
+msgid "Última edición"
+msgstr "Last edited"
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "Versiones"
+msgstr "Versions"
+
+msgid "Volver a esta"
+msgstr "Restore this one"
+
+msgid "Todavía no hay versiones"
+msgstr "No versions yet"
+
+msgid "%(nombre)s quedó en la papelera"
+msgstr "%(nombre)s was moved to the trash"
+
+msgid "%(codigo)s: ahora es de %(persona)s"
+msgstr "%(codigo)s: now belongs to %(persona)s"
+
+msgid "nadie"
+msgstr "nobody"
+
+msgid "%(codigo)s creada"
+msgstr "%(codigo)s created"
+
+msgid "Solo se puede editar tu comentario en los primeros 10 minutos."
+msgstr "You can only edit your comment during the first 10 minutes."
+
+msgid "No hay productos esperando diseño."
+msgstr "No products are waiting for design."
+
+msgid "No hay productos para cambiar."
+msgstr "No products to change."
+
+msgid "El pedido todavía no está listo para entregar."
+msgstr "The order isn't ready to deliver yet."
+
+msgid "Acción desconocida."
+msgstr "Unknown action."
+
+msgid "Solo Lucas puede cambiar el dueño de una tarjeta."
+msgstr "Only Lucas can change a card's owner."
+
+msgid "Escribí qué hay que hacer."
+msgstr "Write what needs to be done."
+
+msgid "Estado inválido."
+msgstr "Invalid status."
+
+msgid "Solo Lucas (o IT) puede unir una tarea a un pedido."
+msgstr "Only Lucas (or IT) can link a task to an order."
+
+msgid "Solo se une una tarea abierta de Taller y varios."
+msgstr "Only an open Workshop & misc task can be linked."
+
+msgid "No existe ese pedido. Cargalo primero en Presupuestos y después unilo."
+msgstr "That order doesn't exist. Create it in Budgets first and then link it."
+
+msgid "El comentario está vacío."
+msgstr "The comment is empty."
+
+msgid "Ese tipo de archivo no se acepta: subí fotos (JPG, PNG, WEBP, HEIC) o archivos 3D (STL, 3MF)."
+msgstr "That file type isn't accepted: upload photos (JPG, PNG, WEBP, HEIC) or 3D files (STL, 3MF)."
+
 msgid "Idioma"
 msgstr "Language"
 
@@ -234,9 +816,6 @@ msgstr "Purchase lines"
 
 msgid "Una línea de compra debe estar vinculada a exactamente un Filamento o un Agregado (no ambos, no ninguno)."
 msgstr "A purchase line must be linked to exactly one Filament or one Aggregate (not both, not neither)."
-
-msgid "Bajo stock"
-msgstr "Low stock"
 
 msgid "Sí (por debajo del mínimo)"
 msgstr "Yes (below minimum)"
@@ -654,9 +1233,6 @@ msgstr "% used"
 
 msgid "¿Excedido?"
 msgstr "Exceeded?"
-
-msgid "Sí"
-msgstr "Yes"
 
 msgid "No"
 msgstr "No"
@@ -1267,14 +1843,8 @@ msgstr "Download PDF for the client"
 msgid "Sin producción"
 msgstr "No production"
 
-msgid "Listo para entregar"
-msgstr "Ready to deliver"
-
 msgid "Total pedido"
 msgstr "Order total"
-
-msgid "Entrega"
-msgstr "Delivery"
 
 msgid "Guardá el presupuesto y aprobalo para generar la cola."
 msgstr "Save the budget and approve it to generate the queue."
@@ -1482,9 +2052,6 @@ msgstr "Billing"
 
 msgid "Facturación por %(period)s"
 msgstr "Billing per %(period)s"
-
-msgid "Productos"
-msgstr "Products"
 
 msgid "Producto"
 msgstr "Product"
@@ -1715,9 +2282,6 @@ msgstr "How the client paid (or will pay). It can be left empty."
 msgid "Tarjeta"
 msgstr "Card"
 
-msgid "Venta"
-msgstr "Sale"
-
 msgid "Panel de ventas"
 msgstr "Sales panel"
 
@@ -1916,9 +2480,6 @@ msgstr "Machines (printers)"
 msgid "En cola"
 msgstr "Queued"
 
-msgid "Imprimiendo"
-msgstr "Printing"
-
 msgid "Impreso"
 msgstr "Printed"
 
@@ -2036,9 +2597,6 @@ msgstr "'%(name)s' stopped printing multicolor: %(count)s multicolor job(s) in q
 msgid "Marcar impresión obsoleta (reimprimir)"
 msgstr "Mark print obsolete (reprint)"
 
-msgid "Diseño"
-msgstr "Design"
-
 msgid "▶ Marcar como Imprimiendo"
 msgstr "▶ Mark as Printing"
 
@@ -2105,9 +2663,6 @@ msgstr "Queue per machine"
 
 msgid "Libre:"
 msgstr "Free:"
-
-msgid "Inicio"
-msgstr "Start"
 
 msgid "Fin impr."
 msgstr "Print end"
@@ -2298,9 +2853,6 @@ msgstr "Grams lost (obsolete)"
 
 msgid "Marcar obsoletas y reimprimir"
 msgstr "Mark obsolete and reprint"
-
-msgid "Cancelar"
-msgstr "Cancel"
 
 msgid "No se puede perder más que el total de filamento de la pieza."
 msgstr "You cannot lose more than the part's total filament."

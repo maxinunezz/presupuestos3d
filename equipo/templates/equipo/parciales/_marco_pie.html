@@ -1,16 +1,16 @@
-<nav class="abajo" aria-label="Secciones">
-  <a class="abajo__item" href="/" {% if menu.0.activo %}aria-current="page"{% endif %}><i data-lucide="house"></i>Inicio</a>
-  <a class="abajo__item" href="/kanban/" {% if menu.1.activo %}aria-current="page"{% endif %}><i data-lucide="square-kanban"></i>Kanban</a>
-  <a class="abajo__item" href="/roque/" {% if menu.3.activo %}aria-current="page"{% endif %}><i data-lucide="bot"></i>Roque IA</a>
-  <a class="abajo__item" href="/taller/" {% if menu.2.activo %}aria-current="page"{% endif %}><i data-lucide="wrench"></i>Taller</a>
-  <button class="abajo__item" data-accion="abrir" data-destino="hoja-mas"><i data-lucide="menu"></i>Más</button>
+{% load i18n %}<nav class="abajo" aria-label="{% translate "Secciones" %}">
+  <a class="abajo__item" href="/" {% if menu.0.activo %}aria-current="page"{% endif %}><i data-lucide="house"></i>{% translate "Inicio" %}</a>
+  <a class="abajo__item" href="/kanban/" {% if menu.1.activo %}aria-current="page"{% endif %}><i data-lucide="square-kanban"></i>{% translate "Kanban" %}</a>
+  <a class="abajo__item" href="/roque/" {% if menu.3.activo %}aria-current="page"{% endif %}><i data-lucide="bot"></i>{% translate "Roque IA" %}</a>
+  <a class="abajo__item" href="/taller/" {% if menu.2.activo %}aria-current="page"{% endif %}><i data-lucide="wrench"></i>{% translate "Taller" %}</a>
+  <button class="abajo__item" data-accion="abrir" data-destino="hoja-mas"><i data-lucide="menu"></i>{% translate "Más" %}</button>
 </nav>
 <dialog class="hoja" id="hoja-mas"><div class="hoja__asa"></div>
   {% for s in menu_secciones %}<details class="menu-grupo"><summary><i data-lucide="{{ s.icono }}"></i><span>{{ s.nombre }}</span><i data-lucide="chevron-right" class="chev"></i></summary>{% for m in s.items %}<a href="{{ m.url }}">{{ m.nombre }}</a>{% endfor %}</details>{% endfor %}
-  {% for item in menu_final %}<a class="enlace" href="{{ item.url }}"><i data-lucide="{{ item.icono }}"></i><span>{{ item.nombre }}</span></a>{% endfor %}
-  <button class="enlace" style="border:0;background:none;width:100%" data-accion="tema"><i data-lucide="sun-moon"></i><span>Claro / oscuro</span></button>
-  <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%"><i data-lucide="log-out"></i><span>Salir ({{ yo_nombre }})</span></button></form>
+  {% for item in menu_final %}<a class="enlace" href="{{ item.url }}"><i data-lucide="{{ item.icono }}"></i><span>{% translate item.nombre %}</span></a>{% endfor %}
+  <button class="enlace" style="border:0;background:none;width:100%" data-accion="tema"><i data-lucide="sun-moon"></i><span>{% translate "Claro / oscuro" %}</span></button>
+  <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%"><i data-lucide="log-out"></i><span>{% translate "Salir" %} ({{ yo_nombre }})</span></button></form>
 </dialog>
 <div id="panel"></div>
-<dialog id="confirmar"><h3 data-titulo>¿Seguro?</h3><p data-texto></p><div class="pie"><button class="btn btn--fantasma" data-accion="cerrar">Todavía no</button><button class="btn btn--principal" data-si>Sí</button></div></dialog>
+<dialog id="confirmar"><h3 data-titulo>{% translate "¿Seguro?" %}</h3><p data-texto></p><div class="pie"><button class="btn btn--fantasma" data-accion="cerrar">{% translate "Todavía no" %}</button><button class="btn btn--principal" data-si>{% translate "Sí" %}</button></div></dialog>
 <div class="avisos" id="avisos" aria-live="polite"></div>

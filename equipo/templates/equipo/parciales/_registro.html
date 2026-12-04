@@ -1,8 +1,8 @@
-{% if error %}<div class="tarjeta__alerta"><i data-lucide="wifi-off"></i>{{ error }}</div>{% else %}
+{% load i18n %}{% if error %}<div class="tarjeta__alerta"><i data-lucide="wifi-off"></i>{% translate error %}</div>{% else %}
 <form class="filtros-registro" hx-get="/roque/registro/datos/" hx-target="#registro" hx-trigger="change">
-  {% if ve_todo %}<select class="chip" name="quien"><option value="">Todas las personas</option>{% for p in personas %}<option {% if p == quien %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>{% endif %}
-  <select class="chip" name="tipo"><option value="">Todo tipo</option>{% for t in tipos %}<option {% if t == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
-  <span class="filtros-registro__n">{{ filas|length }} movimiento{{ filas|length|pluralize }} · últimos 90 días</span>
+  {% if ve_todo %}<select class="chip" name="quien"><option value="">{% translate "Todas las personas" %}</option>{% for p in personas %}<option {% if p == quien %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>{% endif %}
+  <select class="chip" name="tipo"><option value="">{% translate "Todo tipo" %}</option>{% for t in tipos %}<option value="{{ t }}" {% if t == tipo %}selected{% endif %}>{% translate t %}</option>{% endfor %}</select>
+  <span class="filtros-registro__n">{{ filas|length }} {% translate "movimiento" %}{{ filas|length|pluralize }} · {% translate "últimos 90 días" %}</span>
 </form>
 <div class="bloque registro">
   {% for f in filas %}
@@ -10,9 +10,9 @@
   <div class="registro__fila">
     <span class="registro__hora">{{ f.cuando|date:"H:i" }}</span>
     {% if ve_todo %}<span class="registro__quien">{{ f.quien }}</span>{% endif %}
-    <span class="registro__tipo">{{ f.tipo }}</span>
+    <span class="registro__tipo">{% translate f.tipo %}</span>
     <span class="registro__texto">{{ f.texto|default:"—" }}{% if f.presupuesto and "#" not in f.texto %} · <a href="/admin/budgets/presupuesto/{{ f.presupuesto }}/change/">#{{ f.presupuesto }}</a>{% endif %}</span>
-    <span class="registro__estado registro__estado--{{ f.estado_clave }}">{{ f.estado }}</span>
+    <span class="registro__estado registro__estado--{{ f.estado_clave }}">{% translate f.estado %}</span>
   </div>
-  {% empty %}<div class="vacio"><span class="ico"><i data-lucide="history"></i></span>Todavía no hay nada en el registro.</div>{% endfor %}
+  {% empty %}<div class="vacio"><span class="ico"><i data-lucide="history"></i></span>{% translate "Todavía no hay nada en el registro" %}.</div>{% endfor %}
 </div>{% endif %}

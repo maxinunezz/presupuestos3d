@@ -1,22 +1,22 @@
-{% extends "equipo/base.html" %}
-{% block titulo %}Roque IA{% endblock %}
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Roque IA" %}{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>Roque IA</h1><p>Tu chat privado con Roque: el mismo de Telegram, sincronizado.</p></div></div>
+<div class="cabecera"><div><h1>{% translate "Roque IA" %}</h1><p>{% translate "Tu chat privado con Roque: el mismo de Telegram, sincronizado" %}.</p></div></div>
 {% include "equipo/parciales/_pestanas_roque.html" with pestana="chat" %}
-{% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>Roque IA todavía no está conectado a Roque. Lo activa IT.</div>
-{% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas).</div>
+{% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>{% translate "Roque IA todavía no está conectado a Roque. Lo activa IT" %}.</div>
+{% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>{% translate "Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas)" %}.</div>
 {% else %}
-<div class="aviso-chat"><i data-lucide="shield-check"></i>Roque puede hacer lo mismo que por Telegram, con tus permisos.</div>
+<div class="aviso-chat"><i data-lucide="shield-check"></i>{% translate "Roque puede hacer lo mismo que por Telegram, con tus permisos" %}.</div>
 <div class="chat">
   <div class="chat__mensajes" id="mensajes" hx-get="/roque/mensajes/" hx-trigger="every 4s" hx-swap="innerHTML" hx-vals='js:{"desde": ""}'>
     <div class="chat__cargando" hx-get="/roque/mensajes/?primera=1" hx-trigger="load" hx-target="#mensajes" hx-swap="innerHTML">
-      <span class="ico"><i data-lucide="loader-circle"></i></span>Trayendo la conversación…</div>
+      <span class="ico"><i data-lucide="loader-circle"></i></span>{% translate "Trayendo la conversación…" %}</div>
   </div>
   <form class="chat__caja" hx-post="/roque/enviar/" hx-encoding="multipart/form-data" hx-target="#mensajes" hx-swap="innerHTML"
         hx-on::after-request="if(event.detail.successful){this.reset()}" hx-disabled-elt="find button">
-    <label class="btn btn--icono" title="Adjuntar foto o archivo"><i data-lucide="paperclip"></i><input type="file" name="archivo" hidden accept="image/*,.heic,.stl,.3mf,.pdf"></label>
-    <textarea class="entrada" name="texto" rows="1" placeholder="Escribile a Roque…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
-    <button class="btn btn--principal btn--icono" style="min-height:50px;width:50px" aria-label="Mandar"><i data-lucide="send"></i></button>
+    <label class="btn btn--icono" title="{% translate "Adjuntar foto o archivo" %}"><i data-lucide="paperclip"></i><input type="file" name="archivo" hidden accept="image/*,.heic,.stl,.3mf,.pdf"></label>
+    <textarea class="entrada" name="texto" rows="1" placeholder="{% translate "Escribile a Roque…" %}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+    <button class="btn btn--principal btn--icono" style="min-height:50px;width:50px" aria-label="{% translate "Mandar" %}"><i data-lucide="send"></i></button>
   </form>
 </div>
 {% endif %}

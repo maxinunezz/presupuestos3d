@@ -1,59 +1,59 @@
-{% load equipo_extras %}{% if en_panel %}<div class="panel__fondo" data-accion="cerrar-panel" data-volver="{{ volver }}"></div><aside class="panel" role="dialog" aria-label="{{ v.codigo }}">{% endif %}
+{% load i18n %}{% load equipo_extras %}{% if en_panel %}<div class="panel__fondo" data-accion="cerrar-panel" data-volver="{{ volver }}"></div><aside class="panel" role="dialog" aria-label="{{ v.codigo }}">{% endif %}
 <div class="ficha" data-etapa="{{ v.etapa }}">
   <div class="ficha__cab">
-    <span class="codigo" title="Número fijo: no se puede cambiar"><i data-lucide="lock"></i>{{ v.codigo }}</span>
-    <span class="chip-etapa"><span class="punto"></span>{{ v.etapa_nombre }}</span>
-    {% if en_panel %}<button class="btn btn--fantasma btn--icono cerrar" data-accion="cerrar-panel" data-volver="{{ volver }}" aria-label="Cerrar"><i data-lucide="x"></i></button>{% endif %}
+    <span class="codigo" title="{% translate "Número fijo: no se puede cambiar" %}"><i data-lucide="lock"></i>{{ v.codigo }}</span>
+    <span class="chip-etapa"><span class="punto"></span>{% translate v.etapa_nombre %}</span>
+    {% if en_panel %}<button class="btn btn--fantasma btn--icono cerrar" data-accion="cerrar-panel" data-volver="{{ volver }}" aria-label="{% translate "Cerrar" %}"><i data-lucide="x"></i></button>{% endif %}
   </div>
   <h2>{{ v.titulo }}</h2>
   {% if v.pedido %}
-  <p class="sub">Pedido {% if perms.budgets.view_presupuesto %}<a href="/admin/budgets/presupuesto/{{ v.pedido.pk }}/change/" style="text-decoration:underline">#{{ v.pedido.pk }}</a>{% else %}#{{ v.pedido.pk }}{% endif %} · {{ v.cliente }}</p>
-  <div class="etapas-linea">{% for clave, nombre in etapas %}<div class="{% if forloop.counter0 < orden %}hecha{% elif forloop.counter0 == orden %}actual{% endif %}">{{ nombre }}</div>{% endfor %}</div>
+  <p class="sub">{% translate "Pedido" %} {% if perms.budgets.view_presupuesto %}<a href="/admin/budgets/presupuesto/{{ v.pedido.pk }}/change/" style="text-decoration:underline">#{{ v.pedido.pk }}</a>{% else %}#{{ v.pedido.pk }}{% endif %} · {{ v.cliente }}</p>
+  <div class="etapas-linea">{% for clave, nombre in etapas %}<div class="{% if forloop.counter0 < orden %}hecha{% elif forloop.counter0 == orden %}actual{% endif %}">{% translate nombre %}</div>{% endfor %}</div>
   {% endif %}
-  {% if v.traba %}<div class="tarjeta__alerta{% if v.traba.es_espera %} tarjeta__alerta--espera{% endif %}" style="margin-top:14px"><i data-lucide="{{ v.traba.es_espera|yesno:'hourglass,circle-alert' }}"></i><span>{{ v.traba.texto }}</span></div>{% endif %}
+  {% if v.traba %}<div class="tarjeta__alerta{% if v.traba.es_espera %} tarjeta__alerta--espera{% endif %}" style="margin-top:14px"><i data-lucide="{{ v.traba.es_espera|yesno:'hourglass,circle-alert' }}"></i><span>{% translate v.traba.texto %}</span></div>{% endif %}
 
   <dl class="datos" style="margin-top:20px">
-    <dt>Dueño</dt><dd style="display:flex;gap:10px;align-items:center">{% include "equipo/parciales/_avatar.html" with persona=t.dueno tam="sm" %} {{ t.dueno|default:"Sin dueño" }}
-      {% if puede_reasignar or t.tipo == 'taller' %}<form hx-post="/kanban/{{ v.codigo }}/dueno/" hx-trigger="change" hx-swap="none" style="margin-left:auto"><select class="entrada" name="persona" style="min-height:38px;padding:6px 10px"><option value="">Cambiar…</option>{% for p in personas %}<option value="{{ p.pk }}">{{ p.nombre }}</option>{% endfor %}</select></form>{% endif %}</dd>
-    {% if v.fecha %}<dt>Entrega</dt><dd>{{ v.fecha|date:"l d/m" }}{% if v.vencida %} · <b style="color:var(--alerta-t)">vencida</b>{% endif %}</dd>{% endif %}
-    {% if v.pedido %}<dt>Productos</dt><dd>{% for i in v.pedido.items.all %}{% if i.quantity %}<div>{{ i.quantity }} × {{ i.producto.name }}</div>{% endif %}{% endfor %}
-      {% if v.subestados %}<div class="subestados" style="margin-top:6px">{% for nombre, listo, espera, texto in v.subestados %}<span class="{% if listo %}ok{% elif espera %}espera{% endif %}">{% if listo %}<i data-lucide="check" class="ico-sm"></i>{{ nombre }}{% else %}{{ nombre }}: {{ texto }}{% endif %}</span>{% endfor %}</div>{% endif %}</dd>
-      {% if v.pedido.description %}<dt>Notas del pedido</dt><dd style="white-space:pre-wrap">{{ v.pedido.description }}</dd>{% endif %}
-      {% if ve_plata %}<dt>Saldo</dt><dd>{{ v.pedido.saldo|pesos }}</dd>{% endif %}
+    <dt>{% translate "Dueño" %}</dt><dd style="display:flex;gap:10px;align-items:center">{% include "equipo/parciales/_avatar.html" with persona=t.dueno tam="sm" %} {{ t.dueno|default:"Sin dueño" }}
+      {% if puede_reasignar or t.tipo == 'taller' %}<form hx-post="/kanban/{{ v.codigo }}/dueno/" hx-trigger="change" hx-swap="none" style="margin-left:auto"><select class="entrada" name="persona" style="min-height:38px;padding:6px 10px"><option value="">{% translate "Cambiar…" %}</option>{% for p in personas %}<option value="{{ p.pk }}">{{ p.nombre }}</option>{% endfor %}</select></form>{% endif %}</dd>
+    {% if v.fecha %}<dt>{% translate "Entrega" %}</dt><dd>{{ v.fecha|date:"l d/m" }}{% if v.vencida %} · <b style="color:var(--alerta-t)">{% translate "vencida" %}</b>{% endif %}</dd>{% endif %}
+    {% if v.pedido %}<dt>{% translate "Productos" %}</dt><dd>{% for i in v.pedido.items.all %}{% if i.quantity %}<div>{{ i.quantity }} × {{ i.producto.name }}</div>{% endif %}{% endfor %}
+      {% if v.subestados %}<div class="subestados" style="margin-top:6px">{% for nombre, listo, espera, texto in v.subestados %}<span class="{% if listo %}ok{% elif espera %}espera{% endif %}">{% if listo %}<i data-lucide="check" class="ico-sm"></i>{{ nombre }}{% else %}{% translate nombre %}: {% translate texto %}{% endif %}</span>{% endfor %}</div>{% endif %}</dd>
+      {% if v.pedido.description %}<dt>{% translate "Notas del pedido" %}</dt><dd style="white-space:pre-wrap">{{ v.pedido.description }}</dd>{% endif %}
+      {% if ve_plata %}<dt>{% translate "Saldo" %}</dt><dd>{{ v.pedido.saldo|pesos }}</dd>{% endif %}
     {% endif %}
   </dl>
 
   {% if v.acciones %}<div class="acciones">{% for a in v.acciones %}
-    {% if a.url %}<a class="btn btn--etapa" href="{{ a.url }}">{{ a.texto }} <i data-lucide="arrow-right"></i></a>
+    {% if a.url %}<a class="btn btn--etapa" href="{{ a.url }}">{% translate a.texto %} <i data-lucide="arrow-right"></i></a>
     {% else %}<button class="btn btn--etapa" hx-post="/kanban/{{ v.codigo }}/accion/{{ a.clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})"
-      {% if a.confirmar %}hx-confirm="{{ a.confirmar }}" data-titulo="{{ a.texto }}: #{{ v.pedido.pk }}" data-si="{{ a.texto }}"{% endif %}>{{ a.texto }} <i data-lucide="arrow-right"></i></button>{% endif %}
+      {% if a.confirmar %}hx-confirm="{% translate a.confirmar %}" data-titulo="{% translate a.texto %}: #{{ v.pedido.pk }}" data-si="{% translate a.texto %}"{% endif %}>{% translate a.texto %} <i data-lucide="arrow-right"></i></button>{% endif %}
   {% endfor %}</div>{% endif %}
-  {% if t.tipo == 'taller' %}<div class="acciones">{% for clave, nombre in t.EstadoTaller.choices %}{% if clave != t.estado_taller %}<button class="btn" hx-post="/taller/{{ v.codigo }}/mover/{{ clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})">Pasar a {{ nombre }}</button>{% endif %}{% endfor %}</div>
+  {% if t.tipo == 'taller' %}<div class="acciones">{% for clave, nombre in t.EstadoTaller.choices %}{% if clave != t.estado_taller %}<button class="btn" hx-post="/taller/{{ v.codigo }}/mover/{{ clave }}/" hx-swap="none" hx-on::after-request="htmx.ajax('GET','/kanban/{{ v.codigo }}/',{target:'#panel'})">{% translate "Pasar a" %} {{ nombre }}</button>{% endif %}{% endfor %}</div>
   {% if puede_unir and not t.archivada_en %}<form class="unir-pedido" hx-post="/kanban/{{ v.codigo }}/unir/" hx-swap="none"
-      hx-confirm="Los comentarios y adjuntos pasan a la tarjeta del pedido y esta tarea sale de Taller. No se puede deshacer." data-titulo="Unir {{ v.codigo }} a un pedido" data-si="Unir">
-    <label for="unir-{{ v.codigo }}">¿Es de un pedido real? N° de pedido</label>
-    <div><input class="entrada" id="unir-{{ v.codigo }}" name="pedido" inputmode="numeric" placeholder="Ej.: 188" required>
-      <button class="btn"><i data-lucide="link"></i>Unir al pedido</button></div></form>{% endif %}{% endif %}
+      hx-confirm="{% translate "Los comentarios y adjuntos pasan a la tarjeta del pedido y esta tarea sale de Taller. No se puede deshacer." %}" data-titulo="Unir {{ v.codigo }} a un pedido" data-si="{% translate "Unir" %}">
+    <label for="unir-{{ v.codigo }}">{% translate "¿Es de un pedido real? N° de pedido" %}</label>
+    <div><input class="entrada" id="unir-{{ v.codigo }}" name="pedido" inputmode="numeric" placeholder="{% translate "Ej.: 188" %}" required>
+      <button class="btn"><i data-lucide="link"></i>{% translate "Unir al pedido" %}</button></div></form>{% endif %}{% endif %}
 
-  <section class="seccion"><h3><i data-lucide="message-circle"></i>Comentarios</h3>
-    <div class="comentarios" id="comentarios">{% for c in comentarios %}{% include "equipo/parciales/_comentario.html" %}{% empty %}<p style="color:var(--texto-3);margin:0" id="sin-comentarios">Todavía no hay comentarios.</p>{% endfor %}</div>
+  <section class="seccion"><h3><i data-lucide="message-circle"></i>{% translate "Comentarios" %}</h3>
+    <div class="comentarios" id="comentarios">{% for c in comentarios %}{% include "equipo/parciales/_comentario.html" %}{% empty %}<p style="color:var(--texto-3);margin:0" id="sin-comentarios">{% translate "Todavía no hay comentarios" %}.</p>{% endfor %}</div>
     <form class="nuevo-comentario" hx-post="/kanban/{{ v.codigo }}/comentar/" hx-target="#comentarios" hx-swap="beforeend" hx-on::after-request="if(event.detail.successful){this.reset();document.getElementById('sin-comentarios')?.remove()}">
-      <textarea class="entrada" name="texto" placeholder="Escribí un comentario…" required></textarea>
-      <button class="btn btn--principal">Comentar</button>
+      <textarea class="entrada" name="texto" placeholder="{% translate "Escribí un comentario…" %}" required></textarea>
+      <button class="btn btn--principal">{% translate "Comentar" %}</button>
     </form>
   </section>
 
-  <section class="seccion"><h3><i data-lucide="paperclip"></i>Adjuntos</h3>
+  <section class="seccion"><h3><i data-lucide="paperclip"></i>{% translate "Adjuntos" %}</h3>
     <form hx-post="/kanban/{{ v.codigo }}/adjuntar/" hx-encoding="multipart/form-data" hx-target="#adjuntos" hx-swap="afterbegin" hx-trigger="change">
-      <label class="subida"><i data-lucide="upload"></i><strong>Soltá fotos o archivos 3D</strong><span>JPG, PNG, WEBP, HEIC · STL, 3MF</span>
-        <span class="btn" style="margin-top:6px"><i data-lucide="camera"></i>Cámara / Archivo</span>
+      <label class="subida"><i data-lucide="upload"></i><strong>{% translate "Soltá fotos o archivos 3D" %}</strong><span>{% translate "JPG, PNG, WEBP, HEIC · STL, 3MF" %}</span>
+        <span class="btn" style="margin-top:6px"><i data-lucide="camera"></i>{% translate "Cámara / Archivo" %}</span>
         <input type="file" name="archivos" multiple accept="image/*,.heic,.heif,.stl,.3mf,.obj,.step,.stp"></label>
     </form>
     <div class="adjuntos" id="adjuntos">{% for a in adjuntos %}{% include "equipo/parciales/_adjunto.html" %}{% endfor %}</div>
-    {% if modelo3d %}<div class="visor3d" data-visor3d="/archivo/{{ modelo3d.pk }}/?mini=1" data-formato="{{ modelo3d.formato }}"><span class="ayuda">{{ modelo3d.nombre }} · arrastrá para girar</span></div>{% endif %}
+    {% if modelo3d %}<div class="visor3d" data-visor3d="/archivo/{{ modelo3d.pk }}/?mini=1" data-formato="{{ modelo3d.formato }}"><span class="ayuda">{{ modelo3d.nombre }} · {% translate "arrastrá para girar" %}</span></div>{% endif %}
   </section>
 
-  <section class="seccion historial"><h3><i data-lucide="history"></i>Historial</h3>
+  <section class="seccion historial"><h3><i data-lucide="history"></i>{% translate "Historial" %}</h3>
     <ul>{% for e in eventos %}<li><span style="min-width:96px">{{ e.cuando|date:"d/m H:i" }}</span><span><b>{{ e.autor|default:"Sistema" }}</b> {{ e.texto }}</span></li>{% endfor %}</ul>
   </section>
 </div>

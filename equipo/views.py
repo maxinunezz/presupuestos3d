@@ -14,6 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirec
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
 from . import archivos, etapas, servicios
@@ -77,6 +78,7 @@ def _es_htmx(request):
 
 
 def _aviso(texto, deshacer=None, error=False):
+    texto = gettext(texto)  # los mensajes fijos (y los de NoSePuede) salen en el idioma elegido
     return render_to_string("equipo/parciales/_aviso.html", {"texto": texto, "error": error, "oob": True})
 
 
@@ -237,12 +239,12 @@ def accion(request, codigo, clave):
     except servicios.NoSePuede as exc:
         r = _render_tarjeta(request, t, motivo=str(exc), status=200)
         r["HX-Reswap"] = "outerHTML"
-        r.write(_aviso(f"No se pudo: {exc}", error=True))
+        r.write(_aviso(gettext("No se pudo: %(motivo)s") % {"motivo": gettext(str(exc))}, error=True))
         return r
     t.refresh_from_db()
     r = _render_tarjeta(request, t)
     r["HX-Trigger"] = "tablero-cambio"
-    r.write(_aviso(f"{t.codigo}: {hecho.lower()}"))
+    r.write(_aviso(f"{t.codigo}: {gettext(hecho).lower()}"))
     return r
 
 
@@ -279,7 +281,7 @@ def adjuntar(request, codigo):
         try:
             nuevos.append(servicios.adjuntar(t, f, request.user))
         except (servicios.NoSePuede, RuntimeError) as exc:
-            errores.append(f"{f.name}: {exc}")
+            errores.append(f"{f.name}: {gettext(str(exc))}")
     html = "".join(render_to_string("equipo/parciales/_adjunto.html", {"a": a}, request) for a in nuevos)
     for e in errores:
         html += _aviso(e, error=True)
@@ -291,7 +293,7 @@ def adjuntar(request, codigo):
 def adjunto_papelera(request, pk):
     a = get_object_or_404(Adjunto, pk=pk)
     servicios.adjunto_a_papelera(a, request.user)
-    return HttpResponse(_aviso(f"{a.nombre} quedó en la papelera"))
+    return HttpResponse(_aviso(gettext("%(nombre)s quedó en la papelera") % {"nombre": a.nombre}))
 
 
 @login_required
@@ -311,7 +313,7 @@ def cambiar_dueno(request, codigo):
         servicios.reasignar(t, persona, request.user)
     except servicios.NoSePuede as exc:
         return HttpResponse(_aviso(str(exc), error=True))
-    r = HttpResponse(_aviso(f"{t.codigo}: ahora es de {persona or 'nadie'}"))
+    r = HttpResponse(_aviso(gettext("%(codigo)s: ahora es de %(persona)s") % {"codigo": t.codigo, "persona": persona or gettext("nadie")}))
     r["HX-Trigger"] = "tablero-cambio"
     return r
 
@@ -358,7 +360,7 @@ def taller_nueva(request):
         return HttpResponse(_aviso(str(exc), error=True))
     r = _render_tarjeta(request, t)
     r["HX-Retarget"] = f"#lista-{t.estado_taller}"  # va a la columna que eligió (Por hacer o Ideas)
-    r.write(_aviso(f"{t.codigo} creada"))
+    r.write(_aviso(gettext("%(codigo)s creada") % {"codigo": t.codigo}))
     return r
 
 

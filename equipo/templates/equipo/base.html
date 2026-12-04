@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="es-AR">
+{% load i18n %}{% get_current_language as IDIOMA %}<html lang="{{ IDIOMA|default:"es" }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,6 +20,7 @@
   <div class="principal">
     <header class="barra">
       {% include "equipo/parciales/_barra.html" %}
+      <div class="barra__acciones">{% include "equipo/parciales/_acciones_barra.html" %}</div>
     </header>
     <main>{% block contenido %}{% endblock %}</main>
   </div>
