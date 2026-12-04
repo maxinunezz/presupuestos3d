@@ -66,8 +66,8 @@
             <td>{{ r.name }}</td>
             <td>{{ r.material_type }}</td>
             <td class="num">{{ r.stock_kg }}</td>
-            <td class="num">$ {{ r.cost_per_kg }}</td>
-            <td class="num">$ {{ r.value }}</td>
+            <td class="num">{{ r.cost_per_kg }}</td>
+            <td class="num">{{ r.value }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="5" class="empty">{% translate "Sin filamentos para esta búsqueda." %}</td></tr>
@@ -77,7 +77,7 @@
             <td colspan="2">{% translate "TOTAL filamentos" %}</td>
             <td class="num">{{ fil_total_kg }} kg</td>
             <td class="num">—</td>
-            <td class="num">$ {{ fil_total_money }}</td>
+            <td class="num">{{ fil_total_money }}</td>
         </tr>
         {% endif %}
     </tbody>
@@ -104,8 +104,8 @@
             <td>{{ r.category }}</td>
             <td>{{ r.unit }}</td>
             <td class="num">{{ r.stock_quantity }}</td>
-            <td class="num">$ {{ r.cost_per_unit }}</td>
-            <td class="num">$ {{ r.value }}</td>
+            <td class="num">{{ r.cost_per_unit }}</td>
+            <td class="num">{{ r.value }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="empty">{% translate "Sin agregados para esta búsqueda." %}</td></tr>
@@ -115,7 +115,7 @@
             <td colspan="3">{% translate "TOTAL agregados" %}</td>
             <td class="num">{{ agg_total_qty }}</td>
             <td class="num">—</td>
-            <td class="num">$ {{ agg_total_money }}</td>
+            <td class="num">{{ agg_total_money }}</td>
         </tr>
         {% endif %}
     </tbody>
@@ -124,7 +124,7 @@
 
 {% if show_fil and show_agg %}
 <div class="grand-total">
-    {% translate "Valor total de inventario" %} {% if query %}{% translate "(filtrado)" %}{% endif %}: <b>$ {{ grand_total_money }}</b>
+    {% translate "Valor total de inventario" %} {% if query %}{% translate "(filtrado)" %}{% endif %}: <b>{{ grand_total_money }}</b>
 </div>
 {% endif %}
 

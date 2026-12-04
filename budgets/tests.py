@@ -1535,7 +1535,7 @@ class MetricasPanelMesDropdownTests(TestCase):
         resp = self.client.get(self.url, {"period": "month"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["selected_date_value"], hoy.strftime("%Y-%m"))
-        self.assertEqual(resp.context["facturacion"], "$ 1.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a01.000,00")
         # Desglose desplegable de "Costo de producción" (vive en Panel de
         # costos): el filamento usado aparece con sus gramos.
         resp_costos = self.client.get(
@@ -1550,7 +1550,7 @@ class MetricasPanelMesDropdownTests(TestCase):
         resp = self.client.get(self.url, {"period": "month", "date": "2026-03"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["selected_date_value"], "2026-03")
-        self.assertEqual(resp.context["facturacion"], "$ 2.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a02.000,00")
 
     def test_date_invalido_cae_al_mes_actual(self):
         hoy = timezone.localtime(timezone.now())
@@ -1609,7 +1609,7 @@ class MetricasVentasPaginaTests(TestCase):
         self.assertContains(resp, "Conversión")
         self.assertContains(resp, "Venta diaria promedio")
         self.assertContains(resp, "Productos más vendidos")
-        self.assertEqual(resp.context["facturacion"], "$ 1.000,00")
+        self.assertEqual(resp.context["facturacion"], "$\u00a01.000,00")
 
     def test_panel_de_ventas_orden_de_kpis(self):
         # Presupuestos aprobados primero, luego Facturación, Ticket, Conversión

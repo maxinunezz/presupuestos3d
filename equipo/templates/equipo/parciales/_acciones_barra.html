@@ -12,6 +12,7 @@
         {% endfor %}
     </select>
 </form>
+{% if cotizacion_vigente %}<span class="cotizacion" title="{% translate 'Los montos se guardan en pesos y se muestran en dólares con la cotización MEP del día' %}">{{ cotizacion_texto }}</span>{% endif %}
 {% if user.is_staff %}<div id="stock-bell" tabindex="0">
     <a class="bell-icon" href="{% url 'admin:inventory_filament_changelist' %}?low_stock=yes" title="Alertas de bajo stock">
         <i data-lucide="bell"></i>{% if low_stock_count %}<span class="bell-badge">{{ low_stock_count }}</span>{% endif %}

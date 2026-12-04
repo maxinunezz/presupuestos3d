@@ -23,6 +23,7 @@ from .models import (
     StockMovement,
     StockTotals,
 )
+from moneda.servicios import mostrar
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50), en línea con el resto del admin
@@ -280,8 +281,8 @@ class StockTotalsAdmin(admin.ModelAdmin):
                         "brand": f.brand,
                         "material_type": f.get_material_type_display(),
                         "stock_kg": _num(f.stock_grams / Decimal("1000"), 3),
-                        "cost_per_kg": _money(f.cost_per_kg),
-                        "value": _money(value),
+                        "cost_per_kg": mostrar(f.cost_per_kg),
+                        "value": mostrar(value),
                     }
                 )
 
@@ -299,8 +300,8 @@ class StockTotalsAdmin(admin.ModelAdmin):
                         "category": str(a.category),
                         "unit": a.get_unit_display(),
                         "stock_quantity": _num(a.stock_quantity),
-                        "cost_per_unit": _money(a.cost_per_unit),
-                        "value": _money(value),
+                        "cost_per_unit": mostrar(a.cost_per_unit),
+                        "value": mostrar(value),
                     }
                 )
 
@@ -313,10 +314,10 @@ class StockTotalsAdmin(admin.ModelAdmin):
             "agg_rows": agg_rows,
             "fil_total_grams": _num(fil_total_grams),
             "fil_total_kg": _num(fil_total_grams / Decimal("1000"), 3),
-            "fil_total_money": _money(fil_total_money),
+            "fil_total_money": mostrar(fil_total_money),
             "agg_total_qty": _num(agg_total_qty),
-            "agg_total_money": _money(agg_total_money),
-            "grand_total_money": _money(fil_total_money + agg_total_money),
+            "agg_total_money": mostrar(agg_total_money),
+            "grand_total_money": mostrar(fil_total_money + agg_total_money),
             "show_fil": show_fil,
             "show_agg": show_agg,
             **(extra_context or {}),
@@ -337,7 +338,7 @@ class CompraLineInline(admin.TabularInline):
         if not obj.pk:
             return "-"
         suffix = "/kg" if obj.filament_id else "/u"
-        return f"${obj.effective_unit_price}{suffix}"
+        return f"{mostrar(obj.effective_unit_price)}{suffix}"
 
     def get_readonly_fields(self, request, obj=None):
         # Una compra confirmada no se puede editar (ya impactó el inventario).
@@ -405,7 +406,7 @@ class CompraAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Total"))
     def total_display(self, obj):
-        return f"$ {_money(obj.total)}"
+        return mostrar(obj.total)
 
     @admin.display(description=_("Resumen de la compra"))
     def totals_summary(self, obj):
@@ -417,7 +418,7 @@ class CompraAdmin(admin.ModelAdmin):
             f"&nbsp;&nbsp;{line.item} × {line.quantity}"
             f"{'g' if line.filament_id else ''} "
             f"(${line.effective_unit_price}{'/kg' if line.filament_id else '/u'}): "
-            f"$ {_money(line.line_cost)}<br>"
+            f"{mostrar(line.line_cost)}<br>"
             for line in obj.lines.all()
         )
         estado = ""
@@ -430,7 +431,7 @@ class CompraAdmin(admin.ModelAdmin):
         total_label = gettext("TOTAL")
         return mark_safe(
             f"{rows or '&nbsp;&nbsp;' + no_lines + '<br>'}"
-            f"&nbsp;&nbsp;<b>{total_label}: $ {_money(obj.total)}</b>{estado}"
+            f"&nbsp;&nbsp;<b>{total_label}: {mostrar(obj.total)}</b>{estado}"
         )
 
     @admin.action(description=_("Confirmar compra(s) seleccionadas (suma stock)"))

@@ -535,6 +535,36 @@ msgstr "Restore this one"
 msgid "Todavía no hay versiones"
 msgstr "No versions yet"
 
+msgid "Cotización del dólar"
+msgstr "Dollar exchange rate"
+
+msgid "Cotizaciones del dólar"
+msgstr "Dollar exchange rates"
+
+msgid "Fecha"
+msgstr "Date"
+
+msgid "Venta (pesos por dólar)"
+msgstr "Sell (pesos per dollar)"
+
+msgid "Compra (pesos por dólar)"
+msgstr "Buy (pesos per dollar)"
+
+msgid "Día de mercado al que corresponde"
+msgstr "Market day it belongs to"
+
+msgid "Fuente"
+msgstr "Source"
+
+msgid "Hora de la fuente"
+msgstr "Source time"
+
+msgid "Guardada"
+msgstr "Saved"
+
+msgid "Los montos se guardan en pesos y se muestran en dólares con la cotización MEP del día"
+msgstr "Amounts are stored in pesos and shown in dollars using the day's MEP rate"
+
 msgid "%(nombre)s quedó en la papelera"
 msgstr "%(nombre)s was moved to the trash"
 
@@ -741,9 +771,6 @@ msgstr "Related budget"
 
 msgid "Nota"
 msgstr "Note"
-
-msgid "Fecha"
-msgstr "Date"
 
 msgid "Movimiento de stock"
 msgstr "Stock movement"

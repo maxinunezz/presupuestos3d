@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'gastos',
     'caja',
     'equipo',
+    'moneda',
 ]
 
 MIDDLEWARE = [
@@ -185,6 +186,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.i18n',
                 'inventory.context_processors.low_stock_alerts',
+                'moneda.context_processors.cotizacion',
             ],
         },
     },

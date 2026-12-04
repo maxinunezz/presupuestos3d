@@ -35,6 +35,7 @@ from django.utils.translation import gettext, gettext_lazy as _
 
 from .metrics import PERIODS, _money, _period_range_str, _qty, make_buckets  # noqa: F401 (reexport de formato)
 from .models import PedidoOnline
+from moneda.servicios import para_grafico
 
 ZERO = Decimal("0")
 
@@ -176,7 +177,7 @@ def template_context(m: dict) -> dict:
 
     fact_chart = {
         "labels": [s["label"] for s in m["serie"]],
-        "data": [float(s["total"]) for s in m["serie"]],
+        "data": [para_grafico(s["total"]) for s in m["serie"]],
     }
     return {
         # `_metrics_base.html` (compartida con Métricas/Panel de ventas/Panel

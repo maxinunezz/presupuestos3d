@@ -56,6 +56,7 @@ from .pdf import (
     render_metrics_pdf,
     render_presupuesto_pdf,
 )
+from moneda.servicios import mostrar
 
 # Los campos de cantidad/precio (DecimalField) aceptan tanto coma como punto
 # para los decimales (ej: 8500,50 u 8500.50).
@@ -213,11 +214,11 @@ class PiezaFilamentLineInline(admin.TabularInline):
     def precio_actual_display(self, obj):
         if not obj or not obj.filament_id:
             return "-"
-        return f"${obj.filament.cost_per_gram}/g"
+        return f"{mostrar(obj.filament.cost_per_gram, 4)}/g"
 
     @admin.display(description=_("Costo de línea (por corrida)"))
     def line_cost_display(self, obj):
-        return f"${obj.line_cost}" if obj and obj.pk else "-"
+        return mostrar(obj.line_cost) if obj and obj.pk else "-"
 
 
 class ProductoPiezaInline(admin.TabularInline):
@@ -508,7 +509,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
                 {
                     "label": label,
                     "count": len(ps),
-                    "total": f"$\u00a0{format_money(sum((p.total for p in ps), Decimal('0')))}",
+                    "total": mostrar(sum((p.total for p in ps), Decimal('0'))),
                 }
             )
         por_medio = []
@@ -521,12 +522,12 @@ class PanelVentasAdmin(admin.ModelAdmin):
                 {
                     "label": label,
                     "count": len(ps),
-                    "total": f"$\u00a0{format_money(sum((p.total for p in ps), Decimal('0')))}",
+                    "total": mostrar(sum((p.total for p in ps), Decimal('0'))),
                 }
             )
         return {
-            "total_cobrado": f"$\u00a0{format_money(cobrado)}",
-            "total_pendiente": f"$\u00a0{format_money(facturacion - cobrado)}",
+            "total_cobrado": mostrar(cobrado),
+            "total_pendiente": mostrar(facturacion - cobrado),
             "por_estado": por_estado,
             "por_medio": por_medio,
         }
@@ -581,7 +582,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Total pedido"))
     def total_display(self, obj):
-        return f"$\u00a0{format_money(obj.total)}"
+        return mostrar(obj.total)
 
     @admin.display(description=_("Producto"))
     def producto_display(self, obj):
@@ -601,7 +602,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
     def precio_unitario_display(self, obj):
         items = list(obj.items.all())
         if len(items) == 1:
-            return f"$\u00a0{format_money(items[0].effective_unit_price)}"
+            return mostrar(items[0].effective_unit_price)
         return "—"
 
     @admin.display(description=_("Aprobado el"), ordering="approved_at")
@@ -620,7 +621,7 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Beneficio"))
     def beneficio_display(self, obj):
-        return f"$\u00a0{format_money(obj.profit_total)}"
+        return mostrar(obj.profit_total)
 
     def _costo_componente(self, obj, campo):
         """Suma, sobre todos los ítems del pedido, un componente del costo
@@ -641,19 +642,19 @@ class PanelVentasAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Material"))
     def material_display(self, obj):
-        return f"$\u00a0{format_money(self._costo_componente(obj, 'material'))}"
+        return mostrar(self._costo_componente(obj, 'material'))
 
     @admin.display(description=_("Mano de obra"))
     def labor_display(self, obj):
-        return f"$\u00a0{format_money(self._costo_componente(obj, 'labor'))}"
+        return mostrar(self._costo_componente(obj, 'labor'))
 
     @admin.display(description=_("Máquina"))
     def machine_display(self, obj):
-        return f"$\u00a0{format_money(self._costo_componente(obj, 'machine'))}"
+        return mostrar(self._costo_componente(obj, 'machine'))
 
     @admin.display(description=_("Extras (agregados)"))
     def extras_display(self, obj):
-        return f"$\u00a0{format_money(self._costo_componente(obj, 'extras'))}"
+        return mostrar(self._costo_componente(obj, 'extras'))
 
     @admin.display(description=_("Observaciones"))
     def observaciones_display(self, obj):
@@ -676,7 +677,7 @@ class ProductoAggregateLineInline(admin.TabularInline):
 
     @admin.display(description=_("Costo de línea"))
     def line_cost_display(self, obj):
-        return f"${obj.line_cost}" if obj.pk else "-"
+        return mostrar(obj.line_cost) if obj.pk else "-"
 
 
 class ProductoCanalPrecioInline(admin.TabularInline):
@@ -713,11 +714,11 @@ class ProductoCanalPrecioInline(admin.TabularInline):
 
     @admin.display(description=_("Gastos de venta"))
     def gastos_de_venta_display(self, obj):
-        return f"${obj.gastos_de_venta}" if obj.pk else "-"
+        return mostrar(obj.gastos_de_venta) if obj.pk else "-"
 
     @admin.display(description=_("Ganancia neta"))
     def ganancia_neta_display(self, obj):
-        return f"${obj.ganancia_neta}" if obj.pk else "-"
+        return mostrar(obj.ganancia_neta) if obj.pk else "-"
 
     @admin.display(description=_("Margen neto"))
     def margen_neto_display(self, obj):
@@ -1012,7 +1013,7 @@ class PedidoOnlineAdmin(admin.ModelAdmin):
             try:
                 subtotal = Decimal(str(cantidad)) * Decimal(str(precio_unit))
                 suma_items += subtotal
-                subtotal_display = f"$ {subtotal}"
+                subtotal_display = mostrar(subtotal)
             except (InvalidOperation, TypeError):
                 subtotal_display = "—"
 
@@ -1027,19 +1028,19 @@ class PedidoOnlineAdmin(admin.ModelAdmin):
                     margen_linea = margen_unit * Decimal(str(cantidad))
                     margen_total += margen_linea
                     items_con_costo += 1
-                    costo_display = f"$ {costo_unit}"
+                    costo_display = mostrar(costo_unit)
                     if precio_unit_dec > 0:
                         margen_pct = (margen_unit / precio_unit_dec * Decimal("100")).quantize(
                             Decimal("0.1")
                         )
-                        margen_display = f"$ {margen_linea} ({margen_pct}%)"
+                        margen_display = f"{mostrar(margen_linea)} ({margen_pct}%)"
                     else:
-                        margen_display = f"$ {margen_linea}"
+                        margen_display = mostrar(margen_linea)
                 except (InvalidOperation, TypeError):
                     pass
 
             filas.append(
-                (thumb, nombre, sku or "—", cantidad, f"$ {precio_unit}",
+                (thumb, nombre, sku or "—", cantidad, mostrar(precio_unit),
                  costo_display, margen_display, subtotal_display)
             )
 
@@ -1361,7 +1362,7 @@ class HistorialPedidoProducidoAdmin(admin.ModelAdmin):
                 (
                     item.get("quantity", "?"),
                     item.get("product_name", "?"),
-                    f"$ {item.get('unit_price', '?')}",
+                    mostrar(item.get('unit_price')),
                 )
                 for item in obj.items
             ),
@@ -1628,11 +1629,11 @@ class ProductoAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Costo/pieza"))
     def unit_cost_display(self, obj):
-        return f"${obj.unit_cost}"
+        return mostrar(obj.unit_cost)
 
     @admin.display(description=_("Precio/pieza"))
     def unit_price_display(self, obj):
-        return f"${obj.unit_price}"
+        return mostrar(obj.unit_price)
 
     @admin.display(description=_("Margen s/ precio"))
     def margin_on_price_display(self, obj):
@@ -1838,17 +1839,17 @@ class PresupuestoItemInline(admin.TabularInline):
     def precio_costeo_display(self, obj):
         if not obj or not obj.producto_id:
             return "-"
-        return f"${obj.producto.unit_price}"
+        return mostrar(obj.producto.unit_price)
 
     @admin.display(description=_("Precio unitario (congelado)"))
     def precio_unitario_display(self, obj):
         if not obj or not obj.pk:
             return gettext("Guardá para congelar el precio.")
-        return f"${obj.effective_unit_price}"
+        return mostrar(obj.effective_unit_price)
 
     @admin.display(description=_("Importe"))
     def line_total_display(self, obj):
-        return f"${obj.line_total}" if obj and obj.pk else "-"
+        return mostrar(obj.line_total) if obj and obj.pk else "-"
 
     def _pedido_online_origen(self, request, obj):
         """
@@ -2156,7 +2157,7 @@ class PresupuestoAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Total pedido"))
     def total_display(self, obj):
-        return f"${obj.total}"
+        return mostrar(obj.total)
 
     @admin.display(description=_("Entrega"))
     def due_date_display(self, obj):
@@ -2433,7 +2434,7 @@ class PresupuestoAdmin(admin.ModelAdmin):
             falta = obj.sena_faltante()
             if obj.para_stock or not falta:
                 return ""
-            return "&nbsp;&nbsp;" + gettext("Seña mínima para confirmar:") + f" ${falta:,.2f}"
+            return "&nbsp;&nbsp;" + gettext("Seña mínima para confirmar:") + " " + mostrar(falta)
         envio = (
             "&nbsp;&nbsp;" + gettext("Envío a cargo del cliente:") + f" ${obj.costo_envio}<br>"
             if obj.envio_cobrado_al_cliente and obj.costo_envio else ""

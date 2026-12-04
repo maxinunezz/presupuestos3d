@@ -7,13 +7,13 @@ register = template.Library()
 
 @register.filter
 def pesos(valor):
-    """18500.5 → «$ 18.501» (pesos sin centavos, punto de miles)."""
+    """18500.5 → «$ 18.501» (pesos sin centavos); en inglés, en dólares MEP (moneda.servicios.mostrar)."""
+    from moneda.servicios import mostrar
     try:
-        n = Decimal(str(valor))
+        Decimal(str(valor))
     except (InvalidOperation, TypeError, ValueError):
         return valor
-    signo = "-" if n < 0 else ""
-    return f"{signo}$ {abs(n):,.0f}".replace(",", ".")
+    return mostrar(valor, 0)
 
 
 # ---------------------------------------------------------------- marco común (pantallas nuevas y admin)

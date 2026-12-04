@@ -1516,6 +1516,13 @@ EQUIPO = {
     'Guardado. Roque lo usa desde su próximo mensaje': 'Saved. Roque uses it from his next message on',
     'Última edición': 'Last edited', 'Guardar': 'Save', 'Versiones': 'Versions', 'Volver a esta': 'Restore this one',
     'Todavía no hay versiones': 'No versions yet',
+    # moneda (cotización del dólar MEP)
+    'Cotización del dólar': 'Dollar exchange rate', 'Cotizaciones del dólar': 'Dollar exchange rates',
+    'Fecha': 'Date', 'Venta (pesos por dólar)': 'Sell (pesos per dollar)', 'Compra (pesos por dólar)': 'Buy (pesos per dollar)',
+    'Día de mercado al que corresponde': 'Market day it belongs to', 'Fuente': 'Source', 'Hora de la fuente': 'Source time',
+    'Guardada': 'Saved',
+    'Los montos se guardan en pesos y se muestran en dólares con la cotización MEP del día':
+        'Amounts are stored in pesos and shown in dollars using the day\'s MEP rate',
     # avisos y errores
     '%(nombre)s quedó en la papelera': '%(nombre)s was moved to the trash',
     '%(codigo)s: ahora es de %(persona)s': '%(codigo)s: now belongs to %(persona)s', 'nadie': 'nobody',

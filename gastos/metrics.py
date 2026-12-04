@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 
 from .models import AreaResponsable, CategoriaGasto, Gasto, TopeGasto
+from moneda.servicios import mostrar, para_grafico
 
 ZERO = Decimal("0")
 
@@ -411,7 +412,7 @@ def build_gastos_metrics(year: int, month) -> dict:
 def _money(v) -> str:
     from budgets.pdf import format_money
 
-    return "$ " + format_money(v)
+    return mostrar(v)
 
 
 def _pct(v) -> str:
@@ -439,12 +440,12 @@ def _chart_segments(items) -> dict:
             continue
         if it["operativo"] > 0:
             labels.append(str(it["label"]))
-            values.append(float(it["operativo"]))
+            values.append(para_grafico(it["operativo"]))
             color_index.append(idx)
             is_extra.append(False)
         if it["extraordinario"] > 0:
             labels.append(str(it["label"]))
-            values.append(float(it["extraordinario"]))
+            values.append(para_grafico(it["extraordinario"]))
             color_index.append(idx)
             is_extra.append(True)
         idx += 1
@@ -458,7 +459,7 @@ def template_context(m: dict) -> dict:
     area_chart = _chart_segments(m["areas"])
     serie_chart = {
         "labels": [s["label"] for s in m["serie"]],
-        "data": [float(s["total"]) for s in m["serie"]],
+        "data": [para_grafico(s["total"]) for s in m["serie"]],
     }
 
     categorias = [
