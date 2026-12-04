@@ -57,6 +57,11 @@ class MovimientoCajaAdmin(admin.ModelAdmin):
         "origen_automatico",
     )
     list_filter = ("cuenta", "tipo", "estado", "origen_automatico")
+    # Autoguardado del listado (04/12/2026): estos cambios piden confirmación antes de guardarse.
+    autoguardado_confirmar = {"estado": {
+        "CONFIRMADO": _("Cambia el movimiento de caja: puede cambiar el saldo de la cuenta."),
+        "DESCARTADO": _("Cambia el movimiento de caja: puede cambiar el saldo de la cuenta."),
+    }}
     list_editable = ("cuenta", "estado")
     search_fields = ("concepto",)
     date_hierarchy = "fecha"

@@ -4,6 +4,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
+msgid "Cambia el estado del pedido: puede mover stock, plata y avisar al equipo."
+msgstr "This changes the order status: it may move stock and money and notify the team."
+
+msgid "Cambia el estado de cobro de la venta: puede mover la caja y las métricas."
+msgstr "This changes the payment status of the sale: it may affect cash and metrics."
+
+msgid "Cambia el estado del pedido online: puede mover stock y ventas."
+msgstr "This changes the online order status: it may move stock and sales."
+
+msgid "Cambia el estado del trabajo: puede descontar filamento y avanzar el pedido."
+msgstr "This changes the job status: it may use filament and advance the order."
+
+msgid "Cambia el movimiento de caja: puede cambiar el saldo de la cuenta."
+msgstr "This changes the cash movement: it may change the account balance."
+
 msgid "Código correcto. Ahora elegí tu contraseña nueva"
 msgstr "Code is correct. Now choose your new password"
 

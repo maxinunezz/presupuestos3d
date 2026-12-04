@@ -307,6 +307,11 @@ class ProductionJobAdmin(admin.ModelAdmin):
     # explícito y el admin caía en el orden del modelo (por máquina), por eso
     # la lista se veía "desordenada" sin relación con cuándo entró cada pedido.
     ordering = ("created_at",)
+    # Autoguardado del listado (04/12/2026): estos cambios piden confirmación antes de guardarse.
+    autoguardado_confirmar = {"status": {
+        "DONE": _("Cambia el estado del trabajo: puede descontar filamento y avanzar el pedido."),
+        "CANCELLED": _("Cambia el estado del trabajo: puede descontar filamento y avanzar el pedido."),
+    }}
     list_editable = ("machine", "order", "status")
     list_filter = ("machine", "status", "producto__diseno_listo")
     search_fields = ("producto__name", "pieza__name", "presupuesto__client_name")

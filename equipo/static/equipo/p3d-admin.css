@@ -446,3 +446,10 @@ body.p3d-admin .boton-tema { display: grid; place-items: center; width: 44px; he
   body.p3d-admin #header > #stock-bell .bell-icon { width: 50px; height: 50px; }
   body.p3d-admin #header > #stock-bell .bell-dropdown { left: auto; right: 0; top: 50px; }
 }
+
+/* Autoguardado de los listados (04/12): sin botón «Guardar»; la celda muestra que guarda, que guardó o el error */
+body.p3d-admin.autoguardado #changelist-form input[name="_save"],
+body.p3d-admin.autoguardado #changelist-form button[name="_save"] { display: none; }
+body.p3d-admin #result_list td.autoguardado--guardando { opacity: .55; transition: opacity .15s; }
+body.p3d-admin #result_list td.autoguardado--ok :is(input, select) { box-shadow: 0 0 0 2px var(--listo-p) !important; transition: box-shadow .2s; }
+body.p3d-admin #result_list td.autoguardado--error :is(input, select) { box-shadow: 0 0 0 2px var(--alerta-p) !important; }

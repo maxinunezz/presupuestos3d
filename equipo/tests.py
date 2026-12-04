@@ -589,3 +589,52 @@ class ConfiguracionYBarraTests(_Base):
     def test_configuracion_solo_staff(self):
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get("/configuracion/").status_code, 404)
+
+
+class AutoguardadoListadosTests(_Base):
+    """Listados con campos editables: el JS guarda cada cambio solo; el servidor le dice qué cambios confirmar."""
+
+    def test_presupuestos_trae_las_confirmaciones_y_el_js(self):
+        import json
+        self._pedido()
+        self.client.force_login(self.maxi)
+        html = self.client.get("/admin/budgets/presupuesto/").content.decode()
+        self.assertIn("equipo/p3d", html)
+        datos = json.loads(html.split('id="autoguardado-confirmar" type="application/json">')[1].split("</script>")[0])
+        self.assertEqual(set(datos["status"]), {"APPROVED", "COMPLETED", "CANCELLED"})
+        self.assertIn('name="_save"', html)  # el botón sigue en la página (sin JS); el JS lo esconde
+
+    def test_listado_sin_confirmaciones_no_trae_el_bloque(self):
+        self.client.force_login(self.maxi)
+        html = self.client.get("/admin/inventory/filament/").content.decode()
+        self.assertNotIn("autoguardado-confirmar", html)
+
+    def test_guardar_una_fila_como_lo_manda_el_js(self):
+        """El JS manda el formulario entero con _save: Django guarda solo la fila que cambió."""
+        self.client.force_login(self.maxi)
+        otro = Filament.objects.create(brand="H", material_type="PLA", color="Azul", cost_per_kg=Decimal("9000"),
+                                       stock_grams=Decimal("500"), min_stock=Decimal("100"))
+        r = self.client.get("/admin/inventory/filament/")
+        form = r.context["cl"].formset
+        datos = {"_save": "Guardar"}
+        for k, v in form.management_form.initial.items():
+            datos[f"form-{k}"] = v
+        for i, f in enumerate(form.forms):
+            datos[f"form-{i}-id"] = f.instance.pk
+            for nombre in form.forms[0].fields:
+                if nombre == "id":
+                    continue
+                v = f.initial.get(nombre, getattr(f.instance, nombre))
+                if isinstance(v, bool):
+                    if v:
+                        datos[f"form-{i}-{nombre}"] = "on"
+                else:
+                    datos[f"form-{i}-{nombre}"] = v
+            if f.instance.pk == otro.pk:
+                datos[f"form-{i}-min_stock"] = "250"
+        r = self.client.post("/admin/inventory/filament/", datos, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(r.status_code, 302)
+        otro.refresh_from_db()
+        self.fil.refresh_from_db()
+        self.assertEqual(otro.min_stock, Decimal("250"))
+        self.assertEqual(self.fil.cost_per_kg, Decimal("10000"))
