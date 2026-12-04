@@ -181,6 +181,72 @@ msgstr "Change the order status"
 msgid "Cambiar la etapa de diseño de un producto"
 msgstr "Change a product's design stage"
 
+msgid "Roque AI"
+msgstr "Roque AI"
+
+msgid "Registros"
+msgstr "Logs"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Producción"
+msgstr "Production"
+
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Ventas y Presupuestos"
+msgstr "Sales & Quotes"
+
+msgid "Inventario y Compras"
+msgstr "Inventory & Purchases"
+
+msgid "Otros"
+msgstr "Other"
+
+msgid "General"
+msgstr "General"
+
+msgid "Costos"
+msgstr "Costs"
+
+msgid "Movimientos"
+msgstr "Movements"
+
+msgid "Cuentas"
+msgstr "Accounts"
+
+msgid "Registro de clientes"
+msgstr "Customer registry"
+
+msgid "Pedidos"
+msgstr "Orders"
+
+msgid "Historial de ventas"
+msgstr "Sales history"
+
+msgid "Topes de gasto"
+msgstr "Expense limits"
+
+msgid "Maquinaria"
+msgstr "Machinery"
+
+msgid "Categorías de herramientas"
+msgstr "Tool categories"
+
+msgid "Categorías de agregados"
+msgstr "Add-on categories"
+
+msgid "Roque AI todavía no está conectado a Roque. Lo activa IT"
+msgstr "Roque AI is not connected to Roque yet. IT turns it on"
+
+msgid "En «Producción» cada tarjeta es un pedido. La etapa sale del pedido real: no se arrastra a cualquier columna."
+msgstr "In «Production» each card is an order. Its stage comes from the real order: you can't drag it to any column."
+
+msgid "«Tareas» (lo que no es de un pedido) está ordenado por área: Diseño, Marketing y Contenido, Administración, IT y Mantenimiento. Arrastrando una tarjeta a otra columna le cambiás el área. El estado (Idea, Por hacer, En curso, Hecha) está en la tarjeta: se cambia desde la ficha y se filtra arriba."
+msgstr "«Tasks» (anything that isn't an order) is sorted by area: Design, Marketing & Content, Administration, IT and Maintenance. Dragging a card to another column changes its area. The status (Idea, To do, In progress, Done) is on the card: change it from the card details and filter it at the top."
+
 msgid "Sin área"
 msgstr "No area"
 
@@ -219,9 +285,6 @@ msgstr "Order #%(pk)s confirmed without the full deposit: $%(falta)s missing."
 
 msgid "Seña pendiente (50%):"
 msgstr "Pending deposit (50%):"
-
-msgid "Tareas"
-msgstr "Tasks"
 
 msgid "Varios"
 msgstr "Misc"
@@ -956,9 +1019,6 @@ msgstr "Inventory"
 
 msgid "Presupuestos"
 msgstr "Budgets"
-
-msgid "Producción"
-msgstr "Production"
 
 msgid "Gastos"
 msgstr "Expenses"
@@ -2649,9 +2709,6 @@ msgstr "By payment method"
 
 msgid "PANEL DE VENTAS (cobros)"
 msgstr "SALES PANEL (payments)"
-
-msgid "Pedidos"
-msgstr "Orders"
 
 msgid "Sin especificar"
 msgstr "Not specified"
