@@ -198,7 +198,7 @@ def inicio(request):
         from budgets.models import Producto
         sin_presupuesto = list(Producto.objects.filter(
             estado_diseno=Producto.EstadoDiseno.LISTO, is_active=True, presupuesto_items__isnull=True,
-            created_at__gte=timezone.now() - timedelta(days=60)).order_by("-updated_at")[:8])
+            created_at__gte=timezone.now() - timedelta(days=14)).order_by("-updated_at")[:8])
     stock_bajo = []
     if request.user.is_staff:
         from django.db.models import F
