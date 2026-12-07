@@ -31,7 +31,7 @@
   .lbl--zona { font-size: 14px; font-weight: 700; padding: 4px 12px; display: flex; gap: 6px; align-items: center; }
   .lbl--zona i { width: 9px; height: 9px; border-radius: 50%; background: var(--p); display: inline-block; }
   .lbl--maq { font-size: 12.5px; line-height: 1.35; border-radius: 10px; padding: 5px 10px; text-align: center; }
-  .lbl--maq small { display: block; font-weight: 500; color: var(--texto-2); max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  .lbl--maq small { display: block; font-weight: 500; color: var(--texto-2); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
   .lbl--maq.lbl--amar small, .lbl--maq.lbl--rojo small { color: inherit; }
   aside { border-left: 1px solid var(--borde); background: var(--tarjeta); padding: 18px 20px; overflow: auto; }
   aside h2 { margin: 4px 0 10px; font-size: 19px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
@@ -351,10 +351,10 @@ function actualizarImpresoras(maquinas) {
     if (!impresoras[i]) impresoras[i] = impresora(i, m);
     const im = impresoras[i]; im.d = m;
     im.funda.visible = !m.activa; im.pieza.visible = !!m.imprimiendo; im.cabezal.visible = m.activa;
-    const el = im.lbl.element, nombre = FAB.esc(m.nombre);
+    const el = im.lbl.element, nombre = FAB.esc(m.nombre.split(" ")[0]);   // «A1N1 Bambu Lab» → «A1N1»
     if (!m.activa) { el.className = "lbl lbl--maq"; el.innerHTML = `${nombre}<small>Apagada</small>`; }
     else if (m.imprimiendo) { el.className = "lbl lbl--maq"; el.innerHTML =
-      `${nombre} · imprimiendo<small>${FAB.esc(FAB.corto(m.imprimiendo.titulo))} · ${m.imprimiendo.hechas}/${m.imprimiendo.corridas}</small>`; }
+      `${nombre} · imprimiendo<small>${FAB.esc(FAB.corto(m.imprimiendo.titulo).replace(/ \(.*$/, ""))} · ${m.imprimiendo.hechas}/${m.imprimiendo.corridas}</small>`; }
     else if (m.cola) { el.className = "lbl lbl--maq lbl--amar"; el.innerHTML = `${nombre} · ${m.cola} en cola<small>Sin arrancar</small>`; }
     else { el.className = "lbl lbl--maq"; el.innerHTML = `${nombre}<small>Libre</small>`; }
   });
@@ -372,6 +372,28 @@ function encuadrar() {
 }
 addEventListener("resize", encuadrar); encuadrar();
 
+// Ningún cartel encima de otro: se miden en pantalla y, si dos se pisan, el de más arriba sube lo justo.
+// Se usa la propiedad CSS `translate` (el renderer de etiquetas maneja `transform`, así no se pisan entre sí).
+let ultimoAcomodo = 0;
+function acomodarEtiquetas() {
+  const items = [...document.querySelectorAll("#etiquetas .lbl")].filter(el => el.offsetParent && el.style.display !== "none")
+    .map(el => { const r = el.getBoundingClientRect(), dy = parseFloat(el.dataset.dy || 0);
+                 return {el, x1: r.left - 3, x2: r.right + 3, y1: r.top - dy - 2, y2: r.bottom - dy + 2}; });
+  items.sort((a, b) => b.y2 - a.y2);   // de abajo hacia arriba: los de abajo quedan quietos
+  const puestos = [];
+  for (const it of items) {
+    let dy = 0, choca = true, vueltas = 0;
+    while (choca && vueltas++ < 40) {
+      choca = false;
+      for (const p of puestos) {
+        if (it.x1 < p.x2 && it.x2 > p.x1 && it.y1 + dy < p.y2 && it.y2 + dy > p.y1) { dy = Math.min(dy, p.y1 - it.y2); choca = true; }
+      }
+    }
+    puestos.push({x1: it.x1, x2: it.x2, y1: it.y1 + dy, y2: it.y2 + dy});
+    if (Math.abs(dy - parseFloat(it.el.dataset.dy || 0)) > 0.5) { it.el.dataset.dy = dy; it.el.style.translate = `0 ${Math.round(dy)}px`; }
+  }
+}
+
 const DUR = 2600;
 const suave = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function cuadro(ahora) {
@@ -387,6 +409,7 @@ function cuadro(ahora) {
     im.pieza.scale.y = 1 + 30 * ((ahora / 20000) % 1);
   }
   renderer.render(escena, camara); etiquetas.render(escena, camara);
+  if (ahora - ultimoAcomodo > 250) { ultimoAcomodo = ahora; acomodarEtiquetas(); }
   requestAnimationFrame(cuadro);
 }
 requestAnimationFrame(cuadro);
