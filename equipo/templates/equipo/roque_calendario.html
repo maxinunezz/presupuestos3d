@@ -1,0 +1,26 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Calendario" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Roque AI" %}</h1><p>{% translate "Tu agenda de Google y tus tarjetas con fecha. Solo la ves vos" %}.</p></div>
+  {% if chat_estado == "ok" %}<button class="btn btn--principal" data-accion="abrir" data-destino="acordame"><i data-lucide="bell-plus"></i>{% translate "Acordame…" %}</button>{% endif %}</div>
+{% include "equipo/parciales/_pestanas_roque.html" with pestana="calendario" %}
+{% if chat_estado == "sin_config" %}<div class="bloque vacio"><span class="ico"><i data-lucide="plug"></i></span>{% translate "Roque AI todavía no está conectado a Roque. Lo activa IT" %}.</div>
+{% elif chat_estado == "sin_telegram" %}<div class="bloque vacio"><span class="ico"><i data-lucide="link"></i></span>{% translate "Tu usuario todavía no está unido a tu Telegram. Pedíselo a IT (Equipo → Personas)" %}.</div>
+{% endif %}
+<div id="calendario" hx-get="/roque/calendario/datos/" hx-trigger="load, calendario-cambio from:body" hx-swap="innerHTML">
+  <div class="chat__cargando"><span class="ico"><i data-lucide="loader-circle"></i></span>{% translate "Trayendo tu agenda…" %}</div>
+</div>
+<dialog id="acordame"><h3>{% translate "Acordame…" %}</h3>
+  <form hx-post="/roque/calendario/nuevo/" hx-swap="none" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('dialog').close()}" style="display:grid;gap:14px">
+    <div class="campo"><label>{% translate "Qué" %}</label><input class="entrada" name="titulo" required placeholder="{% translate "Ej.: pagar el monotributo" %}"></div>
+    <div class="campo-fila">
+      <div class="campo"><label>{% translate "Día" %}</label><input class="entrada" type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required></div>
+      <div class="campo"><label>{% translate "Hora (vacío = todo el día)" %}</label><input class="entrada" type="time" name="hora"></div>
+    </div>
+    <div class="campo"><label>{% translate "Avisarme" %}</label><select class="entrada" name="aviso_min">
+      <option value="0">{% translate "A la hora" %}</option><option value="10">{% translate "10 minutos antes" %}</option>
+      <option value="60">{% translate "1 hora antes" %}</option><option value="1440">{% translate "1 día antes" %}</option></select></div>
+    <p class="entrar__chico" style="text-align:left">{% translate "Se anota en tu Google Calendar y Roque te escribe por Telegram a la hora del aviso." %}</p>
+    <div class="pie"><button type="button" class="btn btn--fantasma" data-accion="cerrar">{% translate "Cancelar" %}</button><button class="btn btn--principal">{% translate "Anotar" %}</button></div>
+  </form></dialog>
+{% endblock %}

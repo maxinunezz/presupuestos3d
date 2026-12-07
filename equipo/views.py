@@ -44,6 +44,7 @@ def _menu(request, activo):
                    {"clave": "instrucciones", "nombre": "Instrucciones", "url": "/kanban/instrucciones/"}]},
         {"clave": "roque", "nombre": "Roque AI", "url": "/roque/", "icono": "bot",
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
+                   {"clave": "roque_calendario", "nombre": "Calendario", "url": "/roque/calendario/"},
                    {"clave": "roque_registro", "nombre": "Registros", "url": "/roque/registro/"}]},
     ]
     roque = propio[2]["hijos"]
@@ -537,3 +538,13 @@ def roque_registro(request):
     from . import roque_chat
     return render(request, "equipo/roque_registro.html",
                   _ctx(request, "roque_registro", **roque_chat.contexto_registro(request)))
+
+
+@login_required
+def roque_calendario(request):
+    """Roque AI → Calendario (05/12/2026): tu agenda de Google + tus tarjetas con fecha. La agenda la trae el
+    navegador apenas carga la página (/roque/calendario/datos/), porque Google puede tardar."""
+    from . import roque_chat
+
+    return render(request, "equipo/roque_calendario.html",
+                  _ctx(request, "roque_calendario", hoy=timezone.localdate(), **roque_chat.contexto_calendario(request)))

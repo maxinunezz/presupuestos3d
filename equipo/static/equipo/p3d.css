@@ -450,3 +450,44 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
 .kanban .tarjeta__cab .chip-estado { display: inline-flex; padding: 2px 10px; font-size: 12.5px; margin-left: auto; }
 .acciones--area { align-items: center; flex-wrap: wrap; }
 .acciones__rotulo { color: var(--texto-2); font-size: 14px; margin-right: 4px; }
+/* Roque AI → Calendario (05/12) */
+.cal__barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
+.cal__nav { display: flex; align-items: center; gap: 6px; }
+.cal__nav .btn { min-height: 40px; padding: 0 12px; }
+.cal__titulo { font-size: 18px; margin-left: 8px; }
+.cal__leyenda { display: flex; gap: 16px; flex-wrap: wrap; color: var(--texto-2); font-size: 13.5px; margin-bottom: 12px; }
+.cal__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+[data-tipo="google"] { --p: var(--imprimiendo-p); --f: var(--imprimiendo-f); --t: var(--imprimiendo-t); }
+[data-tipo="recordatorio"] { --p: var(--confirmar-p); --f: var(--confirmar-f); --t: var(--confirmar-t); }
+[data-tipo="kanban"] { --p: var(--diseno-p); --f: var(--diseno-f); --t: var(--diseno-t); }
+.cal { display: grid; gap: 10px; }
+.cal--semana { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal--mes { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal__cab { text-align: center; color: var(--texto-3); font-size: 13px; padding: 4px 0; }
+.cal__dia { background: var(--tarjeta); border-radius: 16px; box-shadow: var(--sombra); padding: 10px; min-height: 140px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cal--mes .cal__dia { min-height: 108px; border-radius: 12px; padding: 8px; }
+.cal__dia--hoy { outline: 2px solid var(--oscuro); outline-offset: -2px; }
+.cal__dia--fuera { opacity: .45; }
+.cal__fecha { display: flex; align-items: baseline; gap: 8px; color: var(--texto-2); font-size: 13px; }
+.cal__fecha b { font-size: 20px; color: var(--texto); }
+.cal--mes .cal__fecha b { font-size: 15px; }
+.cal__item { display: flex; align-items: flex-start; gap: 4px; background: var(--f); color: var(--t); border-radius: 10px; padding: 6px 8px; font-size: 13.5px; line-height: 1.3; min-width: 0; }
+.cal--mes .cal__item { padding: 3px 6px; font-size: 12px; border-radius: 7px; }
+.cal__item a { color: inherit; text-decoration: none; flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; gap: 5px; align-items: baseline; }
+.cal--mes .cal__item a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.cal__item .punto { flex: none; width: 7px; height: 7px; border-radius: 99px; background: var(--p); transform: translateY(-1px); }
+.cal--mes .cal__item .punto { display: inline-block; margin-right: 4px; }
+.cal__item small { font-weight: 600; }
+.cal__borrar { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; opacity: .6; }
+.cal__borrar:hover { opacity: 1; }
+.cal__vacio { color: var(--texto-3); margin: 0; font-size: 13px; }
+.cal__mas { border: 0; background: none; color: var(--texto-2); font-size: 12px; cursor: pointer; text-align: left; padding: 0 4px; }
+.ico-xs { width: 13px; height: 13px; }
+.campo-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) {
+  .cal--semana { grid-template-columns: 1fr; }
+  .cal--semana .cal__dia { min-height: 0; }
+  .cal--mes { gap: 3px; }
+  .cal--mes .cal__dia { min-height: 64px; padding: 4px; }
+  .cal--mes .cal__item a { font-size: 10.5px; }
+}

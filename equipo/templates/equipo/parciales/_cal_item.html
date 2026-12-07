@@ -1,0 +1,5 @@
+{% load i18n %}<div class="cal__item" data-tipo="{{ i.tipo }}"{% if i.tipo == "kanban" %} data-etapa="{{ i.color }}"{% endif %}>
+  {% if i.tipo == "kanban" %}<a href="/kanban/{{ i.codigo }}/"><span class="punto"></span>{% if not corto %}<small>{{ i.codigo }}</small> {% endif %}{{ i.titulo }}</a>
+  {% else %}<a href="{{ i.link|default:'#' }}" target="_blank" rel="noopener"><span class="punto"></span>{% if i.hora %}<small>{{ i.hora }}</small> {% endif %}{% if i.tipo == "recordatorio" %}<i data-lucide="bell" class="ico-xs"></i>{% endif %}{{ i.titulo }}</a>
+  {% if i.tipo == "recordatorio" and not corto %}<button class="cal__borrar" title="{% translate "Borrar recordatorio" %}" hx-post="/roque/calendario/borrar/" hx-vals='{"evento_id": "{{ i.evento_id }}"}' hx-swap="none" hx-confirm="{% translate "Se borra de tu Google Calendar" %}." data-titulo="{% translate "¿Borrar el recordatorio?" %}" data-si="{% translate "Borrar" %}"><i data-lucide="x" class="ico-xs"></i></button>{% endif %}{% endif %}
+</div>
