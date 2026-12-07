@@ -73,7 +73,9 @@ def impresoras_accion(request, job_id, clave):
         raise Http404
     job_admin = admin.site._registry[ProductionJob]
     with transaction.atomic():
-        job = get_object_or_404(ProductionJob.objects.select_for_update()
+        # of=("self",): Postgres no deja bloquear las tablas unidas que pueden venir vacías (presupuesto, pieza…).
+        # SQLite ignora el bloqueo, por eso las pruebas locales no lo veían (error 500 en la prueba, 07/12/2026).
+        job = get_object_or_404(ProductionJob.objects.select_for_update(of=("self",))
                                 .select_related("presupuesto", "producto", "pieza", "machine"), pk=job_id)
         nombre = job.history_title()
         if job.status not in ABIERTOS:
