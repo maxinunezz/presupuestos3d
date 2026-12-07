@@ -38,7 +38,8 @@ def _trabajo(job):
 def maquinas():
     """Cada máquina (activas primero) con su trabajo en curso y lo que sigue en la cola."""
     jobs = (ProductionJob.objects.filter(status__in=ABIERTOS, machine__isnull=False)
-            .select_related("presupuesto", "producto", "pieza", "machine").order_by("order", "id"))
+            .select_related("presupuesto", "producto", "pieza", "machine")
+            .order_by("presupuesto__prioridad", "order", "id"))  # mismo orden que el planificador (prioridad del cliente)
     por_maquina = {}
     for j in jobs:
         por_maquina.setdefault(j.machine_id, []).append(j)
