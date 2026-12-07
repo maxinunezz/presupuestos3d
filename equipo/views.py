@@ -41,6 +41,7 @@ def _menu(request, activo):
                    {"clave": "taller", "nombre": "Tareas", "url": "/taller/",
                     "contador": Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True)
                                                .exclude(estado_taller__in=["hecha", "idea"]).count()},
+                   {"clave": "impresoras", "nombre": "Impresoras", "url": "/impresoras/"},
                    {"clave": "instrucciones", "nombre": "Instrucciones", "url": "/kanban/instrucciones/"}]},
         {"clave": "roque", "nombre": "Roque AI", "url": "/roque/", "icono": "bot",
          "hijos": [{"clave": "roque", "nombre": "Chat", "url": "/roque/"},
@@ -48,6 +49,9 @@ def _menu(request, activo):
                    {"clave": "roque_registro", "nombre": "Registros", "url": "/roque/registro/"}]},
     ]
     roque = propio[2]["hijos"]
+    from .impresoras import puede_ver as _ve_impresoras
+    if not _ve_impresoras(u):
+        propio[1]["hijos"] = [h for h in propio[1]["hijos"] if h["clave"] != "impresoras"]
     secciones, config_url = [], None
     if u.is_staff:
         for app in admin.site.get_app_list(request):

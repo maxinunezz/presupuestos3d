@@ -1,0 +1,48 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Impresoras" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Impresoras" %}</h1>
+  <p>{% translate "Tocá «Arrancó» cuando ponés a imprimir una pieza y «Terminó» cuando sale. Así el kanban y la oficina saben qué está pasando de verdad." %}</p></div>
+  <a class="btn btn--fantasma" href="/oficina/" target="_blank"><i data-lucide="tv"></i>{% translate "Ver la oficina" %}</a></div>
+
+{% for msg in messages %}<div class="tarjeta__alerta{% if msg.level_tag != 'error' and msg.level_tag != 'warning' %} tarjeta__alerta--ok{% endif %}" style="margin-bottom:14px">{{ msg }}</div>{% endfor %}
+
+<div class="impresoras">
+{% for x in maquinas %}
+  <section class="bloque impresora{% if not x.m.is_active %} impresora--apagada{% endif %}">
+    <h2><i data-lucide="printer"></i>{{ x.m.name }}
+      {% if not x.m.is_active %}<span class="chip-etapa">{% translate "Apagada" %}</span>
+      {% elif x.en_curso %}<span class="chip-etapa" data-etapa="imprimiendo">{% translate "Imprimiendo" %}</span>
+      {% else %}<span class="chip-etapa">{% translate "Quieta" %}</span>{% endif %}</h2>
+    {% if x.m.is_active %}<p class="impresora__resumen">{{ x.espera|length }} {% translate "en cola" %} · {{ x.horas_cola|floatformat:1 }} h</p>{% endif %}
+
+    {% for t in x.en_curso %}
+      <div class="trabajo trabajo--curso">
+        <div><b>{{ t.titulo }}</b><span>#{{ t.pedido }} · {{ t.cliente }} · {% translate "corrida" %} {{ t.hechas }}/{{ t.corridas }}</span></div>
+        {% if puede %}<div class="trabajo__botones">
+          {% if t.corridas > 1 %}<form method="post" action="/impresoras/{{ t.job.pk }}/corrida/">{% csrf_token %}
+            <button class="btn">{% translate "Terminó una corrida" %}</button></form>{% endif %}
+          <form method="post" action="/impresoras/{{ t.job.pk }}/termino/">{% csrf_token %}
+            <button class="btn btn--principal"><i data-lucide="check"></i>{% translate "Terminó" %}</button></form>
+        </div>{% endif %}
+      </div>
+    {% endfor %}
+
+    {% for t in x.espera %}
+      <div class="trabajo{% if not forloop.first %} trabajo--despues{% endif %}">
+        <div><b>{{ t.titulo }}</b><span>#{{ t.pedido }} · {{ t.cliente }} · {{ t.horas|floatformat:1 }} h</span></div>
+        {% if puede and forloop.first %}<div class="trabajo__botones">
+          <form method="post" action="/impresoras/{{ t.job.pk }}/arranco/">{% csrf_token %}
+            <button class="btn btn--principal"><i data-lucide="play"></i>{% translate "Arrancó" %}</button></form>
+        </div>{% endif %}
+      </div>
+    {% empty %}{% if not x.en_curso and x.m.is_active %}<p class="impresora__resumen">{% translate "Sin nada en cola." %}</p>{% endif %}
+    {% endfor %}
+  </section>
+{% endfor %}
+</div>
+
+{% if sin_maquina %}<section class="bloque"><h2><i data-lucide="circle-help"></i>{% translate "En cola sin máquina asignada" %}</h2>
+  {% for t in sin_maquina %}<div class="trabajo"><div><b>{{ t.titulo }}</b><span>#{{ t.pedido }} · {{ t.cliente }}</span></div></div>{% endfor %}
+  <p class="impresora__resumen"><a href="/admin/production/colaproduccion/">{% translate "Asignarles máquina en la cola" %}</a></p></section>{% endif %}
+{% endblock %}

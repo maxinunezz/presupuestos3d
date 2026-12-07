@@ -491,3 +491,18 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .cal--mes .cal__dia { min-height: 64px; padding: 4px; }
   .cal--mes .cal__item a { font-size: 10.5px; }
 }
+
+/* Impresoras (07/12/2026): «Arrancó» / «Terminó» a un toque */
+.tarjeta__alerta--ok { background: var(--listo-f); color: var(--listo-t); }
+.impresoras { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 18px; }
+.impresora--apagada { opacity: .6; }
+.impresora__resumen { color: var(--texto-2); font-size: 14.5px; margin: -6px 0 12px; }
+.trabajo { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+           padding: 12px 14px; border-radius: 12px; background: var(--hundido); margin-top: 10px; }
+.trabajo > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.trabajo span { color: var(--texto-2); font-size: 14px; }
+.trabajo--curso { background: var(--imprimiendo-f); color: var(--imprimiendo-t); }
+.trabajo--curso span { color: var(--imprimiendo-t); }
+.trabajo--despues { opacity: .75; }
+.trabajo__botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.trabajo__botones form { margin: 0; }

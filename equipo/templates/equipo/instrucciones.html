@@ -26,10 +26,10 @@
         <p>{% translate "Si un producto tiene el diseño listo pero no tiene presupuesto, no hay tarjeta: aparece en Inicio como «Diseño listo sin presupuesto» para cargarlo." %}</p></div></li>
       <li data-etapa="imprimir"><span class="punto"></span><div><b>{% translate "Para imprimir" %}</b>
         <p>{% translate "Las piezas ya están en la cola de impresión y todavía no empezó ninguna." %}</p>
-        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en Producción → Cola, tocar «Empezar» en un trabajo. La tarjeta pasa sola a Imprimiendo." %}</p></div></li>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en Kanban → Impresoras, tocar «Arrancó» cuando la pieza se pone a imprimir. La tarjeta pasa sola a Imprimiendo." %}</p></div></li>
       <li data-etapa="imprimiendo"><span class="punto"></span><div><b>{% translate "Imprimiendo" %}</b>
         <p>{% translate "Hay impresiones en curso o ya terminadas." %}</p>
-        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en la Cola, marcar cada trabajo como impreso («Corrida impresa» o «Pedido impreso»). Cuando están todos, la tarjeta pasa sola a Post-impresión." %}</p></div></li>
+        <p><b>{% translate "Para avanzar:" %}</b> {% translate "en Kanban → Impresoras, tocar «Terminó» (o «Terminó una corrida» si la pieza lleva varias). Cuando están todos, la tarjeta pasa sola a Post-impresión." %}</p></div></li>
       <li data-etapa="post"><span class="punto"></span><div><b>{% translate "Post-impresión" %}</b>
         <p>{% translate "Limpieza, armado, pintura y embalaje." %}</p>
         <p><b>{% translate "Para avanzar:" %}</b> {% translate "«Pasar a Listo para entregar» en la tarjeta (Lucas, Maxi o Dana)." %}</p></div></li>

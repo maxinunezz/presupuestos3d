@@ -161,7 +161,7 @@ def acciones(t, user):
             else:
                 out.append(Accion("al_cliente", "Mandar al cliente"))
     elif est.etapa in ("imprimir", "imprimiendo") and (user.is_staff and user.has_perm("production.view_productionjob")):
-        out.append(Accion("cola", "Ver la cola de impresión", url="/admin/production/colaproduccion/"))
+        out.append(Accion("cola", "Ir a Impresoras", url="/impresoras/"))
     elif est.etapa == "post" and puede(user, "equipo.terminar_post"):
         out.append(Accion("terminar_post", "Pasar a Listo para entregar", avanza=True))
     elif est.etapa == "listo" and puede(user, "equipo.entregar_pedido"):

@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import contrasena, roque_chat, views
+from . import contrasena, impresoras, roque_chat, views
 
 urlpatterns = [
     path("", views.inicio, name="inicio"),
@@ -22,6 +22,8 @@ urlpatterns = [
     path("comentario/<int:pk>/editar/", views.editar_comentario, name="comentario_editar"),
     path("adjunto/<int:pk>/papelera/", views.adjunto_papelera, name="adjunto_papelera"),
     path("archivo/<int:pk>/", views.archivo, name="archivo"),
+    path("impresoras/", impresoras.impresoras, name="impresoras"),
+    path("impresoras/<int:job_id>/<str:clave>/", impresoras.impresoras_accion, name="impresoras_accion"),
     path("taller/", views.taller, name="taller"),
     path("taller/nueva/", views.taller_nueva, name="taller_nueva"),
     path("taller/<str:codigo>/mover/<str:estado>/", views.taller_mover, name="taller_mover"),
