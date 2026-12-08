@@ -37,6 +37,11 @@
     <div><input class="entrada" id="unir-{{ v.codigo }}" name="pedido" inputmode="numeric" placeholder="{% translate "Ej.: 188" %}" required>
       <button class="btn"><i data-lucide="link"></i>{% translate "Unir al pedido" %}</button></div></form>{% endif %}{% endif %}
 
+  <section class="seccion"><h3><i data-lucide="alarm-clock"></i>{% translate "Recordatorios" %} <small class="recordatorios__solo-vos">{% translate "solo los ves vos" %}</small></h3>
+    <div id="recordatorios-{{ v.codigo }}" hx-get="/kanban/{{ v.codigo }}/recordatorios/" hx-trigger="load, recordatorios-cambio from:body">
+      <p class="recordatorios__vacio">{% translate "Trayendo tus recordatorios…" %}</p></div>
+  </section>
+
   <section class="seccion"><h3><i data-lucide="message-circle"></i>{% translate "Comentarios" %}</h3>
     <div class="comentarios" id="comentarios">{% for c in comentarios %}{% include "equipo/parciales/_comentario.html" %}{% empty %}<p style="color:var(--texto-3);margin:0" id="sin-comentarios">{% translate "Todavía no hay comentarios" %}.</p>{% endfor %}</div>
     <form class="nuevo-comentario" hx-post="/kanban/{{ v.codigo }}/comentar/" hx-target="#comentarios" hx-swap="beforeend" hx-on::after-request="if(event.detail.successful){this.reset();document.getElementById('sin-comentarios')?.remove()}">

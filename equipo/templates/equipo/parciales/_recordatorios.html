@@ -1,0 +1,29 @@
+{% load i18n %}{% if estado == "sin_config" %}<p class="recordatorios__vacio">{% translate "Roque no está conectado a presupuestos3d todavía." %}</p>
+{% elif estado == "sin_telegram" %}<p class="recordatorios__vacio">{% translate "Tu usuario no está unido a Telegram: pedíselo a IT para poder anotar recordatorios." %}</p>
+{% elif estado == "error" %}<p class="recordatorios__vacio">{% translate "No me pude conectar con Roque. Probá en un rato." %}</p>
+{% elif estado == "sin_google" %}<p class="recordatorios__vacio">{% translate "Conectá tu Google Calendar: escribile /google a Roque por Telegram y volvé a abrir la tarjeta." %}</p>
+{% else %}
+<ul class="recordatorios">
+  {% for r in recordatorios %}<li class="recordatorio{% if r.hecho or r.avisado %} recordatorio--pasado{% endif %}">
+    <div><b>{% if r.todo_el_dia %}{{ r.cuando|date:"D j/m" }} · {% translate "todo el día" %}{% else %}{{ r.cuando|date:"D j/m H:i" }}{% endif %}</b>
+      {% if r.hecho %}<span class="chip-etapa">{% translate "Hecho" %}</span>{% elif r.avisado %}<span class="chip-etapa">{% translate "Avisado" %}</span>{% endif %}
+      {% if r.observacion %}<span class="recordatorio__obs">{{ r.observacion }}</span>{% endif %}</div>
+    <form hx-post="/roque/calendario/borrar/" hx-swap="none" hx-confirm="{% translate "¿Borrar este recordatorio? También se borra de tu Google Calendar." %}" data-titulo="{% translate "Borrar recordatorio" %}" data-si="{% translate "Borrar" %}">
+      <input type="hidden" name="evento_id" value="{{ r.evento_id }}">
+      <button class="btn btn--fantasma btn--icono" aria-label="{% translate "Borrar" %}"><i data-lucide="trash-2"></i></button></form>
+  </li>{% empty %}<li class="recordatorios__vacio">{% translate "No tenés recordatorios en esta tarjeta." %}</li>{% endfor %}
+</ul>
+<details class="recordatorio__nuevo"><summary class="btn"><i data-lucide="plus"></i>{% translate "Agregar recordatorio" %}</summary>
+  <form hx-post="/kanban/{{ codigo }}/recordatorios/nuevo/" hx-swap="none" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('details').open=false}" style="display:grid;gap:12px;margin-top:12px">
+    <div class="campo-fila">
+      <div class="campo"><label>{% translate "Día" %}</label><input class="entrada" type="date" name="fecha" value="{% now 'Y-m-d' %}" required></div>
+      <div class="campo"><label>{% translate "Hora (vacío = todo el día)" %}</label><input class="entrada" type="time" name="hora"></div>
+    </div>
+    <div class="campo"><label>{% translate "Avisarme" %}</label><select class="entrada" name="aviso_min">
+      <option value="0">{% translate "A la hora" %}</option><option value="15">{% translate "15 minutos antes" %}</option>
+      <option value="60">{% translate "1 hora antes" %}</option><option value="1440">{% translate "1 día antes" %}</option></select></div>
+    <div class="campo"><label>{% translate "Observación (opcional)" %}</label><textarea class="entrada" name="observacion" rows="2" maxlength="1000" placeholder="{% translate "Ej.: llamar para confirmar la seña" %}"></textarea></div>
+    <p class="entrar__chico" style="text-align:left;margin:0">{% translate "Se anota solo en tu Google Calendar, con el link a esta tarjeta, y Roque te avisa por Telegram." %}</p>
+    <div><button class="btn btn--principal"><i data-lucide="alarm-clock"></i>{% translate "Anotar" %}</button></div>
+  </form></details>
+{% endif %}

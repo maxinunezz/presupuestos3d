@@ -972,3 +972,137 @@ class CalendarioTests(_Base):
         self.assertEqual(llamar.call_args.kwargs["data"]["aviso_min"], "10")
         with mock.patch("equipo.roque_chat._llamar", return_value={"conectado": False, "eventos": []}):
             self.assertContains(self.client.get("/roque/calendario/datos/"), "/google")
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x")
+class RecordatoriosTarjetaTests(_Base):
+    """08/12/2026: recordatorio desde la ficha de una tarjeta → Google Calendar de quien lo crea (vía Roque)."""
+
+    def setUp(self):
+        super().setUp()
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=222)
+        self.client.force_login(self.maxi)
+        self.t = servicios.crear_taller("Reparar Ender", self.maxi, dueno=Persona.objects.get(nombre="Maxi"))
+
+    def test_la_ficha_tiene_la_seccion(self):
+        self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/"), f'hx-get="/kanban/{self.t.codigo}/recordatorios/"')
+
+    def test_lista_solo_los_mios_de_esta_tarjeta(self):
+        from unittest import mock
+        datos = {"conectado": True, "recordatorios": [
+            {"evento_id": "e1", "titulo": "x", "cuando": "2026-12-09T13:00:00+00:00", "todo_el_dia": False,
+             "aviso_min": 0, "observacion": "Llamar por la seña", "avisado": False, "hecho": False}]}
+        with mock.patch("equipo.roque_chat._llamar", return_value=datos) as llamar:
+            r = self.client.get(f"/kanban/{self.t.codigo}/recordatorios/")
+        self.assertEqual(llamar.call_args.kwargs["params"], {"telegram_id": 222, "tarjeta": self.t.codigo})
+        self.assertContains(r, "Llamar por la seña")
+        self.assertContains(r, "10:00")   # 13 UTC = 10 en Buenos Aires
+        self.assertContains(r, 'name="evento_id" value="e1"')
+
+    def test_anotar_manda_titulo_observacion_y_link(self):
+        from unittest import mock
+        with mock.patch("equipo.roque_chat._llamar", return_value={"ok": True, "conectado": True}) as llamar:
+            r = self.client.post(f"/kanban/{self.t.codigo}/recordatorios/nuevo/",
+                                 {"fecha": "2026-12-09", "hora": "10:00", "aviso_min": "15", "observacion": "Ver repuesto"})
+        self.assertEqual(r["HX-Trigger"], "recordatorios-cambio")
+        d = llamar.call_args.kwargs["data"]
+        self.assertEqual((d["telegram_id"], d["tarjeta"], d["observacion"], d["aviso_min"]),
+                         (222, self.t.codigo, "Ver repuesto", "15"))
+        self.assertTrue(d["titulo"].startswith(f"{self.t.codigo} · Reparar Ender"))
+        self.assertTrue(d["link"].endswith(f"/kanban/{self.t.codigo}/"))
+
+    def test_sin_google_o_sin_telegram(self):
+        from unittest import mock
+        with mock.patch("equipo.roque_chat._llamar", return_value={"conectado": False}):
+            self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/recordatorios/"), "/google")
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=None)
+        with mock.patch("equipo.roque_chat._llamar") as llamar:
+            self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/recordatorios/"), "Telegram")
+            self.client.post(f"/kanban/{self.t.codigo}/recordatorios/nuevo/", {"fecha": "2026-12-09"})
+        llamar.assert_not_called()
+class ImpresorasYOficinaTests(_Base):
+    """07/12/2026: «Arrancó»/«Terminó» desde Impresoras y la oficina para la tele."""
+
+    def _confirmado(self):
+        p = self._pedido()
+        p.approve()
+        servicios.sincronizar(p)
+        return p
+
+    def test_arranco_pasa_el_pedido_a_imprimiendo(self):
+        p = self._confirmado()
+        self.assertEqual(self._etapa(p), "imprimir")
+        job = p.jobs.get()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/{job.pk}/arranco/")
+        self.assertEqual(r.status_code, 302)
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.PRINTING)
+        self.assertIsNotNone(job.started_at)
+        self.assertEqual(self._etapa(p), "imprimiendo")
+        self.client.post(f"/impresoras/{job.pk}/termino/")
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.DONE)
+        self.assertEqual(self._etapa(p), "post")
+
+    def test_sin_permiso_no_arranca(self):
+        job = self._confirmado().jobs.get()
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.post(f"/impresoras/{job.pk}/arranco/").status_code, 404)
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.PENDING)
+
+    def test_pantalla_impresoras(self):
+        self._confirmado()
+        self.client.force_login(self.maxi)
+        r = self.client.get("/impresoras/")
+        self.assertContains(r, "Arrancó")
+        self.assertContains(r, "Bambu")
+
+    def test_oficina_pide_sesion_o_token(self):
+        self.assertEqual(self.client.get("/oficina/datos.json").status_code, 403)
+        self.assertEqual(self.client.get("/oficina/").status_code, 302)
+        with override_settings(OFICINA_TOKEN="tele"):
+            self.assertEqual(self.client.get("/oficina/datos.json?k=otra").status_code, 403)
+            self.assertEqual(self.client.get("/oficina/datos.json?k=tele").status_code, 200)
+            self.assertEqual(self.client.get("/oficina/?k=tele").status_code, 200)
+
+    def test_oficina_datos_sin_montos(self):
+        from django.core.cache import cache
+        cache.delete("oficina_p3d")
+        p = self._confirmado()
+        self.client.force_login(self.otro)
+        d = self.client.get("/oficina/datos.json").json()
+        pedido = next(x for x in d["pedidos"] if x["codigo"] == self._tarjeta(p).codigo)
+        self.assertEqual(pedido["etapa"], "imprimir")
+        self.assertEqual(set(pedido), {"codigo", "etapa", "titulo", "cliente", "traba", "espera", "vencido", "fecha",
+                                       "dueno", "productos"})
+        self.assertEqual(d["maquinas"][0]["cola"], 1)
+        self.assertEqual(len(d["maquinas"][0]["lista"]), 1)
+        self.assertEqual([f["nombre"] for f in d["filamentos"]], ["PLA Rojo"])
+        self.assertNotIn(str(int(p.total)), str(d))
+
+    def test_cola_y_tablero_sin_botones_de_imprimir(self):
+        """08/12/2026: los trabajos se marcan solo en Impresoras; Cola y Tablero quedan para mirar y planificar."""
+        self._confirmado()
+        jefe = User.objects.create_superuser("jefe-cola", "j@x.com", "x")
+        self.client.force_login(jefe)
+        for url in ("/admin/production/colaproduccion/", "/admin/production/tablero/"):
+            html = self.client.get(url).content.decode()
+            self.assertIn('href="/impresoras/"', html, url)
+            self.assertNotIn("/empezar/", html, url)
+            self.assertNotIn("/marcar-impreso/", html, url)
+
+    def test_oficina_personajes_y_tareas(self):
+        """08/12/2026: cada persona va al puesto donde tiene más tarjetas; las tareas de Taller se listan por área."""
+        from django.core.cache import cache
+        cache.delete("oficina_p3d")
+        maxi = Persona.objects.get(nombre="Maxi")
+        servicios.crear_taller("Cambiar boquilla", self.otro, dueno=maxi)
+        self.client.force_login(self.otro)
+        d = self.client.get("/oficina/datos.json").json()
+        personas = {x["nombre"]: x for x in d["personas"]}
+        self.assertEqual((personas["Maxi"]["puesto"], personas["Maxi"]["tareas"]), ("taller", 1))
+        self.assertTrue(all(x["puesto"] == "mate" for n, x in personas.items() if n != "Maxi" and not x["pedidos"]))
+        tareas = [t for a in d["taller"] for t in a["tareas"]]
+        self.assertIn(("Cambiar boquilla", "Maxi"), [(t["titulo"], t["dueno"]) for t in tareas])

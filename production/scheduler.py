@@ -146,6 +146,52 @@ def recommend_machine(
     return Maquina.objects.get(pk=best_id), free
 
 
+def next_order(machine) -> int:
+    """Número de orden para un trabajo que se suma a la cola de `machine`: siempre al final (08/12/2026).
+
+    Antes se usaba la cantidad de trabajos abiertos de la máquina, y cuando se terminaban trabajos ese número quedaba
+    más bajo que el de trabajos más viejos: un pedido nuevo se colaba delante de uno aprobado antes.
+    """
+    from django.db.models import Max
+
+    from .models import ProductionJob
+
+    top = (ProductionJob.objects.filter(machine=machine, status__in=[ProductionJob.Status.PENDING,
+                                                                      ProductionJob.Status.PRINTING])
+           .aggregate(m=Max("order"))["m"])
+    return 0 if top is None else top + 1
+
+
+def assign_unassigned(now: datetime = None) -> list:
+    """Reparte solos los trabajos en cola que quedaron sin máquina (08/12/2026).
+
+    Pasa cuando se apaga una máquina, cuando deja de tener AMS o cuando se aprobó un pedido sin ninguna máquina que
+    sirviera. Cada uno va a la máquina activa que se libera antes (multicolor solo a máquinas con AMS), al final de su
+    cola, por prioridad del cliente y después por antigüedad. Si ninguna sirve, sigue sin máquina (se ve en Impresoras
+    y en la Cola). Los que estaban Imprimiendo no se tocan: hay que decidir a mano qué pasó con esa impresión.
+    """
+    from .models import ProductionJob
+
+    now = now or timezone.now()
+    jobs = list(ProductionJob.objects.filter(machine__isnull=True, status=ProductionJob.Status.PENDING)
+                .select_related("producto", "pieza", "presupuesto")
+                .order_by("presupuesto__prioridad", "id"))
+    if not jobs:
+        return []
+    free = machine_free_times(now)
+    assigned = []
+    for job in jobs:
+        machine, free = recommend_machine(job.print_hours, now=now, _free_cache=free,
+                                          requires_multicolor=job.requires_multicolor)
+        if machine is None:
+            continue
+        job.machine = machine
+        job.order = next_order(machine)
+        job.save(update_fields=["machine", "order"])
+        assigned.append(job)
+    return assigned
+
+
 def rebalance_idle_machines(now: datetime = None) -> list:
     """
     Si una máquina activa se queda sin ningún trabajo abierto (imprimiendo o en
@@ -159,13 +205,16 @@ def rebalance_idle_machines(now: datetime = None) -> list:
     No reordena nada más: es un ajuste puntual, no reemplaza el armado inicial
     de la cola (que sigue haciendo `recommend_machine` al aprobar un pedido).
 
+    Antes de eso reparte los trabajos que quedaron sin máquina (`assign_unassigned`).
+
     Devuelve la lista de trabajos (ProductionJob) que se reasignaron.
     """
     from .models import Maquina, ProductionJob
 
     now = now or timezone.now()
+    # Primero, lo que quedó sin máquina (08/12/2026): así nunca queda un trabajo olvidado.
+    moved = assign_unassigned(now)
     active_machines = list(Maquina.objects.filter(is_active=True))
-    moved = []
 
     def open_jobs_of(machine):
         return list(
@@ -204,7 +253,8 @@ def rebalance_idle_machines(now: datetime = None) -> list:
 
         if donor_job:
             donor_job.machine = idle_machine
-            donor_job.save(update_fields=["machine"])
+            donor_job.order = next_order(idle_machine)
+            donor_job.save(update_fields=["machine", "order"])
             moved.append(donor_job)
 
     return moved

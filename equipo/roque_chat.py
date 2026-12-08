@@ -302,5 +302,70 @@ def calendario_borrar(request):
         return HttpResponse(_aviso("No se pudo borrar. Probá de nuevo.", error=True))
     resp = HttpResponse(_aviso("Recordatorio borrado." if r.get("ok") else (r.get("error") or "No se pudo borrar."),
                                error=not r.get("ok")))
-    resp["HX-Trigger"] = "calendario-cambio"
+    resp["HX-Trigger"] = "calendario-cambio, recordatorios-cambio"  # sirve igual desde el calendario y desde la ficha
+    return resp
+
+
+# ---------------------------------------------------------------- Recordatorios de una tarjeta (08/12/2026)
+# Desde la ficha del kanban/taller: «acordame de esta tarjeta» el día y la hora que elijas, con una observación. Se anota
+# SOLO en el Google Calendar de quien lo crea (lo guarda Roque, como el resto del calendario) y Roque le avisa por
+# Telegram con el link a la tarjeta. Cada uno ve en la ficha solo los suyos: nada de la agenda personal es visible
+# para los demás (regla del 02/12: el calendario de cada socio no sale de su calendario).
+
+def _parcial_recordatorios(request, codigo, **ctx):
+    return render(request, "equipo/parciales/_recordatorios.html", {"codigo": codigo, **ctx})
+
+
+@login_required
+def recordatorios_tarjeta(request, codigo):
+    from .views import _tarjeta_por_codigo
+
+    t = _tarjeta_por_codigo(codigo)
+    yo = _yo(request)
+    if not _configurado():
+        return _parcial_recordatorios(request, t.codigo, estado="sin_config")
+    if not yo:
+        return _parcial_recordatorios(request, t.codigo, estado="sin_telegram")
+    try:
+        datos = _llamar("GET", "calendario/", params={"telegram_id": yo.telegram_id, "tarjeta": t.codigo})
+    except (requests.RequestException, ValueError):
+        log.exception("Roque AI: no pude leer los recordatorios de %s", t.codigo)
+        return _parcial_recordatorios(request, t.codigo, estado="error")
+    if not datos.get("conectado", False):
+        return _parcial_recordatorios(request, t.codigo, estado="sin_google")
+    lista = []
+    for x in datos.get("recordatorios", []):
+        cuando = timezone_local(parse_datetime(x.get("cuando") or ""))
+        if cuando:
+            lista.append({**x, "cuando": cuando})
+    return _parcial_recordatorios(request, t.codigo, estado="ok", recordatorios=lista)
+
+
+@login_required
+@require_POST
+def recordatorio_nuevo(request, codigo):
+    from .views import Vista, _aviso, _tarjeta_por_codigo
+
+    t = _tarjeta_por_codigo(codigo)
+    yo = _yo(request)
+    if not (_configurado() and yo):
+        return HttpResponse(_aviso("Tu usuario no está unido a Telegram: pedíselo a IT.", error=True))
+    fecha = request.POST.get("fecha") or ""
+    if not fecha:
+        return HttpResponse(_aviso("Elegí el día del recordatorio.", error=True))
+    v = Vista(t, request.user)
+    titulo = f"{t.codigo} · {v.titulo}" + (f" — {v.cliente}" if v.cliente else "")
+    datos = {"telegram_id": yo.telegram_id, "titulo": titulo[:300], "fecha": fecha,
+             "hora": request.POST.get("hora") or "", "aviso_min": request.POST.get("aviso_min") or "0",
+             "observacion": (request.POST.get("observacion") or "").strip()[:1000],
+             "tarjeta": t.codigo, "link": request.build_absolute_uri(f"/kanban/{t.codigo}/")}
+    try:
+        r = _llamar("POST", "calendario/", data=datos)
+    except (requests.RequestException, ValueError):
+        log.exception("Roque AI: no pude crear el recordatorio de %s", t.codigo)
+        return HttpResponse(_aviso("No le llegó a Roque. Probá de nuevo.", error=True))
+    if not r.get("conectado", True) or not r.get("ok"):
+        return HttpResponse(_aviso(r.get("error") or "Conectá tu Google: escribile /google a Roque.", error=True))
+    resp = HttpResponse(_aviso("Anotado en tu Google Calendar. Roque te avisa por Telegram."))
+    resp["HX-Trigger"] = "recordatorios-cambio"
     return resp

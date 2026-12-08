@@ -139,24 +139,8 @@
                 <div class="meta">{% translate "Termina:" %} <b>{{ m.current.print_end }}</b></div>
                 <div class="meta">{% blocktranslate with n=m.queue_count %}{{ n }} en cola en esta máquina{% endblocktranslate %}</div>
                 <div class="runs-progress">{% blocktranslate with n=m.current.completed_runs t=m.current.gcode_runs %}{{ n }}/{{ t }} corridas de gcode{% endblocktranslate %}</div>
-                {% if m.current.printing %}
-                <form method="post" action="{{ m.current.run_url }}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-mark-run"><i data-lucide="layers"></i>{% translate "Corrida impresa" %}</button>
-                </form>
-                {% else %}
-                <form method="post" action="{{ m.current.empezar_url }}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-mark-run"><i data-lucide="play"></i>{% translate "Empezar" %}</button>
-                </form>
-                {% endif %}
-                {% if m.current.printing %}
-                <form method="post" action="{{ m.current.mark_done_url }}" onsubmit="return confirm('{% translate "¿Marcar este pedido como impreso?" %}');" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-mark-done"><i data-lucide="check"></i>{% translate "Pedido impreso" %}</button>
-                </form>
-                <a class="btn-change-machine" href="{{ m.current.change_machine_url }}"><i data-lucide="repeat"></i>{% translate "Cambiar de máquina" %}</a>
-                {% endif %}
+                <a class="btn-mark-run" href="/impresoras/"><i data-lucide="printer"></i>{% translate "Marcar en Impresoras" %}</a>
+                {% if m.current.printing %}<a class="btn-change-machine" href="{{ m.current.change_machine_url }}"><i data-lucide="repeat"></i>{% translate "Cambiar de máquina" %}</a>{% endif %}
             {% else %}
                 <div class="idle">{% translate "Libre — sin trabajos en cola." %}</div>
             {% endif %}
