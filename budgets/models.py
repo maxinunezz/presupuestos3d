@@ -1899,7 +1899,7 @@ class Presupuesto(models.Model):
           - shortages: insumos cuyo stock no alcanzó al descontar.
         """
         from production.models import ProductionJob
-        from production.scheduler import machine_free_times, recommend_machine
+        from production.scheduler import machine_free_times, next_order, recommend_machine
 
         from inventory.models import StockMovement
 
@@ -2004,18 +2004,8 @@ class Presupuesto(models.Model):
                 _free_cache=free,
                 requires_multicolor=pieza.requires_ams,
             )
-            order = 0
-            if machine is not None:
-                order = (
-                    ProductionJob.objects.filter(machine=machine)
-                    .exclude(
-                        status__in=[
-                            ProductionJob.Status.DONE,
-                            ProductionJob.Status.CANCELLED,
-                        ]
-                    )
-                    .count()
-                )
+            # Siempre al final de la cola de su máquina (08/12/2026, antes un pedido nuevo podía colarse).
+            order = next_order(machine) if machine is not None else 0
             job = ProductionJob.objects.create(
                 presupuesto=self,
                 producto=item.producto,

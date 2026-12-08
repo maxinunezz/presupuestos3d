@@ -20,7 +20,7 @@ from .models import (
     ProductionJob,
     TramoImpresion,
 )
-from .scheduler import next_loadable, rebalance_idle_machines, recommend_machine
+from .scheduler import assign_unassigned, next_loadable, next_order, rebalance_idle_machines, recommend_machine
 
 
 def make_producto(multicolor=False):
@@ -751,6 +751,121 @@ class RebalanceIdleMachinesTests(TestCase):
 
         pending.refresh_from_db()
         self.assertEqual(pending.machine_id, self.a1n1.id)
+
+
+class OrdenDeColaTests(TestCase):
+    """08/12/2026: un trabajo nuevo va siempre al final de su máquina, y lo que queda sin máquina se reparte solo."""
+
+    def setUp(self):
+        self.fil = Filament.objects.create(brand="M", material_type=Filament.MaterialType.PLA, color="C",
+                                           cost_per_kg=Decimal("10000"), stock_grams=Decimal("100000"))
+        self.ams = Maquina.objects.create(name="A1N1", supports_multicolor=True)
+        self.simple = Maquina.objects.create(name="V3P1", supports_multicolor=False)
+        self.pres = Presupuesto.objects.create(client_name="Cliente")
+
+    def _job(self, machine, status=ProductionJob.Status.PENDING, order=0, multicolor=False, horas="2"):
+        producto = make_producto(multicolor=multicolor)
+        pieza = add_pieza(producto, self.fil, Decimal("10"), print_hours=Decimal(horas))
+        if multicolor:
+            pieza.requires_ams = True
+            pieza.save(update_fields=["requires_ams"])
+        return ProductionJob.objects.create(presupuesto=self.pres, producto=producto, pieza=pieza, quantity=1,
+                                            machine=machine, status=status, order=order)
+
+    def test_next_order_va_despues_del_mas_alto_abierto(self):
+        # Caso real (A1N1, 07/12): quedaban 6 abiertos con orden 3..8; contar daba 6 y el pedido nuevo se colaba.
+        for o in range(3):
+            self._job(self.ams, status=ProductionJob.Status.DONE, order=o)
+        for o in range(3, 9):
+            self._job(self.ams, order=o)
+        self.assertEqual(next_order(self.ams), 9)
+        self.assertEqual(next_order(self.simple), 0)
+
+    def test_sin_maquina_se_reparte_al_final_de_la_que_se_libera_antes(self):
+        self._job(self.ams, order=4, horas="30")
+        suelto = self._job(None)
+        self.assertEqual([j.pk for j in assign_unassigned()], [suelto.pk])
+        suelto.refresh_from_db()
+        self.assertEqual(suelto.machine, self.simple)  # la V3P1 estaba vacía
+        self.assertEqual(suelto.order, 0)
+
+    def test_multicolor_solo_va_a_maquina_con_ams(self):
+        self._job(self.ams, order=4, horas="30")
+        suelto = self._job(None, multicolor=True)
+        assign_unassigned()
+        suelto.refresh_from_db()
+        self.assertEqual(suelto.machine, self.ams)
+        self.assertEqual(suelto.order, 5)
+
+    def test_multicolor_sin_maquina_con_ams_queda_sin_maquina(self):
+        self.ams.is_active = False
+        self.ams.save()
+        suelto = self._job(None, multicolor=True)
+        self.assertEqual(assign_unassigned(), [])
+        suelto.refresh_from_db()
+        self.assertIsNone(suelto.machine)
+
+    def test_imprimiendo_sin_maquina_no_se_toca(self):
+        suelto = self._job(None, status=ProductionJob.Status.PRINTING)
+        assign_unassigned()
+        suelto.refresh_from_db()
+        self.assertIsNone(suelto.machine)
+
+    def test_rebalanceo_tambien_reparte_los_sin_maquina(self):
+        suelto = self._job(None)
+        self.assertIn(suelto.pk, [j.pk for j in rebalance_idle_machines()])
+
+    def test_apagar_maquina_pasa_sus_trabajos_a_otra(self):
+        a = self._job(self.simple, order=0)
+        b = self._job(self.simple, order=1)
+        self._job(self.ams, order=7)
+        # Lo mismo que hace el admin al guardar la máquina con «Activa» destildado.
+        from django.contrib import admin as dj_admin
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.test import RequestFactory
+
+        request = RequestFactory().post("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        self.simple.is_active = False
+
+        class Form:
+            changed_data = ["is_active"]
+
+        dj_admin.site._registry[Maquina].save_model(request, self.simple, Form(), True)
+        a.refresh_from_db(); b.refresh_from_db()
+        self.assertEqual((a.machine, a.order), (self.ams, 8))
+        self.assertEqual((b.machine, b.order), (self.ams, 9))
+
+    def test_cambio_de_maquina_a_mano_va_al_final(self):
+        self._job(self.ams, order=0)
+        self._job(self.ams, order=1)
+        job = self._job(self.simple, order=0)
+        self._job(self.simple, order=1)  # que la V3P1 no quede vacía (si no, el rebalanceo se lo devuelve)
+        user = get_user_model().objects.create_superuser("admin", "a@a.com", "x")
+        self.client.force_login(user)
+        self.client.post(reverse("admin:production_productionjob_changelist"), {
+            "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1", "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000", "form-0-id": str(job.pk), "form-0-machine": str(self.ams.pk),
+            "form-0-order": "0", "form-0-status": ProductionJob.Status.PENDING, "_save": "Save"})
+        job.refresh_from_db()
+        self.assertEqual((job.machine, job.order), (self.ams, 2))
+
+    def test_renumerar_cola_ordena_por_antiguedad(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        viejo = self._job(self.ams, order=8)
+        nuevo = self._job(self.ams, order=7)  # el bug: el más nuevo con número más bajo
+        imprimiendo = self._job(self.ams, order=3, status=ProductionJob.Status.PRINTING)
+        call_command("renumerar_cola", stdout=StringIO())
+        viejo.refresh_from_db()
+        self.assertEqual(viejo.order, 8)  # sin --aplicar no cambia nada
+        call_command("renumerar_cola", "--aplicar", stdout=StringIO())
+        for j in (viejo, nuevo, imprimiendo):
+            j.refresh_from_db()
+        self.assertEqual((imprimiendo.order, viejo.order, nuevo.order), (0, 1, 2))
 
 
 class TramoImpresionTests(TestCase):
