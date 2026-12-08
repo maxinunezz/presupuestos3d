@@ -226,7 +226,7 @@ class MaquinaAdmin(admin.ModelAdmin):
                     request,
                     gettext(
                         "'%(name)s' quedó inactiva: %(count)s trabajo(s) en cola se "
-                        "liberaron (sin máquina). Reasignalos a otra impresora."
+                        "liberaron para pasarlos a otra impresora."
                     )
                     % {"name": obj.name, "count": count},
                     level=messages.WARNING,
@@ -251,12 +251,36 @@ class MaquinaAdmin(admin.ModelAdmin):
                     request,
                     gettext(
                         "'%(name)s' dejó de imprimir multicolor: %(count)s trabajo(s) "
-                        "multicolor en cola se liberaron (sin máquina). Reasignalos a "
-                        "una impresora con AMS."
+                        "multicolor en cola se liberaron para pasarlos a una "
+                        "impresora con AMS."
                     )
                     % {"name": obj.name, "count": count},
                     level=messages.WARNING,
                 )
+        # Los trabajos liberados (y cualquier otro sin máquina) se reparten solos (08/12/2026).
+        from .scheduler import assign_unassigned
+
+        assigned = assign_unassigned()
+        for job in assigned:
+            self.message_user(
+                request,
+                gettext("Trabajo '%(job)s' pasó a '%(maquina)s', al final de su cola.")
+                % {"job": job, "maquina": job.machine},
+            )
+        quedan = ProductionJob.objects.filter(
+            machine__isnull=True,
+            status__in=[ProductionJob.Status.PENDING, ProductionJob.Status.PRINTING],
+        ).count()
+        if quedan:
+            self.message_user(
+                request,
+                gettext(
+                    "%(count)s trabajo(s) siguen sin máquina (ninguna activa sirve, o estaban "
+                    "Imprimiendo): asignalos a mano en la cola."
+                )
+                % {"count": quedan},
+                level=messages.WARNING,
+            )
         # Diferimos el recálculo: en una edición masiva desde el listado save_model
         # corre por cada fila, así que solo marcamos y persistimos una vez por request.
         request._needs_reschedule = True
@@ -556,6 +580,17 @@ class ProductionJobAdmin(admin.ModelAdmin):
             and previous_machine_id != obj.machine_id
         )
 
+        # Cambio de máquina a mano sin tocar el orden: va al final de la cola de
+        # la nueva máquina, no con el número que traía de la otra (08/12/2026).
+        if (
+            obj.machine_id
+            and previous_machine_id != obj.machine_id
+            and not (form is not None and "order" in form.changed_data)
+        ):
+            from .scheduler import next_order
+
+            obj.order = next_order(obj.machine)
+
         # Marca inicio real al empezar a imprimir.
         if obj.status == ProductionJob.Status.PRINTING and not obj.started_at:
             obj.started_at = timezone.now()
@@ -695,8 +730,8 @@ class ProductionJobAdmin(admin.ModelAdmin):
                 self.message_user(
                     request,
                     gettext(
-                        "Trabajo '%(job)s' se pasó a la máquina libre "
-                        "'%(maquina)s' para no dejarla parada."
+                        "Trabajo '%(job)s' se pasó a la máquina "
+                        "'%(maquina)s' (estaba sin máquina, o la otra quedó parada)."
                     )
                     % {"job": moved_job, "maquina": moved_job.machine},
                 )
