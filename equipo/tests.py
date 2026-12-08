@@ -1082,6 +1082,17 @@ class ImpresorasYOficinaTests(_Base):
         self.assertEqual([f["nombre"] for f in d["filamentos"]], ["PLA Rojo"])
         self.assertNotIn(str(int(p.total)), str(d))
 
+    def test_cola_y_tablero_sin_botones_de_imprimir(self):
+        """08/12/2026: los trabajos se marcan solo en Impresoras; Cola y Tablero quedan para mirar y planificar."""
+        self._confirmado()
+        jefe = User.objects.create_superuser("jefe-cola", "j@x.com", "x")
+        self.client.force_login(jefe)
+        for url in ("/admin/production/colaproduccion/", "/admin/production/tablero/"):
+            html = self.client.get(url).content.decode()
+            self.assertIn('href="/impresoras/"', html, url)
+            self.assertNotIn("/empezar/", html, url)
+            self.assertNotIn("/marcar-impreso/", html, url)
+
     def test_oficina_personajes_y_tareas(self):
         """08/12/2026: cada persona va al puesto donde tiene más tarjetas; las tareas de Taller se listan por área."""
         from django.core.cache import cache
