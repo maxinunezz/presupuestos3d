@@ -491,3 +491,14 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .cal--mes .cal__dia { min-height: 64px; padding: 4px; }
   .cal--mes .cal__item a { font-size: 10.5px; }
 }
+
+/* Recordatorios de una tarjeta (08/12/2026) */
+.recordatorios__solo-vos{font-size:.75rem;font-weight:400;color:var(--texto-3);margin-left:6px}
+.recordatorios__vacio{color:var(--texto-3);margin:0 0 10px;list-style:none}
+.recordatorios{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.recordatorio{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--borde, #e2ded6);border-radius:10px}
+.recordatorio > div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
+.recordatorio__obs{flex-basis:100%;color:var(--texto-2, inherit);white-space:pre-line;overflow-wrap:anywhere}
+.recordatorio--pasado{opacity:.6}
+.recordatorio__nuevo > summary{list-style:none;display:inline-flex;cursor:pointer}
+.recordatorio__nuevo > summary::-webkit-details-marker{display:none}

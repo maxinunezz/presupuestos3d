@@ -972,3 +972,51 @@ class CalendarioTests(_Base):
         self.assertEqual(llamar.call_args.kwargs["data"]["aviso_min"], "10")
         with mock.patch("equipo.roque_chat._llamar", return_value={"conectado": False, "eventos": []}):
             self.assertContains(self.client.get("/roque/calendario/datos/"), "/google")
+
+
+@override_settings(ROQUE_CHAT_URL="http://roque.test/chat", ROQUE_CHAT_TOKEN="x")
+class RecordatoriosTarjetaTests(_Base):
+    """08/12/2026: recordatorio desde la ficha de una tarjeta → Google Calendar de quien lo crea (vía Roque)."""
+
+    def setUp(self):
+        super().setUp()
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=222)
+        self.client.force_login(self.maxi)
+        self.t = servicios.crear_taller("Reparar Ender", self.maxi, dueno=Persona.objects.get(nombre="Maxi"))
+
+    def test_la_ficha_tiene_la_seccion(self):
+        self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/"), f'hx-get="/kanban/{self.t.codigo}/recordatorios/"')
+
+    def test_lista_solo_los_mios_de_esta_tarjeta(self):
+        from unittest import mock
+        datos = {"conectado": True, "recordatorios": [
+            {"evento_id": "e1", "titulo": "x", "cuando": "2026-12-09T13:00:00+00:00", "todo_el_dia": False,
+             "aviso_min": 0, "observacion": "Llamar por la seña", "avisado": False, "hecho": False}]}
+        with mock.patch("equipo.roque_chat._llamar", return_value=datos) as llamar:
+            r = self.client.get(f"/kanban/{self.t.codigo}/recordatorios/")
+        self.assertEqual(llamar.call_args.kwargs["params"], {"telegram_id": 222, "tarjeta": self.t.codigo})
+        self.assertContains(r, "Llamar por la seña")
+        self.assertContains(r, "10:00")   # 13 UTC = 10 en Buenos Aires
+        self.assertContains(r, 'name="evento_id" value="e1"')
+
+    def test_anotar_manda_titulo_observacion_y_link(self):
+        from unittest import mock
+        with mock.patch("equipo.roque_chat._llamar", return_value={"ok": True, "conectado": True}) as llamar:
+            r = self.client.post(f"/kanban/{self.t.codigo}/recordatorios/nuevo/",
+                                 {"fecha": "2026-12-09", "hora": "10:00", "aviso_min": "15", "observacion": "Ver repuesto"})
+        self.assertEqual(r["HX-Trigger"], "recordatorios-cambio")
+        d = llamar.call_args.kwargs["data"]
+        self.assertEqual((d["telegram_id"], d["tarjeta"], d["observacion"], d["aviso_min"]),
+                         (222, self.t.codigo, "Ver repuesto", "15"))
+        self.assertTrue(d["titulo"].startswith(f"{self.t.codigo} · Reparar Ender"))
+        self.assertTrue(d["link"].endswith(f"/kanban/{self.t.codigo}/"))
+
+    def test_sin_google_o_sin_telegram(self):
+        from unittest import mock
+        with mock.patch("equipo.roque_chat._llamar", return_value={"conectado": False}):
+            self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/recordatorios/"), "/google")
+        Persona.objects.filter(nombre="Maxi").update(telegram_id=None)
+        with mock.patch("equipo.roque_chat._llamar") as llamar:
+            self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/recordatorios/"), "Telegram")
+            self.client.post(f"/kanban/{self.t.codigo}/recordatorios/nuevo/", {"fecha": "2026-12-09"})
+        llamar.assert_not_called()
