@@ -52,7 +52,7 @@ def _hex(f):
 
 def _pedidos():
     qs = (Tarjeta.objects.filter(tipo=Tarjeta.Tipo.PEDIDO, archivada_en__isnull=True)
-          .select_related("presupuesto")
+          .select_related("presupuesto", "dueno")
           .prefetch_related("presupuesto__items__producto", "presupuesto__jobs", "presupuesto__pagos"))
     hace = timezone.now() - timedelta(days=etapas.DIAS_ENTREGADO)
     hoy = timezone.localdate()
@@ -70,7 +70,10 @@ def _pedidos():
                     "traba": est.traba.texto if est.traba else "",
                     "espera": bool(est.traba and est.traba.es_espera),
                     "vencido": bool(fecha and fecha < hoy and est.etapa != "entregado"),
-                    "fecha": fecha.isoformat() if fecha else ""})
+                    "fecha": fecha.isoformat() if fecha else "",
+                    "dueno": t.dueno.nombre if t.dueno else "",
+                    # 08/12/2026: qué falta por producto (para el desplegable de cada etapa)
+                    "productos": [{"nombre": n, "listo": ok, "texto": txt} for n, ok, _e, txt in est.subestados][:6]})
     out.sort(key=lambda x: x["codigo"])
     return out
 
@@ -88,6 +91,8 @@ def _maquinas():
                                      "desde": curso["job"].started_at.isoformat() if curso["job"].started_at else ""}
                                     if curso else None),
                     "cola": len(x["espera"]),
+                    "lista": [{"titulo": t["titulo"], "pedido": t["pedido"], "horas": round(float(t["horas"]), 1)}
+                              for t in x["espera"][:8]],
                     "siguiente": x["espera"][0]["titulo"] if x["espera"] else "",
                     "horas": round(float(x["horas_cola"]), 1)})
     return out
@@ -123,22 +128,49 @@ def _filamentos():
 
 def _taller():
     E = Tarjeta.EstadoTaller
-    areas = {clave: {"area": str(nombre), "por_hacer": 0, "en_curso": 0, "ideas": 0}
+    areas = {clave: {"clave": clave, "area": str(nombre), "por_hacer": 0, "en_curso": 0, "ideas": 0, "tareas": []}
              for clave, nombre in Tarjeta.AreaTaller.choices}
-    areas[""] = {"area": "Sin área", "por_hacer": 0, "en_curso": 0, "ideas": 0}
-    qs = (Tarjeta.objects.filter(tipo=Tarjeta.Tipo.TALLER, archivada_en__isnull=True)
-          .exclude(estado_taller=E.HECHA).values_list("area", "estado_taller"))
-    for area, estado in qs:
-        fila = areas.get(area or "", areas[""])
-        fila[{E.POR_HACER: "por_hacer", E.EN_CURSO: "en_curso", E.IDEA: "ideas"}.get(estado, "por_hacer")] += 1
+    areas[""] = {"clave": "sin", "area": "Sin área", "por_hacer": 0, "en_curso": 0, "ideas": 0, "tareas": []}
+    nombres = dict(E.choices)
+    qs = (Tarjeta.objects.filter(tipo=Tarjeta.Tipo.TALLER, archivada_en__isnull=True).exclude(estado_taller=E.HECHA)
+          .select_related("dueno").order_by("fecha", "numero"))
+    for t in qs:
+        fila = areas.get(t.area or "", areas[""])
+        fila[{E.POR_HACER: "por_hacer", E.EN_CURSO: "en_curso", E.IDEA: "ideas"}.get(t.estado_taller, "por_hacer")] += 1
+        if len(fila["tareas"]) < 12:
+            fila["tareas"].append({"codigo": t.codigo, "titulo": t.titulo, "estado": str(nombres.get(t.estado_taller, "")),
+                                   "en_curso": t.estado_taller == E.EN_CURSO,
+                                   "dueno": t.dueno.nombre if t.dueno else "",
+                                   "fecha": t.fecha.isoformat() if t.fecha else ""})
     return [a for a in areas.values() if a["por_hacer"] or a["en_curso"] or a["ideas"]]
+
+
+def _personas(pedidos, taller):
+    """Los personajes de la fábrica (08/12/2026): cada persona va al puesto donde tiene más tarjetas abiertas a su
+    nombre (pedidos por etapa; las tareas de Taller cuentan para el pizarrón). Sin nada a su nombre: a tomar mate."""
+    from .models import Persona
+
+    out = []
+    for p in Persona.objects.filter(activa=True).order_by("nombre"):
+        cuenta = {}
+        for x in pedidos:
+            if x["dueno"] == p.nombre and x["etapa"] != "entregado":
+                cuenta[x["etapa"]] = cuenta.get(x["etapa"], 0) + 1
+        tareas = sum(1 for a in taller for t in a["tareas"] if t["dueno"] == p.nombre)
+        if tareas:
+            cuenta["taller"] = tareas
+        puesto = max(cuenta, key=cuenta.get) if cuenta else "mate"
+        out.append({"nombre": p.nombre, "clave": (p.color or p.nombre).lower(), "puesto": puesto,
+                    "pedidos": sum(v for k, v in cuenta.items() if k != "taller"), "tareas": tareas})
+    return out
 
 
 def datos():
     d = cache.get("oficina_p3d")
     if d is None:
-        pedidos = _pedidos()
-        d = {"pedidos": pedidos, "maquinas": _maquinas(), "filamentos": _filamentos(), "taller": _taller(),
+        pedidos, taller = _pedidos(), _taller()
+        d = {"pedidos": pedidos, "maquinas": _maquinas(), "filamentos": _filamentos(), "taller": taller,
+             "personas": _personas(pedidos, taller),
              "etapas": [{"clave": c, "nombre": n} for c, n in etapas.ETAPAS],
              "trabados": sum(1 for p in pedidos if p["traba"] and not p["espera"]),
              "hora": timezone.localtime().isoformat()}
