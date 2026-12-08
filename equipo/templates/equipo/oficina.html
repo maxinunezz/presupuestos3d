@@ -1,0 +1,418 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La fábrica · presupuestos3d</title>
+<link rel="icon" href="{% static 'equipo/logo-p3d.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --fondo: #efe9dc; --texto: #24211d; --texto-2: #6b655c; --borde: #e2dccf; --tarjeta: #fffdf8;
+          --rojo-f: #fde0e4; --rojo-t: #8b1c33; --amar-f: #fbf0c8; --amar-t: #6b4d06; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font-family: Geist, system-ui, sans-serif; overflow: hidden; }
+  .pantalla { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto 1fr; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; padding: 14px 26px; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  header h1 span { color: #0b3d91; }
+  .etapas { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .etapa { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 600;
+           background: var(--f); color: var(--t); }
+  .etapa b { font-size: 17px; }
+  .reloj { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+  #escenario { position: relative; min-height: 0; }
+  #escenario canvas { display: block; }
+  #etiquetas { position: absolute; inset: 0; pointer-events: none; }
+  .lbl { font: 600 12px Geist, sans-serif; padding: 2px 8px; border-radius: 99px; background: #fffdf8; color: var(--texto);
+         box-shadow: 0 1px 3px rgba(40, 30, 20, .18); white-space: nowrap; }
+  .lbl--rojo { background: #e33b4f; color: #fff; }
+  .lbl--amar { background: #f5c400; color: #3d2c00; }
+  .lbl--zona { font-size: 14px; font-weight: 700; padding: 4px 12px; display: flex; gap: 6px; align-items: center; }
+  .lbl--zona i { width: 9px; height: 9px; border-radius: 50%; background: var(--p); display: inline-block; }
+  .lbl--maq { font-size: 12.5px; line-height: 1.35; border-radius: 10px; padding: 5px 10px; text-align: center; }
+  .lbl--maq small { display: block; font-weight: 500; color: var(--texto-2); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .lbl--maq.lbl--amar small, .lbl--maq.lbl--rojo small { color: inherit; }
+  aside { border-left: 1px solid var(--borde); background: var(--tarjeta); padding: 18px 20px; overflow: auto; }
+  aside h2 { margin: 4px 0 10px; font-size: 19px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
+  aside h2 small { font-size: 13px; color: var(--texto-2); font-weight: 500; }
+  .fila { padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 14px; line-height: 1.35; }
+  .fila b { display: block; font-size: 14.5px; }
+  .fila span { opacity: .85; }
+  .fila--rojo { background: var(--rojo-f); color: var(--rojo-t); }
+  .fila--amar { background: var(--amar-f); color: var(--amar-t); }
+  .fila--gris { background: #f3f0ea; color: var(--texto); }
+  .vacio { color: var(--texto-2); font-size: 14px; margin: 0 0 16px; }
+  .aviso { position: absolute; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; transition: .4s;
+           background: #26221e; color: #faf8f4; padding: 12px 20px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+  .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+  #columnas { display: none; padding: 0 26px 26px; gap: 12px; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: auto; }
+  #columnas section { background: var(--f); border-radius: 14px; padding: 12px; min-height: 120px; }
+  #columnas h3 { margin: 0 0 8px; font-size: 14px; color: var(--t); }
+  .sin3d #escenario { display: none; }
+  .sin3d #columnas { display: grid; align-content: start; }
+  @media (max-width: 900px) { .pantalla { grid-template-columns: 1fr; grid-template-rows: auto auto auto; height: auto; }
+    html, body { overflow: auto; } #escenario { height: 62vh; } }
+  [data-e="confirmar"] { --f: #fbf0c8; --p: #e0b63c; --t: #6b4d06; }
+  [data-e="diseno"] { --f: #ede7fc; --p: #a690e8; --t: #4a3a8a; }
+  [data-e="imprimir"] { --f: #d6f3ef; --p: #59bab3; --t: #0f5a50; }
+  [data-e="imprimiendo"] { --f: #d8ebfb; --p: #5fa4e8; --t: #1a4d7f; }
+  [data-e="post"] { --f: #fde2cf; --p: #ee9a64; --t: #7a3a10; }
+  [data-e="listo"] { --f: #d4f3e2; --p: #6ac694; --t: #1c5a38; }
+  [data-e="entregado"] { --f: #ebe9e5; --p: #a7a299; --t: #4a463f; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div class="pantalla">
+  <header><h1>La fábrica de <span>3DARG</span></h1><div class="etapas" id="etapas"></div><div class="reloj" id="reloj">--:--</div></header>
+  <div id="escenario"><div id="etiquetas"></div><div class="aviso" id="aviso"></div></div>
+  <div id="columnas"></div>
+  <aside>
+    <h2>Trabado <small id="n-trabado"></small></h2><div id="trabado"></div>
+    <h2>Esperando a alguien <small id="n-espera"></small></h2><div id="espera"></div>
+    <h2>Impresoras</h2><div id="impresoras"></div>
+    <h2>Tareas del taller</h2><div id="taller"></div>
+  </aside>
+</div>
+
+<script>
+// Lo que no depende del 3D: pedir los datos, el reloj, el panel de la derecha y la vista en columnas (respaldo).
+const FAB = (() => {
+  const k = "{{ k|escapejs }}";
+  const URL_DATOS = "datos.json" + (k ? "?k=" + encodeURIComponent(k) : "");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const corto = s => String(s || "").split(" — ")[0];
+  const oyentes = [];
+  let ultimo = null;
+
+  function reloj() { const d = new Date(); document.getElementById("reloj").textContent =
+    d.toLocaleTimeString("es-AR", {hour: "2-digit", minute: "2-digit"}); }
+  reloj(); setInterval(reloj, 10000);
+
+  function fila(cls, titulo, texto) { return `<div class="fila ${cls}"><b>${esc(titulo)}</b><span>${esc(texto)}</span></div>`; }
+
+  function panel(d) {
+    const nombre = Object.fromEntries(d.etapas.map(e => [e.clave, e.nombre]));
+    document.getElementById("etapas").innerHTML = d.etapas.map(e => {
+      const n = d.pedidos.filter(p => p.etapa === e.clave).length;
+      return `<span class="etapa" data-e="${e.clave}">${esc(e.nombre)} <b>${n}</b></span>`; }).join("");
+    const rojos = d.pedidos.filter(p => p.traba && !p.espera), amar = d.pedidos.filter(p => p.traba && p.espera);
+    const vencidos = d.pedidos.filter(p => p.vencido && !p.traba);
+    document.getElementById("n-trabado").textContent = rojos.length + vencidos.length || "";
+    document.getElementById("trabado").innerHTML = [
+      ...rojos.map(p => fila("fila--rojo", `${p.codigo} · ${p.cliente}`, `${p.traba} · ${nombre[p.etapa]}`)),
+      ...vencidos.map(p => fila("fila--rojo", `${p.codigo} · ${p.cliente}`, `Se pasó la fecha de entrega · ${nombre[p.etapa]}`)),
+    ].join("") || `<p class="vacio">Nada trabado.</p>`;
+    document.getElementById("n-espera").textContent = amar.length || "";
+    document.getElementById("espera").innerHTML = amar.map(p => fila("fila--amar", `${p.codigo} · ${p.cliente}`, p.traba)).join("")
+      || `<p class="vacio">Nadie esperando.</p>`;
+    document.getElementById("impresoras").innerHTML = d.maquinas.map(m => {
+      if (!m.activa) return fila("fila--gris", m.nombre, "Apagada");
+      if (m.imprimiendo) return fila("fila--gris", `${m.nombre} · imprimiendo`, `${corto(m.imprimiendo.titulo)} · corrida ${m.imprimiendo.hechas}/${m.imprimiendo.corridas} · después ${m.cola} en cola`);
+      if (m.cola) return fila("fila--amar", `${m.nombre} · ${m.cola} en cola, sin arrancar`, `Sigue: ${corto(m.siguiente)}. Si ya está imprimiendo, tocá «Arrancó» en Impresoras.`);
+      return fila("fila--gris", m.nombre, "Libre");
+    }).join("");
+    document.getElementById("taller").innerHTML = d.taller.map(a => fila("fila--gris", a.area,
+      `${a.por_hacer} por hacer` + (a.en_curso ? ` · ${a.en_curso} en curso` : "") + (a.ideas ? ` · ${a.ideas} ideas` : ""))).join("")
+      || `<p class="vacio">Sin tareas abiertas.</p>`;
+    document.getElementById("columnas").innerHTML = d.etapas.map(e => `<section data-e="${e.clave}"><h3>${esc(e.nombre)}</h3>` +
+      d.pedidos.filter(p => p.etapa === e.clave).map(p => fila(p.traba ? (p.espera ? "fila--amar" : "fila--rojo") : "fila--gris",
+        `${p.codigo} · ${p.cliente}`, p.titulo + (p.traba ? " · " + p.traba : ""))).join("") + `</section>`).join("");
+  }
+
+  let aviso;
+  function avisar(texto) { const el = document.getElementById("aviso"); el.textContent = texto; el.classList.add("ver");
+    clearTimeout(aviso); aviso = setTimeout(() => el.classList.remove("ver"), 6000); }
+
+  async function pedir() {
+    try {
+      const r = await fetch(URL_DATOS, {cache: "no-store"});
+      if (!r.ok) return;
+      const d = await r.json();
+      if (ultimo) {
+        const antes = Object.fromEntries(ultimo.pedidos.map(p => [p.codigo, p.etapa]));
+        const nombre = Object.fromEntries(d.etapas.map(e => [e.clave, e.nombre]));
+        for (const p of d.pedidos) {
+          if (!antes[p.codigo]) avisar(`Pedido nuevo: ${p.codigo} · ${p.cliente}`);
+          else if (antes[p.codigo] !== p.etapa) avisar(`${p.codigo} · ${p.cliente} pasó a ${nombre[p.etapa]}`);
+        }
+      }
+      ultimo = d; panel(d); oyentes.forEach(f => f(d));
+    } catch (e) { /* sin red: queda lo último */ }
+  }
+  pedir(); setInterval(pedir, 5000);
+  // Sin 3D (aparato viejo o sin WebGL): la misma información en columnas.
+  const sin3d = () => document.body.classList.add("sin3d");
+  try { const c = document.createElement("canvas"); if (!(c.getContext("webgl2") || c.getContext("webgl"))) sin3d(); } catch (e) { sin3d(); }
+  setTimeout(() => { if (!window.__fabrica3d) sin3d(); }, 15000);
+  return {alRecibir: f => { oyentes.push(f); if (ultimo) f(ultimo); }, corto, esc};
+})();
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+window.__fabrica3d = true;
+
+const escenario = document.getElementById("escenario");
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+escenario.prepend(renderer.domElement);
+const etiquetas = new CSS2DRenderer({element: document.getElementById("etiquetas")});
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0xefe9dc);
+const camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+camara.position.set(42, 38, 42); camara.lookAt(0, 0, 0); camara.updateMatrixWorld();
+escena.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 1.15));
+const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(26, 46, 22); sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, far: 140});
+sol.shadow.bias = -0.0005; escena.add(sol);
+
+const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.85, ...extra});
+function caja(w, h, d, c, x = 0, y = 0, z = 0, padre = escena, sombra = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === "object" ? c : mat(c));
+  m.position.set(x, y, z); m.castShadow = sombra; m.receiveShadow = true; padre.add(m); return m;
+}
+function cil(rt, rb, h, c, x = 0, y = 0, z = 0, padre = escena, seg = 20) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof c === "object" ? c : mat(c));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; padre.add(m); return m;
+}
+function etiqueta(html, cls, x, y, z, padre = escena) {
+  const el = document.createElement("div"); el.className = "lbl " + cls; el.innerHTML = html;
+  const o = new CSS2DObject(el); o.position.set(x, y, z); padre.add(o); return o;
+}
+
+// ---- la nave: piso de cemento alisado, dos paredes, logo y puerta (Entregados)
+const ANCHO = 40, FONDO = 28, ALTO = 5;
+caja(ANCHO, 0.4, FONDO, 0xd8d3c8, 0, -0.2, 0, escena, false);
+for (let x = -ANCHO / 2 + 4; x < ANCHO / 2; x += 4) caja(0.03, 0.01, FONDO, 0xc8c2b5, x, 0.005, 0, escena, false);
+caja(ANCHO + 0.4, ALTO, 0.4, 0xf6f1e6, 0, ALTO / 2, -FONDO / 2 - 0.2);
+caja(0.4, ALTO, FONDO, 0xece5d6, -ANCHO / 2 - 0.2, ALTO / 2, 0);
+{ const c = document.createElement("canvas"); c.width = 700; c.height = 150; const x = c.getContext("2d");
+  x.fillStyle = "#0b3d91"; x.fillRect(0, 0, 700, 150); x.fillStyle = "#f5c400"; x.font = "800 92px Geist, sans-serif";
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("3DARG", 350, 80);
+  caja(7, 1.5, 0.08, new THREE.MeshStandardMaterial({map: new THREE.CanvasTexture(c)}), -2, 3.7, -13.92, escena, false); }
+caja(0.15, 3.4, 2.4, 0x8a5a33, -19.9, 1.7, 8); caja(0.08, 3.1, 2.1, 0xa06b3e, -19.8, 1.6, 8);
+
+// ---- el recorrido: cada etapa del kanban es un puesto del taller, en U
+const PUESTOS = {
+  confirmar:   {x: -13, z: -8, nombre: "Mostrador"},
+  diseno:      {x: -4,  z: -8, nombre: "Mesa de diseño"},
+  imprimir:    {x: 5,   z: -8, nombre: "Estante para imprimir"},
+  imprimiendo: {x: 14,  z: -5, nombre: "Impresoras"},
+  post:        {x: 13,  z: 7,  nombre: "Post-impresión"},
+  listo:       {x: 2,   z: 8,  nombre: "Listo para entregar"},
+  entregado:   {x: -13, z: 8,  nombre: "Puerta"},
+};
+const COLOR = {confirmar: 0xe0b63c, diseno: 0xa690e8, imprimir: 0x59bab3, imprimiendo: 0x5fa4e8, post: 0xee9a64,
+               listo: 0x6ac694, entregado: 0xa7a299};
+const FONDOS = {confirmar: 0xfbf0c8, diseno: 0xede7fc, imprimir: 0xd6f3ef, imprimiendo: 0xd8ebfb, post: 0xfde2cf,
+                listo: 0xd4f3e2, entregado: 0xebe9e5};
+const contadores = {};
+for (const [e, p] of Object.entries(PUESTOS)) {
+  caja(7.4, 0.04, 6.2, FONDOS[e], p.x, 0.02, p.z, escena, false);
+  caja(7.6, 0.03, 0.12, COLOR[e], p.x, 0.03, p.z - 3.1, escena, false);
+  const o = etiqueta(`<i></i>${p.nombre} <b></b>`, "lbl--zona", p.x, 0.2, p.z + 3.3);
+  o.element.dataset.e = e; contadores[e] = o.element.querySelector("b");
+}
+// camino pintado en el piso entre puestos
+const RUTA = ["confirmar", "diseno", "imprimir", "imprimiendo", "post", "listo", "entregado"];
+for (let i = 0; i < RUTA.length - 1; i++) {
+  const a = PUESTOS[RUTA[i]], b = PUESTOS[RUTA[i + 1]], pasos = 7;
+  for (let k = 1; k < pasos; k++) { const t = k / pasos;
+    caja(0.35, 0.02, 0.35, 0xb9b2a4, a.x + (b.x - a.x) * t, 0.03, a.z + (b.z - a.z) * t, escena, false); }
+}
+
+// ---- muebles de cada puesto
+// Mostrador (A confirmar): mostrador con teléfono y anotador
+caja(4.4, 1.2, 1.1, 0x5d6d86, -13, 0.6, -10.2); caja(4.5, 0.1, 1.2, 0xe9e3d4, -13, 1.25, -10.2);
+caja(0.55, 0.25, 0.45, 0x222222, -14.4, 1.42, -10.2); caja(0.6, 0.04, 0.8, 0xfff3a8, -12.4, 1.32, -10.2);
+// Mesa de diseño: tablero inclinado y compu
+const tablero = caja(2.6, 0.08, 1.6, 0xf4f1e8, -4.8, 1.7, -10.6); tablero.rotation.x = 0.6; caja(0.12, 1.6, 0.12, 0x555555, -4.8, 0.85, -10.9);
+caja(2, 0.1, 1.1, 0xb58a5c, -2.4, 1.1, -10.5); for (const dx of [-0.9, 0.9]) caja(0.1, 1.1, 1, 0x7a5a3a, -2.4 + dx, 0.55, -10.5);
+caja(0.9, 0.6, 0.06, 0x1f2430, -2.4, 1.55, -10.8); caja(0.8, 0.5, 0.02, mat(0xa690e8, {emissive: 0xa690e8, emissiveIntensity: .4}), -2.4, 1.55, -10.76);
+// Estante para imprimir: rack de metal con cajas vacías esperando
+for (const dx of [-2, 2]) caja(0.12, 3, 0.9, 0x8c96a3, 5 + dx, 1.5, -12.6);
+for (let f = 0; f < 3; f++) caja(4.2, 0.08, 0.95, 0xa9b1bb, 5, 0.5 + f * 1.1, -12.6);
+// Impresoras: banco contra la pared del fondo
+const MAQ_X = [10.6, 14, 17.4];
+caja(10.4, 0.12, 1.6, 0x9c7b55, 14, 1.05, -12.6);
+for (const dx of [-5, 0, 5]) caja(0.12, 1.0, 1.4, 0x7a5a3a, 14 + dx, 0.5, -12.6);
+// Post-impresión: mesa de trabajo con lija, pincel y cúter
+caja(4.6, 0.12, 1.8, 0xb58a5c, 13, 1.1, 10.3); for (const dx of [-2.1, 2.1]) caja(0.12, 1.1, 1.6, 0x7a5a3a, 13 + dx, 0.55, 10.3);
+caja(0.7, 0.05, 0.4, 0xd9b27a, 12, 1.19, 10.2); cil(0.06, 0.06, 0.7, 0xe33b3b, 13.4, 1.2, 10.1).rotation.z = Math.PI / 2;
+// Listo: estantería de entregas
+caja(5, 3, 0.9, 0xcfc4ad, 2, 1.5, 11.4);
+// Puerta: zona de despacho con un carrito
+caja(1.6, 0.1, 1.0, 0x3a3f48, -16.8, 0.5, 9.5); for (const dx of [-0.6, 0.6]) cil(0.15, 0.15, 0.1, 0x222222, -16.8 + dx, 0.15, 9.9).rotation.x = Math.PI / 2;
+
+// ---- impresoras (se arman cuando llegan los datos)
+const impresoras = [];
+function impresora(i, d) {
+  const g = new THREE.Group(); g.position.set(MAQ_X[i] ?? 14, 1.11, -12.6); escena.add(g);
+  caja(2.4, 2.2, 1.5, 0x2b2f36, 0, 1.1, 0, g);
+  caja(2.1, 1.8, 0.05, mat(0x9fb6c8, {roughness: 0.2, transparent: true, opacity: 0.35}), 0, 1.15, 0.76, g);
+  caja(1.7, 0.08, 1.1, 0x50555e, 0, 0.35, 0.05, g);
+  const cabezal = caja(0.36, 0.28, 0.36, 0xe33b3b, 0, 1.6, 0.1, g);
+  const pieza = caja(0.6, 0.01, 0.6, 0xffffff, 0, 0.4, 0.05, g); pieza.geometry.translate(0, 0.005, 0); pieza.visible = false;
+  const funda = caja(2.6, 2.4, 1.7, 0xb8b2a6, 0, 1.2, 0, g); funda.visible = false;
+  const lbl = etiqueta("", "lbl--maq", 0, 3.3, 0, g);
+  return {g, cabezal, pieza, funda, lbl, d};
+}
+
+// ---- estante de filamento (pared derecha del sector impresoras): solo lo que usa la cola
+const ESTANTE = {x: 19.2, z: -4};
+caja(0.9, 3.2, 5, 0xcfc4ad, ESTANTE.x, 1.6, ESTANTE.z);
+for (let f = 0; f < 3; f++) caja(1.0, 0.08, 5.1, 0xb8ad94, ESTANTE.x - 0.05, 0.6 + f * 1.05, ESTANTE.z);
+let rollos = [];
+function dibujarFilamento(lista) {
+  rollos.forEach(r => { escena.remove(r.g); r.lbl && r.g.remove(r.lbl); }); rollos = [];
+  lista.slice(0, 12).forEach((f, i) => {
+    const fila = Math.floor(i / 4), col = i % 4, g = new THREE.Group();
+    g.position.set(ESTANTE.x - 0.1, 0.98 + fila * 1.05, ESTANTE.z - 1.8 + col * 1.2); escena.add(g);
+    cil(0.42, 0.42, 0.5, 0x3a3a3a, 0, 0, 0, g).rotation.z = Math.PI / 2;               // carrete
+    const r = 0.18 + 0.22 * Math.max(f.nivel, 0.05);
+    cil(r, r, 0.46, new THREE.Color(f.hex).getHex(), 0, 0, 0, g).rotation.z = Math.PI / 2;
+    let lbl = null;
+    if (f.estado !== "ok") lbl = etiqueta(f.estado === "falta" ? `${FAB.esc(f.nombre)}: no alcanza` : `${FAB.esc(f.nombre)}: queda poco`,
+      f.estado === "falta" ? "lbl--rojo" : "lbl--amar", -0.6, 0.7, 0, g);
+    rollos.push({g, lbl});
+  });
+}
+
+// ---- pizarrón de «Taller y varios» (de pie, en el medio)
+const PZ = {x: -4, z: 0};
+for (const dx of [-1.8, 1.8]) { caja(0.09, 3.1, 0.09, 0x8c96a3, PZ.x + dx, 1.55, PZ.z); caja(0.12, 0.08, 0.9, 0x8c96a3, PZ.x + dx, 0.04, PZ.z); }
+caja(3.7, 2.2, 0.08, 0xc9ccd2, PZ.x, 2.2, PZ.z);
+const lienzo = document.createElement("canvas"); lienzo.width = 640; lienzo.height = 370;
+const texPizarron = new THREE.CanvasTexture(lienzo); texPizarron.anisotropy = 4;
+caja(3.5, 2.0, 0.04, new THREE.MeshStandardMaterial({map: texPizarron, roughness: 0.9}), PZ.x, 2.2, PZ.z + 0.05, escena, false);
+function dibujarPizarron(areas) {
+  const x = lienzo.getContext("2d");
+  x.fillStyle = "#fdfdfb"; x.fillRect(0, 0, 640, 370);
+  x.fillStyle = "#1d4ed8"; x.font = "700 34px Geist, sans-serif"; x.fillText("Taller y varios", 26, 50);
+  const max = Math.max(1, ...areas.map(a => a.por_hacer + a.en_curso));
+  areas.slice(0, 6).forEach((a, i) => {
+    const y = 92 + i * 44;
+    x.fillStyle = "#24211d"; x.font = "500 24px Geist, sans-serif"; x.fillText(a.area.replace(" y Contenido", ""), 26, y + 20);
+    const w = 300 * (a.por_hacer + a.en_curso) / max;
+    x.fillStyle = "#f4c0d1"; x.fillRect(290, y, w, 26); x.fillStyle = "#d4537e"; x.fillRect(290, y, 300 * a.en_curso / max, 26);
+    x.fillStyle = "#72243e"; x.font = "600 22px Geist, sans-serif"; x.fillText(String(a.por_hacer + a.en_curso), 298 + w, y + 21);
+  });
+  texPizarron.needsUpdate = true;
+}
+
+// ---- los pedidos: una caja de cartón por pedido, que camina de puesto en puesto
+const cajas = new Map();
+const MAX_VISIBLE = 12;
+function lugar(etapa, i) {
+  const p = PUESTOS[etapa], capa = Math.floor(i / 6), j = i % 6;
+  return new THREE.Vector3(p.x - 2.2 + (j % 3) * 1.6, 0.45 + capa * 0.92, p.z - 0.2 + Math.floor(j / 3) * 1.6);
+}
+function cajaPedido(p) {
+  const g = new THREE.Group(); escena.add(g);
+  caja(0.9, 0.88, 0.9, 0xc79a5b, 0, 0, 0, g);
+  const cinta = caja(0.92, 0.12, 0.3, 0xe3d3b0, 0, 0.42, 0, g, false);
+  const lbl = etiqueta("", "", 0, 0.9, 0, g);
+  return {g, cinta, lbl, desde: null, hacia: null, t0: 0};
+}
+let extras = {};
+function ubicarPedidos(pedidos) {
+  const porEtapa = {};
+  for (const p of pedidos) (porEtapa[p.etapa] = porEtapa[p.etapa] || []).push(p);
+  const vistos = new Set();
+  for (const [etapa, lista] of Object.entries(porEtapa)) {
+    if (!PUESTOS[etapa]) continue;
+    lista.sort((a, b) => (b.traba ? 1 : 0) - (a.traba ? 1 : 0) || a.codigo.localeCompare(b.codigo));
+    lista.forEach((p, i) => {
+      vistos.add(p.codigo);
+      let c = cajas.get(p.codigo);
+      const destino = lugar(etapa, Math.min(i, MAX_VISIBLE - 1));
+      if (!c) { c = cajaPedido(p); cajas.set(p.codigo, c); c.g.position.copy(destino).add(new THREE.Vector3(0, 6, 0)); }
+      if (!c.hacia || !c.hacia.equals(destino)) { c.desde = c.g.position.clone(); c.hacia = destino; c.t0 = performance.now(); }
+      c.g.visible = i < MAX_VISIBLE;
+      const rojo = p.traba && !p.espera, amar = p.traba && p.espera;
+      c.cinta.material.color.setHex(rojo ? 0xe33b4f : amar ? 0xf5c400 : 0xe3d3b0);
+      c.lbl.element.className = "lbl" + (rojo || p.vencido ? " lbl--rojo" : amar ? " lbl--amar" : "");
+      c.lbl.element.textContent = p.codigo.replace("T-0", "T-") + (rojo || p.vencido ? " !" : "");
+    });
+    contadores[etapa].textContent = lista.length;
+  }
+  for (const e of Object.keys(PUESTOS)) if (!porEtapa[e]) contadores[e].textContent = "0";
+  for (const [codigo, c] of cajas) if (!vistos.has(codigo)) { escena.remove(c.g); c.g.remove(c.lbl); cajas.delete(codigo); }
+}
+
+function actualizarImpresoras(maquinas) {
+  maquinas.forEach((m, i) => {
+    if (!impresoras[i]) impresoras[i] = impresora(i, m);
+    const im = impresoras[i]; im.d = m;
+    im.funda.visible = !m.activa; im.pieza.visible = !!m.imprimiendo; im.cabezal.visible = m.activa;
+    const el = im.lbl.element, nombre = FAB.esc(m.nombre.split(" ")[0]);   // «A1N1 Bambu Lab» → «A1N1»
+    if (!m.activa) { el.className = "lbl lbl--maq"; el.innerHTML = `${nombre}<small>Apagada</small>`; }
+    else if (m.imprimiendo) { el.className = "lbl lbl--maq"; el.innerHTML =
+      `${nombre} · imprimiendo<small>${FAB.esc(FAB.corto(m.imprimiendo.titulo).replace(/ \(.*$/, ""))} · ${m.imprimiendo.hechas}/${m.imprimiendo.corridas}</small>`; }
+    else if (m.cola) { el.className = "lbl lbl--maq lbl--amar"; el.innerHTML = `${nombre} · ${m.cola} en cola<small>Sin arrancar</small>`; }
+    else { el.className = "lbl lbl--maq"; el.innerHTML = `${nombre}<small>Libre</small>`; }
+  });
+}
+
+FAB.alRecibir(d => { ubicarPedidos(d.pedidos); actualizarImpresoras(d.maquinas); dibujarFilamento(d.filamentos); dibujarPizarron(d.taller); });
+
+// ---- cámara que entra justo en el escenario, y animación
+function encuadrar() {
+  const w = escenario.clientWidth, h = escenario.clientHeight || 1;
+  renderer.setSize(w, h); etiquetas.setSize(w, h);
+  const asp = w / h, base = 23;
+  const alto = asp > 1.55 ? base : base * 1.55 / asp;
+  Object.assign(camara, {left: -alto * asp, right: alto * asp, top: alto, bottom: -alto}); camara.updateProjectionMatrix();
+}
+addEventListener("resize", encuadrar); encuadrar();
+
+// Ningún cartel encima de otro: se miden en pantalla y, si dos se pisan, el de más arriba sube lo justo.
+// Se usa la propiedad CSS `translate` (el renderer de etiquetas maneja `transform`, así no se pisan entre sí).
+let ultimoAcomodo = 0;
+function acomodarEtiquetas() {
+  const items = [...document.querySelectorAll("#etiquetas .lbl")].filter(el => el.offsetParent && el.style.display !== "none")
+    .map(el => { const r = el.getBoundingClientRect(), dy = parseFloat(el.dataset.dy || 0);
+                 return {el, x1: r.left - 3, x2: r.right + 3, y1: r.top - dy - 2, y2: r.bottom - dy + 2}; });
+  items.sort((a, b) => b.y2 - a.y2);   // de abajo hacia arriba: los de abajo quedan quietos
+  const puestos = [];
+  for (const it of items) {
+    let dy = 0, choca = true, vueltas = 0;
+    while (choca && vueltas++ < 40) {
+      choca = false;
+      for (const p of puestos) {
+        if (it.x1 < p.x2 && it.x2 > p.x1 && it.y1 + dy < p.y2 && it.y2 + dy > p.y1) { dy = Math.min(dy, p.y1 - it.y2); choca = true; }
+      }
+    }
+    puestos.push({x1: it.x1, x2: it.x2, y1: it.y1 + dy, y2: it.y2 + dy});
+    if (Math.abs(dy - parseFloat(it.el.dataset.dy || 0)) > 0.5) { it.el.dataset.dy = dy; it.el.style.translate = `0 ${Math.round(dy)}px`; }
+  }
+}
+
+const DUR = 2600;
+const suave = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function cuadro(ahora) {
+  for (const c of cajas.values()) {
+    if (!c.hacia) continue;
+    const t = Math.min(1, (ahora - c.t0) / DUR), s = suave(t);
+    c.g.position.lerpVectors(c.desde, c.hacia, s);
+    c.g.position.y += Math.sin(Math.PI * s) * (c.desde.distanceTo(c.hacia) > 4 ? 1.6 : 0.3);
+    if (t >= 1) c.desde = c.hacia.clone();
+  }
+  for (const im of impresoras) if (im.d && im.d.imprimiendo) {
+    im.cabezal.position.x = Math.sin(ahora / 260) * 0.6; im.cabezal.position.z = 0.1 + Math.cos(ahora / 410) * 0.3;
+    im.pieza.scale.y = 1 + 30 * ((ahora / 20000) % 1);
+  }
+  renderer.render(escena, camara); etiquetas.render(escena, camara);
+  if (ahora - ultimoAcomodo > 250) { ultimoAcomodo = ahora; acomodarEtiquetas(); }
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

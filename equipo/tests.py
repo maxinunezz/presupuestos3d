@@ -1020,3 +1020,62 @@ class RecordatoriosTarjetaTests(_Base):
             self.assertContains(self.client.get(f"/kanban/{self.t.codigo}/recordatorios/"), "Telegram")
             self.client.post(f"/kanban/{self.t.codigo}/recordatorios/nuevo/", {"fecha": "2026-12-09"})
         llamar.assert_not_called()
+class ImpresorasYOficinaTests(_Base):
+    """07/12/2026: «Arrancó»/«Terminó» desde Impresoras y la oficina para la tele."""
+
+    def _confirmado(self):
+        p = self._pedido()
+        p.approve()
+        servicios.sincronizar(p)
+        return p
+
+    def test_arranco_pasa_el_pedido_a_imprimiendo(self):
+        p = self._confirmado()
+        self.assertEqual(self._etapa(p), "imprimir")
+        job = p.jobs.get()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/{job.pk}/arranco/")
+        self.assertEqual(r.status_code, 302)
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.PRINTING)
+        self.assertIsNotNone(job.started_at)
+        self.assertEqual(self._etapa(p), "imprimiendo")
+        self.client.post(f"/impresoras/{job.pk}/termino/")
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.DONE)
+        self.assertEqual(self._etapa(p), "post")
+
+    def test_sin_permiso_no_arranca(self):
+        job = self._confirmado().jobs.get()
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.post(f"/impresoras/{job.pk}/arranco/").status_code, 404)
+        job.refresh_from_db()
+        self.assertEqual(job.status, ProductionJob.Status.PENDING)
+
+    def test_pantalla_impresoras(self):
+        self._confirmado()
+        self.client.force_login(self.maxi)
+        r = self.client.get("/impresoras/")
+        self.assertContains(r, "Arrancó")
+        self.assertContains(r, "Bambu")
+
+    def test_oficina_pide_sesion_o_token(self):
+        self.assertEqual(self.client.get("/oficina/datos.json").status_code, 403)
+        self.assertEqual(self.client.get("/oficina/").status_code, 302)
+        with override_settings(OFICINA_TOKEN="tele"):
+            self.assertEqual(self.client.get("/oficina/datos.json?k=otra").status_code, 403)
+            self.assertEqual(self.client.get("/oficina/datos.json?k=tele").status_code, 200)
+            self.assertEqual(self.client.get("/oficina/?k=tele").status_code, 200)
+
+    def test_oficina_datos_sin_montos(self):
+        from django.core.cache import cache
+        cache.delete("oficina_p3d")
+        p = self._confirmado()
+        self.client.force_login(self.otro)
+        d = self.client.get("/oficina/datos.json").json()
+        pedido = next(x for x in d["pedidos"] if x["codigo"] == self._tarjeta(p).codigo)
+        self.assertEqual(pedido["etapa"], "imprimir")
+        self.assertEqual(set(pedido), {"codigo", "etapa", "titulo", "cliente", "traba", "espera", "vencido", "fecha"})
+        self.assertEqual(d["maquinas"][0]["cola"], 1)
+        self.assertEqual([f["nombre"] for f in d["filamentos"]], ["PLA Rojo"])
+        self.assertNotIn(str(int(p.total)), str(d))

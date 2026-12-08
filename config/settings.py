@@ -130,6 +130,9 @@ EQUIPO_DUENOS = {
     'listo': os.environ.get('EQUIPO_DUENO_ENTREGA', 'Lucas'),
     'entregado': os.environ.get('EQUIPO_DUENO_ENTREGA', 'Lucas'),
 }
+# La oficina (07/12/2026): pantalla para la tele del taller. Con sesión la ve cualquiera del equipo; para una tele sin
+# usuario, /oficina/?k=<OFICINA_TOKEN>. Vacío = solo con sesión.
+OFICINA_TOKEN = os.environ.get('OFICINA_TOKEN', '')
 # Archivos de las tarjetas (fotos, STL, 3MF): Cloudinary si está CLOUDINARY_URL; si no, el storage local (desarrollo).
 CLOUDINARY_URL = os.environ.get('CLOUDINARY_URL', '')
 EQUIPO_CLOUDINARY_CARPETA = os.environ.get('EQUIPO_CLOUDINARY_CARPETA', 'presupuestos3d/kanban')
