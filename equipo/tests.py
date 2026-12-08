@@ -1029,7 +1029,23 @@ class ImpresorasYOficinaTests(_Base):
         d = self.client.get("/oficina/datos.json").json()
         pedido = next(x for x in d["pedidos"] if x["codigo"] == self._tarjeta(p).codigo)
         self.assertEqual(pedido["etapa"], "imprimir")
-        self.assertEqual(set(pedido), {"codigo", "etapa", "titulo", "cliente", "traba", "espera", "vencido", "fecha"})
+        self.assertEqual(set(pedido), {"codigo", "etapa", "titulo", "cliente", "traba", "espera", "vencido", "fecha",
+                                       "dueno", "productos"})
         self.assertEqual(d["maquinas"][0]["cola"], 1)
+        self.assertEqual(len(d["maquinas"][0]["lista"]), 1)
         self.assertEqual([f["nombre"] for f in d["filamentos"]], ["PLA Rojo"])
         self.assertNotIn(str(int(p.total)), str(d))
+
+    def test_oficina_personajes_y_tareas(self):
+        """08/12/2026: cada persona va al puesto donde tiene más tarjetas; las tareas de Taller se listan por área."""
+        from django.core.cache import cache
+        cache.delete("oficina_p3d")
+        maxi = Persona.objects.get(nombre="Maxi")
+        servicios.crear_taller("Cambiar boquilla", self.otro, dueno=maxi)
+        self.client.force_login(self.otro)
+        d = self.client.get("/oficina/datos.json").json()
+        personas = {x["nombre"]: x for x in d["personas"]}
+        self.assertEqual((personas["Maxi"]["puesto"], personas["Maxi"]["tareas"]), ("taller", 1))
+        self.assertTrue(all(x["puesto"] == "mate" for n, x in personas.items() if n != "Maxi" and not x["pedidos"]))
+        tareas = [t for a in d["taller"] for t in a["tareas"]]
+        self.assertIn(("Cambiar boquilla", "Maxi"), [(t["titulo"], t["dueno"]) for t in tareas])
