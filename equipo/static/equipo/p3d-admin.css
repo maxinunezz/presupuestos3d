@@ -166,9 +166,17 @@ body.p3d-admin .inline-group { background: var(--tarjeta); border-radius: 18px; 
 body.p3d-admin .inline-group .tabular td.original p { color: var(--texto-3); }
 body.p3d-admin .inline-related h3 { background: var(--hundido); color: var(--texto); border: 0; padding: 10px 14px; }
 body.p3d-admin .add-row td, body.p3d-admin .inline-group div.add-row { background: transparent; border: 0; padding: 12px 18px; }
-body.p3d-admin .selector .selector-available h2, body.p3d-admin .selector .selector-chosen h2 { background: var(--hundido);
-  color: var(--texto); }
-body.p3d-admin .selector-chosen h2 { background: var(--diseno-f) !important; color: var(--diseno-t) !important; }
+/* Selector de dos cuadros (grupos y permisos). Django 6 ya no usa h2 sino .selector-*-title; el de «elegidos» tomaba
+   --secondary (claro en modo oscuro) con letra clara y no se leía (08/12/2026). */
+body.p3d-admin .selector :is(.selector-available-title, .selector-available h2) { background: var(--hundido);
+  color: var(--texto-2); border-color: var(--borde); }
+body.p3d-admin .selector :is(.selector-available-title, .selector-available h2) label { color: var(--texto); }
+body.p3d-admin .selector :is(.selector-chosen-title, .selector-chosen h2),
+body.p3d-admin .selector :is(.selector-chosen-title, .selector-chosen h2) label {
+  background: var(--diseno-f) !important; color: var(--diseno-t) !important; border-color: var(--borde); }
+body.p3d-admin .selector-chosen .list-footer-display { background: var(--diseno-f); color: var(--diseno-t);
+  border-color: var(--borde); }
+body.p3d-admin .selector-chosen .list-footer-display__clear { color: var(--diseno-t); opacity: .8; }
 body.p3d-admin .calendarbox, body.p3d-admin .clockbox { background: var(--tarjeta); border-radius: 14px; border: 1px solid var(--borde); }
 body.p3d-admin .calendar caption, body.p3d-admin .calendarbox h2 { background: var(--hundido); color: var(--texto); }
 
