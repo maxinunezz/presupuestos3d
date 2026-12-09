@@ -1742,8 +1742,8 @@ IMPRESORAS_HECHO = {  # 09/12/2026: «Hecho» para cualquier pedido desde Impres
     '¿Ya está hecho aunque no esté en la cola? Tocá «Hecho» y pasa a Listo para entregar.':
         "Already made even if it's not in the queue? Tap «Done» and it moves to Ready to deliver.",
     'Es un borrador: al marcarlo hecho también queda aprobado.': "It's a draft: marking it done also approves it.",
-    '¿El pedido está hecho? Pasa a Listo para entregar; lo que tenga en la cola queda impreso y lo que no entró a la cola no descuenta filamento.':
-        "Is the order made? It moves to Ready to deliver; whatever is in the queue is marked printed and whatever never entered the queue does not use up filament.",
+    '¿El pedido está hecho? Pasa a Listo para entregar, queda todo impreso y se descuenta el filamento según la ficha de costeo.':
+        "Is the order made? It moves to Ready to deliver, everything is marked printed and the filament is deducted according to the costing sheet.",
     'Compra en la tienda': 'Online store purchase', 'revisala y cargala como presupuesto': 'review it and load it as a budget',
 }
 

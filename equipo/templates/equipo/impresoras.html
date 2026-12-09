@@ -51,7 +51,7 @@
   {% for x in pedidos %}<div class="trabajo">
     <div><b>#{{ x.p.pk }} · {{ x.cliente }}</b><span>{{ x.titulo }} · <span class="chip-etapa" data-etapa="{{ x.clave }}">{{ x.etapa }}</span></span></div>
     <div class="trabajo__botones"><form method="post" action="/impresoras/pedido/{{ x.p.pk }}/hecho/">{% csrf_token %}
-      <button class="btn" onclick="return confirm('{% if x.borrador %}{% translate "Es un borrador: al marcarlo hecho también queda aprobado." %} {% endif %}{% translate "¿El pedido está hecho? Pasa a Listo para entregar; lo que tenga en la cola queda impreso y lo que no entró a la cola no descuenta filamento." %}')"><i data-lucide="check-check"></i>{% translate "Hecho" %}</button></form></div>
+      <button class="btn" onclick="return confirm('{% if x.borrador %}{% translate "Es un borrador: al marcarlo hecho también queda aprobado." %} {% endif %}{% translate "¿El pedido está hecho? Pasa a Listo para entregar, queda todo impreso y se descuenta el filamento según la ficha de costeo." %}')"><i data-lucide="check-check"></i>{% translate "Hecho" %}</button></form></div>
   </div>{% endfor %}
 </section>{% endif %}
 {% endblock %}

@@ -7,9 +7,10 @@ igual que los botones de la cola del admin (inicio real, descuento/sobrante, his
 cola y poner al día la tarjeta del kanban).
 
 09/12/2026: «Hecho» para cualquier pedido abierto (esté o no en la cola): lo pasa a «Listo para entregar». Lo que
-tenía en la cola se marca impreso (igual que «Terminó»); lo que nunca entró a la cola se da por fabricado SIN
-descontar filamento (ya se gastó afuera del sistema). Los borradores solo los ve y los marca quien confirma pedidos,
-porque marcarlo hecho también lo aprueba.
+nunca entró a la cola se provisiona igual que al aprobar (descuenta filamento, piezas y agregados según la ficha de
+costeo: la cola todavía no se usa de forma oficial) y todos sus trabajos quedan impresos, igual que con «Terminó».
+Lo que no tiene ficha de costeo (o diseño listo) no tiene de dónde descontar: se da por hecho igual y se avisa. Los
+borradores solo los ve y los marca quien confirma pedidos, porque marcarlo hecho también lo aprueba.
 """
 from datetime import timedelta
 
@@ -163,7 +164,12 @@ def pedido_hecho(request, pk):
         if p.status not in (*PEDIDO_EN_CURSO, *PEDIDO_BORRADOR):
             messages.warning(request, f"El pedido #{p.pk} ya estaba listo, entregado o cancelado.")
             return HttpResponseRedirect("/impresoras/")
-        # 1) lo que estaba en la cola queda impreso, con la misma lógica que «Terminó»
+        # 1) lo que nunca entró a la cola se provisiona como al aprobar: arma sus trabajos y descuenta el material
+        if not p.approved_at:
+            p.approved_at = timezone.now()
+            p.save(update_fields=["approved_at", "updated_at"])
+        p._provision_production(solo_pendientes=p.stock_provisioned)
+        # 2) todo lo abierto en la cola (lo de antes y lo recién armado) queda impreso, igual que «Terminó»
         jobs = (ProductionJob.objects.select_for_update(of=("self",)).filter(presupuesto=p, status__in=ABIERTOS)
                 .select_related("presupuesto", "producto", "pieza", "machine"))
         impresos = 0
@@ -172,12 +178,12 @@ def pedido_hecho(request, pk):
             job_admin.save_model(request, job, None, True)
             impresos += 1
         p.refresh_from_db()
-        # 2) lo que nunca entró a la cola se da por fabricado, sin descontar filamento ni armar trabajos
-        sin_cola = p.items.filter(produccion_generada=False, quantity__gt=0).update(produccion_generada=True)
+        # 3) sin ficha de costeo (o sin diseño listo) no hay de dónde descontar: se da por hecho igual
+        sin_ficha = list(p.items.filter(produccion_generada=False, quantity__gt=0).select_related("producto"))
+        p.items.filter(pk__in=[i.pk for i in sin_ficha]).update(produccion_generada=True)
         viejo = p.status
         if viejo != S.READY:
-            p.stock_provisioned = True  # así el cambio de estado no arma la cola
-            p.approved_at = p.approved_at or timezone.now()
+            p.stock_provisioned = True  # ya se provisionó arriba: el cambio de estado no vuelve a armar la cola
             p.status = S.COMPLETED if p.para_stock else S.READY
             p.apply_status_change(viejo)
             p.save(update_fields=["status", "stock_provisioned", "approved_at", "updated_at"])
@@ -185,9 +191,10 @@ def pedido_hecho(request, pk):
     destino = "Entregado (sumado al stock)" if p.para_stock else "Listo para entregar"
     detalle = []
     if impresos:
-        detalle.append(f"{impresos} trabajo(s) de la cola quedaron impresos")
-    if sin_cola:
-        detalle.append(f"{sin_cola} producto(s) sin cola se dieron por hechos sin descontar filamento")
+        detalle.append(f"{impresos} trabajo(s) quedaron impresos y su material descontado")
+    if sin_ficha:
+        detalle.append("sin ficha de costeo o diseño listo, no se descontó material de: "
+                       + ", ".join(sorted({i.producto.name for i in sin_ficha})))
     messages.success(request, f"Pedido #{p.pk} · {p.client_name}: pasó a {destino}."
                      + (" " + "; ".join(detalle) + "." if detalle else ""))
     return HttpResponseRedirect("/impresoras/")

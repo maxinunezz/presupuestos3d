@@ -3866,8 +3866,8 @@ msgstr "Already made even if it's not in the queue? Tap «Done» and it moves to
 msgid "Es un borrador: al marcarlo hecho también queda aprobado."
 msgstr "It's a draft: marking it done also approves it."
 
-msgid "¿El pedido está hecho? Pasa a Listo para entregar; lo que tenga en la cola queda impreso y lo que no entró a la cola no descuenta filamento."
-msgstr "Is the order made? It moves to Ready to deliver; whatever is in the queue is marked printed and whatever never entered the queue does not use up filament."
+msgid "¿El pedido está hecho? Pasa a Listo para entregar, queda todo impreso y se descuenta el filamento según la ficha de costeo."
+msgstr "Is the order made? It moves to Ready to deliver, everything is marked printed and the filament is deducted according to the costing sheet."
 
 msgid "Compra en la tienda"
 msgstr "Online store purchase"

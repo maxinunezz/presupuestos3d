@@ -1153,7 +1153,7 @@ class PedidoHechoTests(_Base):
         self.assertEqual(self._etapa(p), "listo")
         self.assertEqual(self._fil(), antes)  # el filamento ya se descontó al aprobar, no dos veces
 
-    def test_aprobado_sin_cola_no_arma_cola_ni_descuenta(self):
+    def test_aprobado_sin_cola_descuenta_filamento(self):
         p = self._pedido()
         Presupuesto.objects.filter(pk=p.pk).update(status=Presupuesto.Status.APPROVED)  # caso #146 / #178
         antes = self._fil()
@@ -1162,8 +1162,9 @@ class PedidoHechoTests(_Base):
         self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
         p.refresh_from_db()
         self.assertEqual(p.status, Presupuesto.Status.READY)
-        self.assertFalse(p.jobs.exists())
-        self.assertEqual(self._fil(), antes)
+        self.assertTrue(p.jobs.exists())  # la cola no se usa oficialmente: se arma y queda impresa al toque
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertLess(self._fil(), antes)
         self.assertEqual(self._etapa(p), "listo")
         self.assertTrue(Evento.objects.filter(tarjeta__presupuesto=p, autor="Maxi").exists())
 
@@ -1179,6 +1180,19 @@ class PedidoHechoTests(_Base):
         p.refresh_from_db()
         self.assertEqual(p.status, Presupuesto.Status.READY)
         self.assertIsNotNone(p.approved_at)
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertLess(self._fil(), antes)
+
+    def test_sin_ficha_de_costeo_se_da_por_hecho_igual(self):
+        sin_ficha = make_producto(name="Llavero sin ficha", sale_price=Decimal("500"))
+        p = self._pedido(producto=sin_ficha)
+        Presupuesto.objects.filter(pk=p.pk).update(status=Presupuesto.Status.APPROVED)
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/pedido/{p.pk}/hecho/", follow=True)
+        self.assertContains(r, "Llavero sin ficha")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
         self.assertFalse(p.jobs.exists())
         self.assertEqual(self._fil(), antes)
 
