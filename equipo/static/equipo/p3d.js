@@ -317,11 +317,15 @@
   }
   // Campanita: queda abierta un momento al sacar el mouse, para poder llegar a cada aviso
   function campana() {
-    const c = document.getElementById('stock-bell');
-    if (!c || c.dataset.ok) return; c.dataset.ok = '1';
-    let t = null;
-    c.addEventListener('mouseenter', () => { clearTimeout(t); c.classList.add('abierta'); });
-    c.addEventListener('mouseleave', () => { t = setTimeout(() => c.classList.remove('abierta'), 450); });
+    document.querySelectorAll('.campana:not([data-ok])').forEach((c) => {
+      c.dataset.ok = '1';
+      let t = null;
+      c.addEventListener('mouseenter', () => {
+        clearTimeout(t); document.querySelectorAll('.campana.abierta').forEach((o) => o !== c && o.classList.remove('abierta'));
+        c.classList.add('abierta');
+      });
+      c.addEventListener('mouseleave', () => { t = setTimeout(() => c.classList.remove('abierta'), 450); });
+    });
   }
   // Gráficos (Chart.js) con los colores del tema
   function graficos() {

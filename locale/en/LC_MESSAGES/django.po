@@ -639,6 +639,21 @@ msgstr "No deliveries today or tomorrow"
 msgid "Esperan tu aprobación"
 msgstr "Waiting for your approval"
 
+msgid "Alertas de pedidos"
+msgstr "Order alerts"
+
+msgid "Pedidos con alertas"
+msgstr "Orders with alerts"
+
+msgid "Pedidos al día"
+msgstr "Orders up to date"
+
+msgid "Ningún pedido trabado. ✓"
+msgstr "No blocked orders. ✓"
+
+msgid "Stock bajo de insumos"
+msgstr "Low supply stock"
+
 msgid "Alertas"
 msgstr "Alerts"
 
