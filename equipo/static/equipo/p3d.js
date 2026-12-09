@@ -339,8 +339,28 @@
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
+    ojos(root);
     kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
+  }
+  // Ojito en los campos de contraseña (08/12/2026): muestra u oculta lo que se escribe. En todas las pantallas que cargan
+  // este script (entrar, contraseña nueva, admin). Íconos dibujados acá porque la pantalla de entrar no carga lucide.
+  const OJO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OJO_NO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+  function ojos(root) {
+    root.querySelectorAll('input[type="password"]:not([data-ojo])').forEach((i) => {
+      i.dataset.ojo = '1';
+      const caja = document.createElement('span'); caja.className = 'con-ojo';
+      i.parentNode.insertBefore(caja, i); caja.appendChild(i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ojo';
+      b.title = 'Mostrar contraseña'; b.setAttribute('aria-label', b.title); b.innerHTML = OJO;
+      b.addEventListener('click', () => {
+        const ver = i.type === 'password'; i.type = ver ? 'text' : 'password';
+        b.innerHTML = ver ? OJO_NO : OJO; b.title = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        b.setAttribute('aria-label', b.title); i.focus();
+      });
+      caja.appendChild(b);
+    });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
   window.addEventListener('load', graficos);
