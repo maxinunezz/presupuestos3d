@@ -8,6 +8,12 @@
         <div class="bd-header">
             {% if pedidos_alertas_count %}{% translate "Pedidos con alertas" %} ({{ pedidos_alertas_count }}){% else %}{% translate "Pedidos al día" %}{% endif %}
         </div>
+        {% for c in compras_tienda %}
+        <a class="bd-item" href="{{ c.url }}">
+            <span class="bd-name">{% translate "Compra en la tienda" %} · {{ c.marca }}</span>
+            <div class="bd-stock">{{ c.items }} · {% translate "revisala y cargala como presupuesto" %}</div>
+        </a>
+        {% endfor %}
         {% for pr in pedidos_sin_presupuesto %}
         <a class="bd-item" href="/admin/budgets/presupuesto/add/">
             <span class="bd-name">{% translate "Diseño listo sin presupuesto" %}: {{ pr.nombre }}</span>

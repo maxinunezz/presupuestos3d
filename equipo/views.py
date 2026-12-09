@@ -204,6 +204,9 @@ def inicio(request):
         sin_presupuesto = list(Producto.objects.filter(
             estado_diseno=Producto.EstadoDiseno.LISTO, is_active=True, presupuesto_items__isnull=True,
             created_at__gte=timezone.now() - timedelta(days=14)).order_by("-updated_at")[:8])
+    # Compras de la tienda online sin revisar (09/12/2026)
+    from .context_processors import compras_tienda, ve_tienda
+    tienda = compras_tienda() if request.user.is_staff and ve_tienda(request.user) else []
     stock_bajo = []
     if request.user.is_staff:
         from django.db.models import F
@@ -218,7 +221,7 @@ def inicio(request):
         if aprobaciones.con_aprobacion(request.user) else []
     return render(request, "equipo/inicio.html", _ctx(
         request, "inicio", mias=mias, entregas=entregas, aprobar=aprobar, trabadas=trabadas,
-        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos, sin_presupuesto=sin_presupuesto,
+        para_aprobar=para_aprobar, mis_pedidos=mis_pedidos, sin_presupuesto=sin_presupuesto, tienda=tienda,
         taller=[Vista(t, request.user) for t in taller], stock_bajo=stock_bajo, hoy=hoy))
 
 

@@ -26,6 +26,7 @@ urlpatterns = [
     path("adjunto/<int:pk>/papelera/", views.adjunto_papelera, name="adjunto_papelera"),
     path("archivo/<int:pk>/", views.archivo, name="archivo"),
     path("impresoras/", impresoras.impresoras, name="impresoras"),
+    path("impresoras/pedido/<int:pk>/hecho/", impresoras.pedido_hecho, name="impresoras_pedido_hecho"),
     path("impresoras/<int:job_id>/<str:clave>/", impresoras.impresoras_accion, name="impresoras_accion"),
     path("oficina/", oficina.oficina, name="oficina"),
     path("oficina/datos.json", oficina.datos_json, name="oficina_datos"),

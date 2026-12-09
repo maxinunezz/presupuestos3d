@@ -3860,6 +3860,21 @@ msgstr "Your presupuestos3d password changed"
 msgid "Tu contraseña de presupuestos3d se cambió desde «Mi perfil». Si no fuiste vos, avisale a IT ya."
 msgstr "Your presupuestos3d password was changed from «My profile». If it wasn't you, tell IT right away."
 
+msgid "¿Ya está hecho aunque no esté en la cola? Tocá «Hecho» y pasa a Listo para entregar."
+msgstr "Already made even if it's not in the queue? Tap «Done» and it moves to Ready to deliver."
+
+msgid "Es un borrador: al marcarlo hecho también queda aprobado."
+msgstr "It's a draft: marking it done also approves it."
+
+msgid "¿El pedido está hecho? Pasa a Listo para entregar, queda todo impreso y se descuenta el filamento según la ficha de costeo."
+msgstr "Is the order made? It moves to Ready to deliver, everything is marked printed and the filament is deducted according to the costing sheet."
+
+msgid "Compra en la tienda"
+msgstr "Online store purchase"
+
+msgid "revisala y cargala como presupuesto"
+msgstr "review it and load it as a budget"
+
 msgid "Peso (kg)"
 msgstr "Weight (lb)"
 

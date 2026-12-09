@@ -1738,6 +1738,15 @@ PERFIL = {
         "Your presupuestos3d password was changed from «My profile». If it wasn't you, tell IT right away.",
 }
 
+IMPRESORAS_HECHO = {  # 09/12/2026: «Hecho» para cualquier pedido desde Impresoras
+    '¿Ya está hecho aunque no esté en la cola? Tocá «Hecho» y pasa a Listo para entregar.':
+        "Already made even if it's not in the queue? Tap «Done» and it moves to Ready to deliver.",
+    'Es un borrador: al marcarlo hecho también queda aprobado.': "It's a draft: marking it done also approves it.",
+    '¿El pedido está hecho? Pasa a Listo para entregar, queda todo impreso y se descuenta el filamento según la ficha de costeo.':
+        "Is the order made? It moves to Ready to deliver, everything is marked printed and the filament is deducted according to the costing sheet.",
+    'Compra en la tienda': 'Online store purchase', 'revisala y cargala como presupuesto': 'review it and load it as a budget',
+}
+
 # OVERRIDES: resuelven choques de la misma cadena entre apps (un msgid =
 # una sola traducción). "Presupuesto" debe ser SIEMPRE "Budget" (no "Quote").
 OVERRIDES = {
@@ -1754,7 +1763,7 @@ OVERRIDES = {
 }
 
 _EN = {}
-for _d in (EQUIPO, COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, PERFIL, OVERRIDES):
+for _d in (EQUIPO, COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, PERFIL, IMPRESORAS_HECHO, OVERRIDES):
     _EN.update(_d)
 
 TRANSLATIONS = {'en': _EN}

@@ -1133,6 +1133,108 @@ class ImpresorasYOficinaTests(_Base):
         self.assertIn(("Cambiar boquilla", "Maxi"), [(t["titulo"], t["dueno"]) for t in tareas])
 
 
+class PedidoHechoTests(_Base):
+    """09/12/2026: «Hecho» en Impresoras para cualquier pedido, esté o no en la cola."""
+
+    def _fil(self):
+        self.fil.refresh_from_db()
+        return self.fil.stock_grams
+
+    def test_con_cola_queda_impreso_y_listo(self):
+        p = self._pedido()
+        p.approve()
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        self.assertEqual(r.status_code, 302)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertEqual(self._fil(), antes)  # el filamento ya se descontó al aprobar, no dos veces
+
+    def test_aprobado_sin_cola_descuenta_filamento(self):
+        p = self._pedido()
+        Presupuesto.objects.filter(pk=p.pk).update(status=Presupuesto.Status.APPROVED)  # caso #146 / #178
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        self.assertContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertTrue(p.jobs.exists())  # la cola no se usa oficialmente: se arma y queda impresa al toque
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertLess(self._fil(), antes)
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertTrue(Evento.objects.filter(tarjeta__presupuesto=p, autor="Maxi").exists())
+
+    def test_borrador_solo_lo_marca_quien_confirma(self):
+        p = self._pedido()
+        self.client.force_login(self.maxi)
+        self.assertNotContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.assertEqual(self.client.post(f"/impresoras/pedido/{p.pk}/hecho/").status_code, 404)
+        antes = self._fil()
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertIsNotNone(p.approved_at)
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertLess(self._fil(), antes)
+
+    def test_sin_ficha_de_costeo_se_da_por_hecho_igual(self):
+        sin_ficha = make_producto(name="Llavero sin ficha", sale_price=Decimal("500"))
+        p = self._pedido(producto=sin_ficha)
+        Presupuesto.objects.filter(pk=p.pk).update(status=Presupuesto.Status.APPROVED)
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/pedido/{p.pk}/hecho/", follow=True)
+        self.assertContains(r, "Llavero sin ficha")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertFalse(p.jobs.exists())
+        self.assertEqual(self._fil(), antes)
+
+    def test_sin_permiso_no_marca(self):
+        p = self._pedido()
+        p.approve()
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.post(f"/impresoras/pedido/{p.pk}/hecho/").status_code, 404)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.APPROVED)
+
+
+class ComprasTiendaEnCampanaTests(_Base):
+    """09/12/2026: las compras de la tienda online sin revisar aparecen en la campana y en el inicio."""
+
+    def test_compra_pendiente_en_campana_e_inicio(self):
+        from django.core.cache import cache
+
+        from budgets.models import PedidoOnline
+        cache.delete("campana_pedidos")
+        c = PedidoOnline.objects.create(external_reference="abc123", brand_slug="lumy", brand_name="Lumy",
+                                        items=[{"product_name": "Cebra", "quantity": 2, "unit_price": 2000}],
+                                        total_amount=Decimal("4000"))
+        self.client.force_login(self.maxi)
+        html = self.client.get("/").content.decode()
+        self.assertIn(f"/admin/budgets/pedidoonline/{c.pk}/change/", html)
+        self.assertIn("2 Cebra", html)
+        self.assertNotIn("4000", html)  # sin montos
+        PedidoOnline.objects.filter(pk=c.pk).update(estado=PedidoOnline.Estado.CONFIRMADO)
+        cache.delete("campana_pedidos")
+        self.assertNotIn(f"/admin/budgets/pedidoonline/{c.pk}/change/", self.client.get("/").content.decode())
+
+    def test_sin_permiso_no_ve_compras(self):
+        from django.core.cache import cache
+
+        from budgets.models import PedidoOnline
+        cache.delete("campana_pedidos")
+        c = PedidoOnline.objects.create(external_reference="x9", brand_slug="lumy", items=[], total_amount=Decimal("1"))
+        self.client.force_login(self.dana)
+        self.assertNotIn(f"/pedidoonline/{c.pk}/", self.client.get("/").content.decode())
+
+
 class MiPerfilTests(_Base):
     """08/12/2026: tocar tu nombre abre «Mi perfil» (antes te deslogueaba); Salir queda como ícono aparte."""
 
