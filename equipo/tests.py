@@ -593,6 +593,31 @@ class ConfiguracionYBarraTests(_Base):
         self.assertLess(barra.index('id="stock-bell"'), barra.index('class="barra__acciones"'))
         self.assertIn('class="boton-tema"', barra[barra.index('class="barra__acciones"'):])
 
+    def test_campana_de_pedidos_y_rollo_de_insumos_separados(self):
+        """08/12/2026: la campana muestra los pedidos trabados; el rollo de al lado, el stock bajo de insumos."""
+        from django.core.cache import cache
+
+        cache.clear()
+        p = self._pedido(sena=False)  # queda con «Falta cobrar la seña»
+        bajo = Filament.objects.create(brand="X", material_type="PETG", color="Negro", cost_per_kg=Decimal("1"),
+                                       stock_grams=Decimal("0"), min_stock=Decimal("1000"))
+        self.client.force_login(self.maxi)
+        html = self.client.get("/").content.decode()
+        barra = html[html.index('class="barra"'):html.index("<main>")]
+        campana = barra[barra.index('id="pedidos-bell"'):barra.index('id="stock-bell"')]
+        rollo = barra[barra.index('id="stock-bell"'):]
+        self.assertIn(f"#{p.pk} · Panadería Sol", campana)
+        self.assertIn("Falta cobrar la seña", campana)
+        self.assertNotIn(str(bajo), campana)
+        self.assertIn(str(bajo), rollo)
+        self.assertIn('class="ico-rollo"', rollo)
+        self.assertNotIn("Panadería Sol", rollo)
+        # en el inicio, también separados
+        main = html[html.index("<main>"):]
+        alertas = main[main.index("Alertas de pedidos"):main.index("Stock bajo de insumos")]
+        self.assertIn("Panadería Sol", alertas)
+        self.assertNotIn(str(bajo), alertas)
+
     def test_configuracion_solo_staff(self):
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get("/configuracion/").status_code, 404)

@@ -189,6 +189,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.i18n',
                 'inventory.context_processors.low_stock_alerts',
+                'equipo.context_processors.alertas_pedidos',
                 'moneda.context_processors.cotizacion',
             ],
         },

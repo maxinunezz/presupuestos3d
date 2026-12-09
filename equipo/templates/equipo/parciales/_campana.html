@@ -1,7 +1,32 @@
-{% load i18n %}{# Campanita de bajo stock: a la derecha del buscador (04/12). #}
-{% if user.is_staff %}<div id="stock-bell" tabindex="0">
-    <a class="bell-icon" href="{% url 'admin:inventory_filament_changelist' %}?low_stock=yes" title="{% translate 'Alertas de bajo stock' %}">
-        <i data-lucide="bell"></i>{% if low_stock_count %}<span class="bell-badge">{{ low_stock_count }}</span>{% endif %}
+{% load i18n %}{# A la derecha del buscador (08/12/2026): la campana con las alertas de pedidos y, al lado, el rollo de filamento con el stock bajo de insumos. #}
+{% if user.is_staff %}<div class="campanas">
+<div id="pedidos-bell" class="campana" tabindex="0">
+    <a class="bell-icon" href="/kanban/" title="{% translate 'Alertas de pedidos' %}" aria-label="{% translate 'Alertas de pedidos' %}">
+        <i data-lucide="bell"></i>{% if pedidos_alertas_count %}<span class="bell-badge">{{ pedidos_alertas_count }}</span>{% endif %}
+    </a>
+    <div class="bell-dropdown">
+        <div class="bd-header">
+            {% if pedidos_alertas_count %}{% translate "Pedidos con alertas" %} ({{ pedidos_alertas_count }}){% else %}{% translate "Pedidos al día" %}{% endif %}
+        </div>
+        {% for pr in pedidos_sin_presupuesto %}
+        <a class="bd-item" href="/admin/budgets/presupuesto/add/">
+            <span class="bd-name">{% translate "Diseño listo sin presupuesto" %}: {{ pr.nombre }}</span>
+            <div class="bd-stock">{% translate "Cargá el presupuesto para que aparezca en Producción" %}</div>
+        </a>
+        {% endfor %}
+        {% for a in pedidos_alertas %}
+        <a class="bd-item" href="/kanban/{{ a.codigo }}/">
+            <span class="bd-name">#{{ a.pedido }} · {{ a.cliente }}</span>
+            <div class="bd-stock">{% translate a.texto %}</div>
+        </a>
+        {% endfor %}
+        {% if not pedidos_alertas_count %}<div class="bd-empty">{% translate "Ningún pedido trabado. ✓" %}</div>{% endif %}
+    </div>
+</div>
+<div id="stock-bell" class="campana" tabindex="0">
+    <a class="bell-icon" href="{% url 'admin:inventory_filament_changelist' %}?low_stock=yes" title="{% translate 'Stock bajo de insumos' %}" aria-label="{% translate 'Stock bajo de insumos' %}">
+        {# Rollo de filamento (dibujado acá: lucide no tiene uno) #}
+        <svg class="ico-rollo" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="9"/><circle cx="11" cy="11" r="5.6" stroke-dasharray="2.2 1.6"/><circle cx="11" cy="11" r="2.2"/><path d="M19.6 13.8c.9 2.6.6 5.4-1.6 8"/></svg>{% if low_stock_count %}<span class="bell-badge">{{ low_stock_count }}</span>{% endif %}
     </a>
     <div class="bell-dropdown">
         <div class="bd-header">
@@ -16,5 +41,6 @@
         <div class="bd-empty">{% translate "Todo el stock está por encima del mínimo. ✓" %}</div>
         {% endfor %}
     </div>
+</div>
 </div>
 {% endif %}

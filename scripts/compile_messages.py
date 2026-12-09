@@ -1625,6 +1625,9 @@ EQUIPO = {
     'No tenés tarjetas a tu nombre': 'You have no cards assigned', 'Ver el kanban': 'Open the kanban',
     'Entregas de hoy y mañana': 'Deliveries today and tomorrow', 'Hoy': 'Today', 'Mañana': 'Tomorrow',
     'No hay entregas para hoy ni mañana': 'No deliveries today or tomorrow', 'Esperan tu aprobación': 'Waiting for your approval',
+    # Campana de pedidos y rollo de insumos (08/12/2026)
+    'Alertas de pedidos': 'Order alerts', 'Pedidos con alertas': 'Orders with alerts', 'Pedidos al día': 'Orders up to date',
+    'Ningún pedido trabado. ✓': 'No blocked orders. ✓', 'Stock bajo de insumos': 'Low supply stock',
     'Alertas': 'Alerts', 'Stock bajo': 'Low stock',
     # kanban y tarjetas
     'Un pedido por tarjeta. Avanza solo cuando el pedido avanza': 'One order per card. It only moves when the order moves',

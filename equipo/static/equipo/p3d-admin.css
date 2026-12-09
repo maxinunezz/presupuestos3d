@@ -35,7 +35,8 @@ body.p3d-admin #container { background: var(--superficie); border-radius: 22px; 
 body.p3d-admin #container > .menu-lateral { grid-column: 1; grid-row: 1 / -1; align-self: start; }
 body.p3d-admin #container > :not(.menu-lateral) { grid-column: 2; min-width: 0; }
 body.p3d-admin #header.barra { background: transparent; color: var(--texto); padding: 20px 34px 0 6px; margin: 0;
-  display: flex; align-items: center; gap: 14px; justify-content: flex-start; height: auto; overflow: visible; }
+  display: flex; align-items: center; gap: 14px; justify-content: flex-start; height: auto; overflow: visible;
+  flex-direction: row; /* Django la pone en columna entre 901 y 1024 px y se desarmaba (08/12/2026) */ }
 body.p3d-admin #header .barra__acciones { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 body.p3d-admin #header a:link, body.p3d-admin #header a:visited { color: var(--texto); }
 body.p3d-admin nav[aria-label] { padding: 0 34px 0 6px; }
@@ -199,26 +200,26 @@ body.p3d-admin ul.messagelist li.error { background-color: var(--alerta-f); colo
 body.p3d-admin .admin-usertools { display: flex; align-items: center; gap: 10px; position: relative; }
 body.p3d-admin #lang-switch select { background: var(--tarjeta); color: var(--texto-2); border: 0; box-shadow: var(--sombra);
   border-radius: 11px; height: 44px; padding: 0 12px; font-size: 14px; cursor: pointer; }
-body.p3d-admin #stock-bell { position: relative; }
-body.p3d-admin #stock-bell .bell-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
+body.p3d-admin .campana { position: relative; }
+body.p3d-admin .campana .bell-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
   background: var(--tarjeta); box-shadow: var(--sombra); color: var(--texto); position: relative; }
-body.p3d-admin #stock-bell .bell-badge { position: absolute; top: -4px; right: -4px; background: var(--alerta-p); color: #fff;
+body.p3d-admin .campana .bell-badge { position: absolute; top: -4px; right: -4px; background: var(--alerta-p); color: #fff;
   border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 6px; }
 /* top 44px + borde transparente: no queda hueco entre el ícono y la lista, así no se cierra al bajar el mouse */
-body.p3d-admin #stock-bell .bell-dropdown { display: none; position: absolute; right: 0; top: 44px; z-index: 70;
+body.p3d-admin .campana .bell-dropdown { display: none; position: absolute; right: 0; top: 44px; z-index: 70;
   border-top: 10px solid transparent; background-clip: padding-box;
   background: var(--tarjeta); color: var(--texto); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.14);
   width: 320px; max-width: calc(100vw - 24px); max-height: 380px; overflow-y: auto; padding: 6px; }
-body.p3d-admin #stock-bell:hover .bell-dropdown, body.p3d-admin #stock-bell:focus-within .bell-dropdown { display: block; }
-body.p3d-admin #stock-bell.abierta .bell-dropdown { display: block; }
-body.p3d-admin #stock-bell .bd-header { padding: 10px 12px; font-weight: 600; color: var(--confirmar-t); }
-body.p3d-admin #stock-bell a.bd-item { display: block; padding: 10px 12px; border-radius: 10px; color: var(--texto); }
-body.p3d-admin #stock-bell a.bd-item:hover { background: var(--hundido); }
-body.p3d-admin #stock-bell .bd-name { font-weight: 550; }
-body.p3d-admin #stock-bell .bd-kind { font-size: 11px; color: var(--texto-2); background: var(--hundido); border-radius: 6px;
+body.p3d-admin .campana:hover .bell-dropdown, body.p3d-admin .campana:focus-within .bell-dropdown { display: block; }
+body.p3d-admin .campana.abierta .bell-dropdown { display: block; }
+body.p3d-admin .campana .bd-header { padding: 10px 12px; font-weight: 600; color: var(--confirmar-t); }
+body.p3d-admin .campana a.bd-item { display: block; padding: 10px 12px; border-radius: 10px; color: var(--texto); }
+body.p3d-admin .campana a.bd-item:hover { background: var(--hundido); }
+body.p3d-admin .campana .bd-name { font-weight: 550; }
+body.p3d-admin .campana .bd-kind { font-size: 11px; color: var(--texto-2); background: var(--hundido); border-radius: 6px;
   padding: 1px 6px; margin-left: 6px; }
-body.p3d-admin #stock-bell .bd-stock { font-size: 12.5px; color: var(--alerta-t); margin-top: 2px; }
-body.p3d-admin #stock-bell .bd-empty { padding: 12px; color: var(--listo-t); }
+body.p3d-admin .campana .bd-stock { font-size: 12.5px; color: var(--alerta-t); margin-top: 2px; }
+body.p3d-admin .campana .bd-empty { padding: 12px; color: var(--listo-t); }
 
 /* ---------------------------------------------------------------- paneles propios (métricas, caja, gastos, tablero) */
 /* Sus tarjetas de números venían en colores fuertes: acá pasan a la paleta pastel (mismo color por sección). */
@@ -437,14 +438,14 @@ body.p3d-admin #container a:link, body.p3d-admin #container a:visited, body.p3d-
 body.p3d-admin #container #content a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* barra (04/12): campanita a la derecha del buscador, del mismo alto; claro/oscuro arriba a la derecha */
-body.p3d-admin #header > #stock-bell { flex: none; }
-body.p3d-admin #header > #stock-bell .bell-icon { width: 56px; height: 56px; border-radius: 14px; }
-body.p3d-admin #header > #stock-bell .bell-dropdown { left: 0; right: auto; top: 56px; }
+body.p3d-admin #header > .campanas { flex: none; display: flex; gap: 10px; }
+body.p3d-admin #header .campana .bell-icon { width: 56px; height: 56px; border-radius: 14px; }
+body.p3d-admin #header .campana .bell-dropdown { left: 0; right: auto; top: 56px; }
 body.p3d-admin .boton-tema { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; border: 0;
   cursor: pointer; background: var(--tarjeta); color: var(--texto-2); box-shadow: var(--sombra); padding: 0; }
 @media (max-width: 900px) {
-  body.p3d-admin #header > #stock-bell .bell-icon { width: 50px; height: 50px; }
-  body.p3d-admin #header > #stock-bell .bell-dropdown { left: auto; right: 0; top: 50px; }
+  body.p3d-admin #header .campana .bell-icon { width: 50px; height: 50px; }
+  body.p3d-admin #header .campana .bell-dropdown { left: auto; right: 0; top: 50px; }
 }
 
 /* Autoguardado de los listados (04/12): sin botón «Guardar»; la celda muestra que guarda, que guardó o el error */

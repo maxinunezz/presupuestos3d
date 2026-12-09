@@ -23,10 +23,13 @@
   {% if aprobar %}<section class="bloque"><h2><i data-lucide="hourglass"></i>{% translate "Esperan tu aprobación" %} <span class="n">{{ aprobar|length }}</span></h2>
     {% for v in aprobar %}<a class="fila" href="/kanban/{{ v.codigo }}/" data-etapa="{{ v.etapa }}"><span class="punto"></span><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small>{{ v.titulo }} · {% translate v.etapa_nombre %}</small></span><i data-lucide="arrow-right"></i></a>{% endfor %}
   </section>{% endif %}
-  {% if trabadas or stock_bajo or sin_presupuesto %}<section class="bloque"><h2><i data-lucide="circle-alert"></i>{% translate "Alertas" %}</h2>
+  {% if trabadas or sin_presupuesto %}<section class="bloque"><h2><i data-lucide="circle-alert"></i>{% translate "Alertas de pedidos" %}</h2>
     {% for pr in sin_presupuesto %}<a class="fila" href="/admin/budgets/presupuesto/add/"><span class="fila__txt"><b>{% translate "Diseño listo sin presupuesto" %}: {{ pr.name }}</b><small style="color:var(--alerta-t)">{% translate "Cargá el presupuesto para que aparezca en Producción" %}</small></span><i data-lucide="plus"></i></a>{% endfor %}
     {% for v in trabadas %}<a class="fila" href="/kanban/{{ v.codigo }}/"><span class="fila__txt"><b>#{{ v.pedido.pk }} · {{ v.cliente }}</b><small style="color:var(--alerta-t)">{% translate v.traba.texto %}</small></span></a>{% endfor %}
-    {% for f in stock_bajo %}<a class="fila" href="/admin/inventory/filament/{{ f.pk }}/change/"><span class="fila__txt"><b>{% translate "Stock bajo" %}: {{ f }}</b><small>{{ f.stock_grams|gramos }} · {% translate "mínimo" %} {{ f.min_stock|gramos }}</small></span></a>{% endfor %}
+  </section>{% endif %}
+  {# 08/12/2026: el stock bajo, aparte de los pedidos (igual que el rollo de al lado de la campana) #}
+  {% if stock_bajo %}<section class="bloque"><h2><i data-lucide="package"></i>{% translate "Stock bajo de insumos" %}</h2>
+    {% for f in stock_bajo %}<a class="fila" href="/admin/inventory/filament/{{ f.pk }}/change/"><span class="fila__txt"><b>{{ f }}</b><small>{{ f.stock_grams|gramos }} · {% translate "mínimo" %} {{ f.min_stock|gramos }}</small></span></a>{% endfor %}
   </section>{% endif %}
 </div>
 {% endblock %}
