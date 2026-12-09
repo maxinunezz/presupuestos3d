@@ -5,13 +5,23 @@ aunque la máquina estuviera imprimiendo, y el kanban y la oficina no se enterab
 toque. No hay lógica nueva: cada botón cambia el estado del trabajo y lo guarda con `ProductionJobAdmin.save_model`,
 igual que los botones de la cola del admin (inicio real, descuento/sobrante, historial, aviso a Slack, recalcular la
 cola y poner al día la tarjeta del kanban).
+
+09/12/2026: «Hecho» para cualquier pedido abierto (esté o no en la cola): lo pasa a «Listo para entregar». Lo que
+tenía en la cola se marca impreso (igual que «Terminó»); lo que nunca entró a la cola se da por fabricado SIN
+descontar filamento (ya se gastó afuera del sistema). Los borradores solo los ve y los marca quien confirma pedidos,
+porque marcarlo hecho también lo aprueba.
 """
+from datetime import timedelta
+
 from django.contrib import admin, messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from budgets.models import Presupuesto
 
 from production.models import Maquina, ProductionJob
 
@@ -53,6 +63,37 @@ def maquinas():
     return out
 
 
+PEDIDO_EN_CURSO = (Presupuesto.Status.APPROVED, Presupuesto.Status.IN_PRODUCTION, Presupuesto.Status.POST_PRINT)
+PEDIDO_BORRADOR = (Presupuesto.Status.DRAFT, Presupuesto.Status.SENT)
+
+
+def _puede_aprobar(user):
+    from . import servicios
+
+    return servicios.puede(user, "equipo.confirmar_pedido")
+
+
+def pedidos_abiertos(user):
+    """Pedidos que se pueden marcar «Hecho»: los confirmados que todavía no están listos y, para quien confirma
+    pedidos, los borradores recientes."""
+    from . import etapas
+
+    filtro = Presupuesto.objects.filter(status__in=PEDIDO_EN_CURSO)
+    if _puede_aprobar(user):
+        hace = timezone.now() - timedelta(days=etapas.DIAS_BORRADOR)
+        filtro = filtro | Presupuesto.objects.filter(status__in=PEDIDO_BORRADOR, created_at__gte=hace)
+    out = []
+    for p in filtro.prefetch_related("items__producto", "jobs", "pagos").order_by("pk"):
+        est = etapas.calcular(p)
+        if est.etapa in ("fuera", "cancelado"):
+            continue
+        out.append({"p": p, "titulo": etapas.resumen_items(p),
+                    "cliente": "Para stock" if p.para_stock else p.client_name,
+                    "etapa": est.nombre, "clave": est.etapa,
+                    "borrador": p.status in PEDIDO_BORRADOR})
+    return out
+
+
 @login_required
 def impresoras(request):
     from .views import _ctx
@@ -63,7 +104,8 @@ def impresoras(request):
                    .select_related("presupuesto", "pieza", "producto"))
     return render(request, "equipo/impresoras.html",
                   _ctx(request, "impresoras", maquinas=maquinas(), puede=puede_operar(request.user),
-                       sin_maquina=[_trabajo(j) for j in sin_maquina]))
+                       sin_maquina=[_trabajo(j) for j in sin_maquina],
+                       pedidos=pedidos_abiertos(request.user) if puede_operar(request.user) else []))
 
 
 @login_required
@@ -101,4 +143,51 @@ def impresoras_accion(request, job_id, clave):
             messages.success(request, f"«{nombre}» quedó impreso.")
         else:
             raise Http404
+    return HttpResponseRedirect("/impresoras/")
+
+
+@login_required
+@require_POST
+def pedido_hecho(request, pk):
+    """«Hecho»: el pedido ya está fabricado → Listo para entregar (o Entregado al stock si es para stock)."""
+    from . import servicios
+
+    if not puede_operar(request.user):
+        raise Http404
+    S = Presupuesto.Status
+    job_admin = admin.site._registry[ProductionJob]
+    with transaction.atomic():
+        p = get_object_or_404(Presupuesto.objects.select_for_update(of=("self",)), pk=pk)
+        if p.status in PEDIDO_BORRADOR and not _puede_aprobar(request.user):
+            raise Http404
+        if p.status not in (*PEDIDO_EN_CURSO, *PEDIDO_BORRADOR):
+            messages.warning(request, f"El pedido #{p.pk} ya estaba listo, entregado o cancelado.")
+            return HttpResponseRedirect("/impresoras/")
+        # 1) lo que estaba en la cola queda impreso, con la misma lógica que «Terminó»
+        jobs = (ProductionJob.objects.select_for_update(of=("self",)).filter(presupuesto=p, status__in=ABIERTOS)
+                .select_related("presupuesto", "producto", "pieza", "machine"))
+        impresos = 0
+        for job in jobs:
+            job.status = ProductionJob.Status.DONE
+            job_admin.save_model(request, job, None, True)
+            impresos += 1
+        p.refresh_from_db()
+        # 2) lo que nunca entró a la cola se da por fabricado, sin descontar filamento ni armar trabajos
+        sin_cola = p.items.filter(produccion_generada=False, quantity__gt=0).update(produccion_generada=True)
+        viejo = p.status
+        if viejo != S.READY:
+            p.stock_provisioned = True  # así el cambio de estado no arma la cola
+            p.approved_at = p.approved_at or timezone.now()
+            p.status = S.COMPLETED if p.para_stock else S.READY
+            p.apply_status_change(viejo)
+            p.save(update_fields=["status", "stock_provisioned", "approved_at", "updated_at"])
+        servicios.sincronizar(p, autor=servicios.nombre_de(request.user))
+    destino = "Entregado (sumado al stock)" if p.para_stock else "Listo para entregar"
+    detalle = []
+    if impresos:
+        detalle.append(f"{impresos} trabajo(s) de la cola quedaron impresos")
+    if sin_cola:
+        detalle.append(f"{sin_cola} producto(s) sin cola se dieron por hechos sin descontar filamento")
+    messages.success(request, f"Pedido #{p.pk} · {p.client_name}: pasó a {destino}."
+                     + (" " + "; ".join(detalle) + "." if detalle else ""))
     return HttpResponseRedirect("/impresoras/")

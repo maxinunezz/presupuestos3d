@@ -1133,6 +1133,64 @@ class ImpresorasYOficinaTests(_Base):
         self.assertIn(("Cambiar boquilla", "Maxi"), [(t["titulo"], t["dueno"]) for t in tareas])
 
 
+class PedidoHechoTests(_Base):
+    """09/12/2026: «Hecho» en Impresoras para cualquier pedido, esté o no en la cola."""
+
+    def _fil(self):
+        self.fil.refresh_from_db()
+        return self.fil.stock_grams
+
+    def test_con_cola_queda_impreso_y_listo(self):
+        p = self._pedido()
+        p.approve()
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        r = self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        self.assertEqual(r.status_code, 302)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertTrue(all(j.status == ProductionJob.Status.DONE for j in p.jobs.all()))
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertEqual(self._fil(), antes)  # el filamento ya se descontó al aprobar, no dos veces
+
+    def test_aprobado_sin_cola_no_arma_cola_ni_descuenta(self):
+        p = self._pedido()
+        Presupuesto.objects.filter(pk=p.pk).update(status=Presupuesto.Status.APPROVED)  # caso #146 / #178
+        antes = self._fil()
+        self.client.force_login(self.maxi)
+        self.assertContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertFalse(p.jobs.exists())
+        self.assertEqual(self._fil(), antes)
+        self.assertEqual(self._etapa(p), "listo")
+        self.assertTrue(Evento.objects.filter(tarjeta__presupuesto=p, autor="Maxi").exists())
+
+    def test_borrador_solo_lo_marca_quien_confirma(self):
+        p = self._pedido()
+        self.client.force_login(self.maxi)
+        self.assertNotContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.assertEqual(self.client.post(f"/impresoras/pedido/{p.pk}/hecho/").status_code, 404)
+        antes = self._fil()
+        self.client.force_login(self.lucas)
+        self.assertContains(self.client.get("/impresoras/"), f"/impresoras/pedido/{p.pk}/hecho/")
+        self.client.post(f"/impresoras/pedido/{p.pk}/hecho/")
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.READY)
+        self.assertIsNotNone(p.approved_at)
+        self.assertFalse(p.jobs.exists())
+        self.assertEqual(self._fil(), antes)
+
+    def test_sin_permiso_no_marca(self):
+        p = self._pedido()
+        p.approve()
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.post(f"/impresoras/pedido/{p.pk}/hecho/").status_code, 404)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Presupuesto.Status.APPROVED)
+
+
 class MiPerfilTests(_Base):
     """08/12/2026: tocar tu nombre abre «Mi perfil» (antes te deslogueaba); Salir queda como ícono aparte."""
 
