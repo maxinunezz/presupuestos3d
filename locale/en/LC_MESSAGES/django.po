@@ -3869,6 +3869,12 @@ msgstr "It's a draft: marking it done also approves it."
 msgid "¿El pedido está hecho? Pasa a Listo para entregar; lo que tenga en la cola queda impreso y lo que no entró a la cola no descuenta filamento."
 msgstr "Is the order made? It moves to Ready to deliver; whatever is in the queue is marked printed and whatever never entered the queue does not use up filament."
 
+msgid "Compra en la tienda"
+msgstr "Online store purchase"
+
+msgid "revisala y cargala como presupuesto"
+msgstr "review it and load it as a budget"
+
 msgid "Peso (kg)"
 msgstr "Weight (lb)"
 

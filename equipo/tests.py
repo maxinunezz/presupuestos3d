@@ -1191,6 +1191,36 @@ class PedidoHechoTests(_Base):
         self.assertEqual(p.status, Presupuesto.Status.APPROVED)
 
 
+class ComprasTiendaEnCampanaTests(_Base):
+    """09/12/2026: las compras de la tienda online sin revisar aparecen en la campana y en el inicio."""
+
+    def test_compra_pendiente_en_campana_e_inicio(self):
+        from django.core.cache import cache
+
+        from budgets.models import PedidoOnline
+        cache.delete("campana_pedidos")
+        c = PedidoOnline.objects.create(external_reference="abc123", brand_slug="lumy", brand_name="Lumy",
+                                        items=[{"product_name": "Cebra", "quantity": 2, "unit_price": 2000}],
+                                        total_amount=Decimal("4000"))
+        self.client.force_login(self.maxi)
+        html = self.client.get("/").content.decode()
+        self.assertIn(f"/admin/budgets/pedidoonline/{c.pk}/change/", html)
+        self.assertIn("2 Cebra", html)
+        self.assertNotIn("4000", html)  # sin montos
+        PedidoOnline.objects.filter(pk=c.pk).update(estado=PedidoOnline.Estado.CONFIRMADO)
+        cache.delete("campana_pedidos")
+        self.assertNotIn(f"/admin/budgets/pedidoonline/{c.pk}/change/", self.client.get("/").content.decode())
+
+    def test_sin_permiso_no_ve_compras(self):
+        from django.core.cache import cache
+
+        from budgets.models import PedidoOnline
+        cache.delete("campana_pedidos")
+        c = PedidoOnline.objects.create(external_reference="x9", brand_slug="lumy", items=[], total_amount=Decimal("1"))
+        self.client.force_login(self.dana)
+        self.assertNotIn(f"/pedidoonline/{c.pk}/", self.client.get("/").content.decode())
+
+
 class MiPerfilTests(_Base):
     """08/12/2026: tocar tu nombre abre «Mi perfil» (antes te deslogueaba); Salir queda como ícono aparte."""
 
