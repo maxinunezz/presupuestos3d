@@ -3818,6 +3818,48 @@ msgstr "Snapshot of inventory as of TODAY, not the period."
 msgid "No hay socios activos cargados."
 msgstr "No active partners loaded."
 
+msgid "Mi perfil"
+msgstr "My profile"
+
+msgid "Tu usuario, tus datos y tu contraseña"
+msgstr "Your username, details and password"
+
+msgid "Mis datos"
+msgstr "My details"
+
+msgid "Guardar mis datos"
+msgstr "Save my details"
+
+msgid "Apellido"
+msgstr "Last name"
+
+msgid "Mail"
+msgstr "Email"
+
+msgid "Listo, guardé tus datos"
+msgstr "Done, your details are saved"
+
+msgid "Listo, cambié tu contraseña. Te avisamos por mail y por Telegram"
+msgstr "Done, your password changed. We let you know by email and Telegram"
+
+msgid "Con este entrás. Letras, números y @ . + - _"
+msgstr "You sign in with this. Letters, numbers and @ . + - _"
+
+msgid "Para recibir el código si te olvidás la contraseña"
+msgstr "To get the code if you forget your password"
+
+msgid "Mínimo 8 caracteres, que no sea solo números ni muy parecida a tu usuario"
+msgstr "At least 8 characters, not only numbers and not too similar to your username"
+
+msgid "Ese mail ya lo usa otra persona del equipo."
+msgstr "Someone else on the team already uses that email."
+
+msgid "Tu contraseña de presupuestos3d cambió"
+msgstr "Your presupuestos3d password changed"
+
+msgid "Tu contraseña de presupuestos3d se cambió desde «Mi perfil». Si no fuiste vos, avisale a IT ya."
+msgstr "Your presupuestos3d password was changed from «My profile». If it wasn't you, tell IT right away."
+
 msgid "Peso (kg)"
 msgstr "Weight (lb)"
 
