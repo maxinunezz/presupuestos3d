@@ -407,7 +407,6 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
               background: var(--tarjeta); color: var(--texto-2); box-shadow: var(--sombra); }
 .boton-tema:hover { color: var(--texto); }
 .menu-lateral__yo { display: flex; align-items: center; gap: 4px; }
-.menu-lateral__yo form { flex: 1; min-width: 0; }
 .menu-lateral__config { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 11px; color: var(--texto-2); }
 .menu-lateral__config:hover, .menu-lateral__config[aria-current] { background: var(--hundido); color: var(--texto); }
 .config { display: grid; gap: 12px; max-width: 760px; }
@@ -516,3 +515,14 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
 .trabajo--despues { opacity: .75; }
 .trabajo__botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .trabajo__botones form { margin: 0; }
+/* Mi perfil (08/12/2026) */
+.perfil { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start; margin-top: 14px; }
+.perfil__form { display: grid; gap: 16px; }
+.perfil__form h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; margin: 0; }
+.perfil__form .ayuda { color: var(--texto-2); font-size: 13.5px; }
+.perfil__form .btn { justify-self: start; }
+.menu-lateral__yo > a.enlace { flex: 1; min-width: 0; }
+.menu-lateral__salir { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 11px; border: 0;
+  background: none; color: var(--texto-2); cursor: pointer; padding: 0; }
+.menu-lateral__salir:hover { background: var(--hundido); color: var(--texto); }
+.menu-lateral__yo form { flex: none; }

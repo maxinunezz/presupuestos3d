@@ -1106,3 +1106,52 @@ class ImpresorasYOficinaTests(_Base):
         self.assertTrue(all(x["puesto"] == "mate" for n, x in personas.items() if n != "Maxi" and not x["pedidos"]))
         tareas = [t for a in d["taller"] for t in a["tareas"]]
         self.assertIn(("Cambiar boquilla", "Maxi"), [(t["titulo"], t["dueno"]) for t in tareas])
+
+
+class MiPerfilTests(_Base):
+    """08/12/2026: tocar tu nombre abre «Mi perfil» (antes te deslogueaba); Salir queda como ícono aparte."""
+
+    def test_el_nombre_lleva_al_perfil_y_no_desloguea(self):
+        self.client.force_login(self.dana)
+        html = self.client.get("/").content.decode()
+        pie = html[html.index('class="menu-lateral__yo"'):]
+        self.assertIn('href="/perfil/"', pie[:pie.index("</a>")])
+        self.assertIn('class="menu-lateral__salir"', pie)
+        r = self.client.get("/perfil/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'value="admin3"')
+
+    def test_cambia_sus_datos(self):
+        self.client.force_login(self.dana)
+        r = self.client.post("/perfil/", {"que": "datos", "username": "dana", "first_name": "Dana",
+                                          "last_name": "P", "email": "dana@ejemplo.com"})
+        self.assertRedirects(r, "/perfil/?ok=datos", fetch_redirect_response=False)
+        self.dana.refresh_from_db()
+        self.assertEqual((self.dana.username, self.dana.email), ("dana", "dana@ejemplo.com"))
+
+    def test_no_repite_mail_ni_usuario(self):
+        self.maxi.email = "maxi@ejemplo.com"
+        self.maxi.save()
+        self.client.force_login(self.dana)
+        r = self.client.post("/perfil/", {"que": "datos", "username": "admin", "email": "MAXI@ejemplo.com"})
+        self.assertEqual(r.status_code, 200)
+        self.dana.refresh_from_db()
+        self.assertEqual(self.dana.username, "admin3")
+        self.assertContains(r, "otra persona del equipo")
+
+    def test_cambia_la_contrasena_y_sigue_logueado(self):
+        self.client.force_login(self.dana)
+        mal = self.client.post("/perfil/", {"que": "contrasena", "old_password": "nada",
+                                            "new_password1": "Filamento-2026", "new_password2": "Filamento-2026"})
+        self.assertEqual(mal.status_code, 200)
+        r = self.client.post("/perfil/", {"que": "contrasena", "old_password": "x",
+                                          "new_password1": "Filamento-2026", "new_password2": "Filamento-2026"})
+        self.assertRedirects(r, "/perfil/?ok=contrasena", fetch_redirect_response=False)
+        self.dana.refresh_from_db()
+        self.assertTrue(self.dana.check_password("Filamento-2026"))
+        self.assertEqual(self.client.get("/perfil/").status_code, 200)  # no lo sacó
+
+    def test_sin_sesion_va_a_entrar(self):
+        r = self.client.get("/perfil/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/entrar/", r["Location"])
