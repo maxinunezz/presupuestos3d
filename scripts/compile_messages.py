@@ -1625,6 +1625,9 @@ EQUIPO = {
     'No tenés tarjetas a tu nombre': 'You have no cards assigned', 'Ver el kanban': 'Open the kanban',
     'Entregas de hoy y mañana': 'Deliveries today and tomorrow', 'Hoy': 'Today', 'Mañana': 'Tomorrow',
     'No hay entregas para hoy ni mañana': 'No deliveries today or tomorrow', 'Esperan tu aprobación': 'Waiting for your approval',
+    # Campana de pedidos y rollo de insumos (08/12/2026)
+    'Alertas de pedidos': 'Order alerts', 'Pedidos con alertas': 'Orders with alerts', 'Pedidos al día': 'Orders up to date',
+    'Ningún pedido trabado. ✓': 'No blocked orders. ✓', 'Stock bajo de insumos': 'Low supply stock',
     'Alertas': 'Alerts', 'Stock bajo': 'Low stock',
     # kanban y tarjetas
     'Un pedido por tarjeta. Avanza solo cuando el pedido avanza': 'One order per card. It only moves when the order moves',
@@ -1720,6 +1723,21 @@ EQUIPO = {
         "That file type isn't accepted: upload photos (JPG, PNG, WEBP, HEIC) or 3D files (STL, 3MF).",
 }
 
+# Mi perfil (08/12/2026)
+PERFIL = {
+    'Mi perfil': 'My profile', 'Tu usuario, tus datos y tu contraseña': 'Your username, details and password',
+    'Mis datos': 'My details', 'Guardar mis datos': 'Save my details', 'Apellido': 'Last name', 'Mail': 'Email',
+    'Cambiar la contraseña': 'Change password', 'Listo, guardé tus datos': 'Done, your details are saved',
+    'Listo, cambié tu contraseña. Te avisamos por mail y por Telegram': 'Done, your password changed. We let you know by email and Telegram',
+    'Con este entrás. Letras, números y @ . + - _': 'You sign in with this. Letters, numbers and @ . + - _',
+    'Para recibir el código si te olvidás la contraseña': 'To get the code if you forget your password',
+    'Mínimo 8 caracteres, que no sea solo números ni muy parecida a tu usuario': 'At least 8 characters, not only numbers and not too similar to your username',
+    'Ese mail ya lo usa otra persona del equipo.': 'Someone else on the team already uses that email.',
+    'Tu contraseña de presupuestos3d cambió': 'Your presupuestos3d password changed',
+    'Tu contraseña de presupuestos3d se cambió desde «Mi perfil». Si no fuiste vos, avisale a IT ya.':
+        "Your presupuestos3d password was changed from «My profile». If it wasn't you, tell IT right away.",
+}
+
 # OVERRIDES: resuelven choques de la misma cadena entre apps (un msgid =
 # una sola traducción). "Presupuesto" debe ser SIEMPRE "Budget" (no "Quote").
 OVERRIDES = {
@@ -1736,7 +1754,7 @@ OVERRIDES = {
 }
 
 _EN = {}
-for _d in (EQUIPO, COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, OVERRIDES):
+for _d in (EQUIPO, COMMON, INVENTORY, GASTOS, BUDGETS, PRODUCTION, CAJA, BLOCKTRANS, PERFIL, OVERRIDES):
     _EN.update(_d)
 
 TRANSLATIONS = {'en': _EN}

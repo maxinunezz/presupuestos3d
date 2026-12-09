@@ -16,8 +16,10 @@
     {% endfor %}
     <div class="menu-lateral__pie">
       <div class="menu-lateral__yo">
-        <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace" style="border:0;background:none;width:100%;cursor:pointer" title="{% translate "Salir" %}"><span class="avatar avatar--sm" data-persona="{{ yo.nombre|lower }}">{{ yo.iniciales|default:"?" }}</span><span>{{ yo_nombre }}</span><i data-lucide="log-out" class="ico-sm" style="margin-left:auto"></i></button></form>
+        {# 08/12/2026: el nombre abre «Mi perfil» (antes era Salir y te deslogueaba); Salir es el ícono del final #}
+        <a class="enlace" href="/perfil/" title="{% translate "Mi perfil" %}"{% if request.path == "/perfil/" %} aria-current="page"{% endif %}><span class="avatar avatar--sm" data-persona="{{ yo.nombre|lower }}">{{ yo.iniciales|default:"?" }}</span><span>{{ yo_nombre }}</span></a>
         {% if config_url %}<a class="menu-lateral__config" href="{{ config_url }}" title="{% translate "Configuración" %}" aria-label="{% translate "Configuración" %}"{% if config_activo %} aria-current="page"{% endif %}><i data-lucide="settings"></i></a>{% endif %}
+        <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="menu-lateral__salir" title="{% translate "Salir" %}" aria-label="{% translate "Salir" %}"><i data-lucide="log-out"></i></button></form>
       </div>
     </div>
   </aside>

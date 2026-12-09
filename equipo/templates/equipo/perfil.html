@@ -1,0 +1,34 @@
+{% extends "equipo/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Mi perfil" %}{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>{% translate "Mi perfil" %}</h1><p>{% translate "Tu usuario, tus datos y tu contraseña" %}.</p></div>
+  <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="btn btn--fantasma"><i data-lucide="log-out"></i>{% translate "Salir" %}</button></form>
+</div>
+{% if hecho == "datos" %}<div class="aviso-chat"><i data-lucide="circle-check"></i>{% translate "Listo, guardé tus datos" %}.</div>
+{% elif hecho == "contrasena" %}<div class="aviso-chat"><i data-lucide="circle-check"></i>{% translate "Listo, cambié tu contraseña. Te avisamos por mail y por Telegram" %}.</div>{% endif %}
+<div class="perfil">
+  <form class="bloque perfil__form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="que" value="datos">
+    <h2><i data-lucide="user-round"></i>{% translate "Mis datos" %}</h2>
+    {% for f in datos %}
+    <div class="campo"><label for="{{ f.id_for_label }}">{{ f.label }}</label>
+      <input class="entrada" id="{{ f.id_for_label }}" name="{{ f.html_name }}" value="{{ f.value|default_if_none:'' }}"{% if f.name == "email" %} type="email" autocomplete="email"{% elif f.name == "username" %} autocomplete="username" required{% endif %}>
+      {% if f.name == "username" %}<span class="ayuda">{% translate "Con este entrás. Letras, números y @ . + - _" %}</span>{% endif %}
+      {% if f.name == "email" %}<span class="ayuda">{% translate "Para recibir el código si te olvidás la contraseña" %}.</span>{% endif %}
+      {% for e in f.errors %}<span class="error"><i data-lucide="circle-alert" class="ico-sm"></i>{{ e }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="btn btn--principal">{% translate "Guardar mis datos" %}</button>
+  </form>
+  <form class="bloque perfil__form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="que" value="contrasena">
+    <h2><i data-lucide="key-round"></i>{% translate "Cambiar la contraseña" %}</h2>
+    {% for f in clave %}
+    <div class="campo"><label for="{{ f.id_for_label }}">{{ f.label }}</label>
+      <input class="entrada" type="password" id="{{ f.id_for_label }}" name="{{ f.html_name }}" autocomplete="{% if f.name == 'old_password' %}current-password{% else %}new-password{% endif %}" required>
+      {% for e in f.errors %}<span class="error"><i data-lucide="circle-alert" class="ico-sm"></i>{{ e }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <span class="ayuda">{% translate "Mínimo 8 caracteres, que no sea solo números ni muy parecida a tu usuario" %}.</span>
+    <button class="btn btn--principal">{% translate "Cambiar la contraseña" %}</button>
+  </form>
+</div>
+{% endblock %}

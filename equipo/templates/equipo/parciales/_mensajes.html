@@ -1,7 +1,7 @@
 {% load i18n %}{% if error %}<div class="tarjeta__alerta"><i data-lucide="circle-alert"></i>{% translate error %}</div>{% endif %}
 {% for m in mensajes %}
   {% ifchanged m.cuando.date %}<div class="chat__dia">{{ m.cuando|date:"l d/m" }}</div>{% endifchanged %}
-  <div class="burbuja {% if m.de == 'roque' %}burbuja--roque{% else %}burbuja--yo{% endif %}">{{ m.texto }}
+  <div class="burbuja {% if m.de == 'roque' %}burbuja--roque{% else %}burbuja--yo{% endif %}"><div class="burbuja__texto">{{ m.texto }}</div>{# 08/12/2026: el texto en su caja, así los saltos de la plantilla no dejan espacio vacío #}
     {% if m.imagen %}<img src="{{ m.imagen }}" alt="">{% endif %}
     {% if m.botones %}<div class="burbuja__botones">{% for b in m.botones %}<button class="btn" hx-post="/roque/boton/" hx-vals='{"data": "{{ b.data|escapejs }}", "mensaje": "{{ m.id }}"}' hx-target="#mensajes" hx-swap="innerHTML">{{ b.texto }}</button>{% endfor %}</div>{% endif %}
     <div class="burbuja__meta">{{ m.cuando|date:"H:i" }}{% if m.origen == 'telegram' %} · {% translate "Telegram" %}{% elif m.origen == 'web' %} · presupuestos3d{% endif %}</div>

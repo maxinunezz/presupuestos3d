@@ -97,6 +97,16 @@
   }
   // Roque IA: siempre mostrar lo último
   function chatAbajo() { const m = document.getElementById('mensajes'); if (m) m.scrollTop = m.scrollHeight; }
+  // Roque AI (08/12/2026): el chat ocupa justo lo que queda de pantalla debajo del título y las pestañas, así el cuadro
+  // para escribir se ve sin bajar. Antes era «alto de pantalla − 200 px» fijo y el encabezado ocupaba más.
+  function altoChat() {
+    const c = document.querySelector('.chat'); if (!c) return;
+    const abajo = document.querySelector('.abajo');
+    const pie = abajo && getComputedStyle(abajo).position === 'fixed' ? abajo.offsetHeight : 0;
+    const arriba = c.getBoundingClientRect().top + window.scrollY;
+    c.style.height = Math.max(340, Math.floor(window.innerHeight - arriba - pie - 14)) + 'px';
+  }
+  window.addEventListener('resize', altoChat);
 
   // Admin: los filtros de los listados son botones con desplegable arriba de la tabla (uno abierto por vez)
   function filtros() {
@@ -317,11 +327,15 @@
   }
   // Campanita: queda abierta un momento al sacar el mouse, para poder llegar a cada aviso
   function campana() {
-    const c = document.getElementById('stock-bell');
-    if (!c || c.dataset.ok) return; c.dataset.ok = '1';
-    let t = null;
-    c.addEventListener('mouseenter', () => { clearTimeout(t); c.classList.add('abierta'); });
-    c.addEventListener('mouseleave', () => { t = setTimeout(() => c.classList.remove('abierta'), 450); });
+    document.querySelectorAll('.campana:not([data-ok])').forEach((c) => {
+      c.dataset.ok = '1';
+      let t = null;
+      c.addEventListener('mouseenter', () => {
+        clearTimeout(t); document.querySelectorAll('.campana.abierta').forEach((o) => o !== c && o.classList.remove('abierta'));
+        c.classList.add('abierta');
+      });
+      c.addEventListener('mouseleave', () => { t = setTimeout(() => c.classList.remove('abierta'), 450); });
+    });
   }
   // Gráficos (Chart.js) con los colores del tema
   function graficos() {
@@ -339,8 +353,28 @@
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
-    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
+    ojos(root);
+    kanban(root); taller(); indicador(); subida(root); altoChat(); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
+  }
+  // Ojito en los campos de contraseña (08/12/2026): muestra u oculta lo que se escribe. En todas las pantallas que cargan
+  // este script (entrar, contraseña nueva, admin). Íconos dibujados acá porque la pantalla de entrar no carga lucide.
+  const OJO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OJO_NO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+  function ojos(root) {
+    root.querySelectorAll('input[type="password"]:not([data-ojo])').forEach((i) => {
+      i.dataset.ojo = '1';
+      const caja = document.createElement('span'); caja.className = 'con-ojo';
+      i.parentNode.insertBefore(caja, i); caja.appendChild(i);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ojo';
+      b.title = 'Mostrar contraseña'; b.setAttribute('aria-label', b.title); b.innerHTML = OJO;
+      b.addEventListener('click', () => {
+        const ver = i.type === 'password'; i.type = ver ? 'text' : 'password';
+        b.innerHTML = ver ? OJO_NO : OJO; b.title = ver ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        b.setAttribute('aria-label', b.title); i.focus();
+      });
+      caja.appendChild(b);
+    });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
   window.addEventListener('load', graficos);
