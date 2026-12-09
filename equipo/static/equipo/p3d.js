@@ -97,6 +97,16 @@
   }
   // Roque IA: siempre mostrar lo último
   function chatAbajo() { const m = document.getElementById('mensajes'); if (m) m.scrollTop = m.scrollHeight; }
+  // Roque AI (08/12/2026): el chat ocupa justo lo que queda de pantalla debajo del título y las pestañas, así el cuadro
+  // para escribir se ve sin bajar. Antes era «alto de pantalla − 200 px» fijo y el encabezado ocupaba más.
+  function altoChat() {
+    const c = document.querySelector('.chat'); if (!c) return;
+    const abajo = document.querySelector('.abajo');
+    const pie = abajo && getComputedStyle(abajo).position === 'fixed' ? abajo.offsetHeight : 0;
+    const arriba = c.getBoundingClientRect().top + window.scrollY;
+    c.style.height = Math.max(340, Math.floor(window.innerHeight - arriba - pie - 14)) + 'px';
+  }
+  window.addEventListener('resize', altoChat);
 
   // Admin: los filtros de los listados son botones con desplegable arriba de la tabla (uno abierto por vez)
   function filtros() {
@@ -339,7 +349,7 @@
   function iniciar(root) {
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
-    kanban(root); taller(); indicador(); subida(root); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
+    kanban(root); taller(); indicador(); subida(root); altoChat(); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
   }
   document.addEventListener('DOMContentLoaded', () => iniciar(document));
