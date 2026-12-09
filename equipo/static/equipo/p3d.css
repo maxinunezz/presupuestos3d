@@ -312,8 +312,9 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
 .chat__cargando svg { animation: gira 1s linear infinite; }
 @keyframes gira { to { transform: rotate(360deg); } }
 .chat__dia { align-self: center; color: var(--texto-3); font-size: 13px; padding: 6px 0; }
-.burbuja { max-width: min(78%, 640px); padding: 12px 16px; border-radius: 18px; background: var(--hundido); white-space: pre-wrap;
+.burbuja { max-width: min(78%, 640px); padding: 12px 16px; border-radius: 18px; background: var(--hundido);
            line-height: 1.45; }
+.burbuja__texto { white-space: pre-wrap; overflow-wrap: anywhere; }
 .burbuja--yo { align-self: flex-end; background: var(--diseno-f); color: var(--diseno-t); border-bottom-right-radius: 6px; }
 .burbuja--roque { align-self: flex-start; border-bottom-left-radius: 6px; }
 .burbuja__meta { font-size: 12px; color: var(--texto-3); margin-top: 6px; display: flex; gap: 8px; align-items: center; }
