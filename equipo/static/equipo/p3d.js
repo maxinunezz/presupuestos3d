@@ -95,8 +95,22 @@
       z.addEventListener('drop', (e) => { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); });
     });
   }
-  // Roque IA: siempre mostrar lo último
-  function chatAbajo() { const m = document.getElementById('mensajes'); if (m) m.scrollTop = m.scrollHeight; }
+  // Roque IA: el chat se vuelve a pedir cada 4 s. 16/12/2026: antes cada recarga bajaba al último mensaje y no dejaba
+  // leer lo de arriba. Ahora baja solo si ya estabas abajo, o si mandaste algo, tocaste un botón o recién abrís el chat;
+  // si estabas leyendo más arriba, queda donde estabas.
+  let chatPegado = true, chatPos = 0;
+  document.addEventListener('htmx:beforeSwap', (e) => {
+    const m = document.getElementById('mensajes');
+    if (!m || e.detail.target !== m) return;
+    const elt = e.detail.requestConfig && e.detail.requestConfig.elt;
+    chatPegado = (elt && elt !== m) || m.scrollHeight - m.scrollTop - m.clientHeight < 80;
+    chatPos = m.scrollTop;
+  });
+  function chatAbajo(root) {
+    const m = document.getElementById('mensajes');
+    if (!m || !(root === m || root.contains(m))) return;
+    m.scrollTop = chatPegado ? m.scrollHeight : chatPos;
+  }
   // Roque AI (08/12/2026): el chat ocupa justo lo que queda de pantalla debajo del título y las pestañas, así el cuadro
   // para escribir se ve sin bajar. Antes era «alto de pantalla − 200 px» fijo y el encabezado ocupaba más.
   function altoChat() {
@@ -354,7 +368,7 @@
     window.lucide && lucide.createIcons();
     root.querySelectorAll('.aviso:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; setTimeout(() => cerrarAviso(el), 6000); });
     ojos(root);
-    kanban(root); taller(); indicador(); subida(root); altoChat(); chatAbajo(); filtros(); campana(); acciones(); autoguardado();
+    kanban(root); taller(); indicador(); subida(root); altoChat(); chatAbajo(root); filtros(); campana(); acciones(); autoguardado();
     if (window.p3dVisor) root.querySelectorAll('[data-visor3d]:not([data-ok])').forEach((el) => { el.dataset.ok = '1'; window.p3dVisor(el); });
   }
   // Ojito en los campos de contraseña (08/12/2026): muestra u oculta lo que se escribe. En todas las pantallas que cargan
