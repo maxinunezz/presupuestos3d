@@ -1282,3 +1282,23 @@ class MiPerfilTests(_Base):
         r = self.client.get("/perfil/")
         self.assertEqual(r.status_code, 302)
         self.assertIn("/entrar/", r["Location"])
+
+
+class EntrarDesdeCelularTests(TestCase):
+    """16/12/2026: el celular pone la primera letra del usuario en mayúscula; igual tiene que entrar."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        get_user_model().objects.create_user("maxi", password="clave-de-prueba-123")
+
+    def test_usuario_con_mayuscula_y_espacio_entra(self):
+        r = self.client.post("/entrar/", {"username": " Maxi ", "password": "clave-de-prueba-123"})
+        self.assertEqual(r.status_code, 302)
+
+    def test_contrasena_mal_sigue_sin_entrar(self):
+        r = self.client.post("/entrar/", {"username": "Maxi", "password": "otra"})
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_el_campo_no_pone_mayusculas(self):
+        self.assertContains(self.client.get("/entrar/"), 'autocapitalize="none"')
