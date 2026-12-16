@@ -1,7 +1,7 @@
 {% extends "equipo/base.html" %}{% load i18n %}
 {% block titulo %}{% translate "Historial de tareas" %}{% endblock %}
 {% block contenido %}
-<div class="cabecera"><div><h1>{% translate "Historial" %}</h1><p>{% translate "Las tareas hechas, por área. Las más recientes arriba" %}.</p></div>
+<div class="cabecera"><div><h1>{% translate "Historial" %}</h1><p>{% translate "Las tareas hechas en" %} {{ mes|date:"F" }}, {% translate "por área. Las más recientes arriba. Se limpia solo el día 1 de cada mes" %}.</p></div>
   <a class="btn btn--fantasma" href="/taller/"><i data-lucide="arrow-left"></i>{% translate "Volver a tareas" %}</a></div>
 <form class="filtros" id="filtros-varios" hx-get="/taller/historial/" hx-target="#tablero" hx-push-url="true" hx-trigger="change">
   <label class="chip{% if not filtros.mias %} activo{% endif %}"><input type="radio" name="mias" value="" hidden {% if not filtros.mias %}checked{% endif %}>{% translate "Todas" %}</label>

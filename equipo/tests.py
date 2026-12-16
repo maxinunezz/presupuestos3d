@@ -251,20 +251,34 @@ class PantallaTests(_Base):
         self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
 
     def test_taller_historial(self):
+        from datetime import datetime, time
         self.client.force_login(self.maxi)
         self.assertContains(self.client.get("/taller/"), 'href="/taller/historial/"')
-        vieja = servicios.crear_taller("Cambiar boquilla Bambu", self.maxi)
-        vieja.area = "mantenimiento"; vieja.save()
-        servicios.mover_taller(vieja, "hecha", self.maxi)
-        Tarjeta.objects.filter(pk=vieja.pk).update(actualizada=timezone.now() - timedelta(days=60))
+
+        def hecha(titulo, hace=None, area="mantenimiento", cuando=None):
+            t = servicios.crear_taller(titulo, self.maxi)
+            t.area = area; t.save()
+            servicios.mover_taller(t, "hecha", self.maxi)
+            if hace is not None or cuando is not None:
+                Tarjeta.objects.filter(pk=t.pk).update(actualizada=cuando or timezone.now() - timedelta(days=hace))
+            return t
+        inicio_mes = timezone.make_aware(datetime.combine(timezone.localdate().replace(day=1), time.min))
+        hecha("Cambiar boquilla Bambu")                        # recién hecha: en Tareas y en el Historial
+        hecha("Limpiar cama", hace=4)                          # más de 3 días: solo en el Historial
+        hecha("Ordenar filamentos", cuando=inicio_mes - timedelta(hours=1))  # del mes pasado: ya no se ve
         servicios.crear_taller("Subir fotos nuevas", self.maxi)  # pendiente: no va al historial
-        borrada = servicios.crear_taller("Tarea archivada", self.maxi)
-        servicios.mover_taller(borrada, "hecha", self.maxi)
+        borrada = hecha("Tarea archivada")
         Tarjeta.objects.filter(pk=borrada.pk).update(archivada_en=timezone.now())
-        self.assertNotContains(self.client.get("/taller/"), "Cambiar boquilla Bambu")  # en Tareas ya no está
+
+        tareas = self.client.get("/taller/")
+        self.assertContains(tareas, "Cambiar boquilla Bambu")
+        self.assertNotContains(tareas, "Limpiar cama")
         r = self.client.get("/taller/historial/")
         self.assertContains(r, 'id="lista-mantenimiento"')
         self.assertContains(r, "Cambiar boquilla Bambu")
+        if timezone.now() - timedelta(days=4) >= inicio_mes:
+            self.assertContains(r, "Limpiar cama")
+        self.assertNotContains(r, "Ordenar filamentos")
         self.assertNotContains(r, "Subir fotos nuevas")
         self.assertNotContains(r, "Tarea archivada")
         self.assertNotContains(r, "data-taller")  # solo para mirar: no se arrastra
