@@ -4,7 +4,7 @@ Las secciones que todavía no tienen pantalla propia (Métricas, Caja, Producci�
 Gastos, Configuración) se muestran en el menú en el MISMO orden del admin y llevan a su página del admin, con los
 mismos permisos de siempre.
 """
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.contrib import admin
 from django.contrib.auth.decorators import login_required
@@ -427,6 +427,9 @@ def unir_a_pedido(request, codigo):
 
 # ---------------------------------------------------------------- Taller y varios
 
+DIAS_HECHA_EN_TAREAS = 3  # 16/12/2026: una tarea hecha queda 3 días en Tareas y después solo se ve en el Historial
+
+
 @login_required
 def taller(request):
     """Varios (04/12/2026): una columna por área (Diseño, Marketing y Contenido, Administración, IT, Mantenimiento;
@@ -438,7 +441,7 @@ def taller(request):
     estado = f.get("estado") or ""
     if estado in Tarjeta.EstadoTaller.values:
         qs = qs.filter(estado_taller=estado)
-    hace = timezone.now() - timedelta(days=14)
+    hace = timezone.now() - timedelta(days=DIAS_HECHA_EN_TAREAS)
     yo = Persona.de_usuario(request.user)
     if f.get("mias") and yo:
         qs = qs.filter(dueno=yo)
@@ -446,19 +449,47 @@ def taller(request):
     tarjetas = sorted((t for t in qs if not (t.estado_taller == "hecha" and t.actualizada < hace and estado != "hecha")),
                       key=lambda t: (orden.get(t.estado_taller, 9), t.fecha or timezone.localdate() + timedelta(days=999),
                                      -t.numero))
-    columnas = []
-    sin_area = [t for t in tarjetas if not t.area]
-    if sin_area:
-        columnas.append({"clave": "", "nombre": "Sin área", "color": "entregado",
-                         "tarjetas": [Vista(t, request.user) for t in sin_area]})
-    for clave, nombre in Tarjeta.AreaTaller.choices:
-        columnas.append({"clave": clave, "nombre": nombre, "color": COLOR_AREA[clave],
-                         "tarjetas": [Vista(t, request.user) for t in tarjetas if t.area == clave]})
+    columnas = _columnas_taller(tarjetas, request.user)
     ctx = _ctx(request, "taller", columnas=columnas, personas=Persona.objects.filter(activa=True), filtros=f,
                estados=Tarjeta.EstadoTaller.choices, areas=Tarjeta.AreaTaller.choices)
     if _es_htmx(request) and request.headers.get("HX-Target") == "tablero":
         return render(request, "equipo/parciales/_tablero_taller.html", ctx)
     return render(request, "equipo/taller.html", ctx)
+
+
+def _columnas_taller(tarjetas, user):
+    """Una columna por área («Sin área» solo si hay alguna), como en el tablero de Tareas."""
+    columnas = []
+    sin_area = [t for t in tarjetas if not t.area]
+    if sin_area:
+        columnas.append({"clave": "", "nombre": "Sin área", "color": "entregado",
+                         "tarjetas": [Vista(t, user) for t in sin_area]})
+    for clave, nombre in Tarjeta.AreaTaller.choices:
+        columnas.append({"clave": clave, "nombre": nombre, "color": COLOR_AREA[clave],
+                         "tarjetas": [Vista(t, user) for t in tarjetas if t.area == clave]})
+    return columnas
+
+
+@login_required
+def taller_historial(request):
+    """Historial (16/12/2026): las tareas hechas este mes, con las mismas columnas por área que Tareas; las más
+    recientes arriba. Se limpia solo el día 1 de cada mes (no se borra nada: lo de meses anteriores queda guardado).
+    Es solo para mirar: no se arrastran (para reabrir una, se abre y se le cambia el estado)."""
+    hoy = timezone.localdate()
+    inicio_mes = timezone.make_aware(datetime.combine(hoy.replace(day=1), time.min))
+    qs = (Tarjeta.objects.filter(tipo="taller", archivada_en__isnull=True, estado_taller="hecha",
+                                 actualizada__gte=inicio_mes)
+          .select_related("dueno").order_by("-actualizada", "-numero")
+          .annotate(n_comentarios=Count("comentarios", distinct=True),
+                    n_adjuntos=Count("adjuntos", filter=Q(adjuntos__borrado_en__isnull=True), distinct=True)))
+    yo = Persona.de_usuario(request.user)
+    if request.GET.get("mias") and yo:
+        qs = qs.filter(dueno=yo)
+    ctx = _ctx(request, "taller", columnas=_columnas_taller(list(qs), request.user), filtros=request.GET, historial=True,
+               mes=hoy)
+    if _es_htmx(request) and request.headers.get("HX-Target") == "tablero":
+        return render(request, "equipo/parciales/_tablero_taller.html", ctx)
+    return render(request, "equipo/taller_historial.html", ctx)
 
 
 # colores de las columnas de Varios (reusa la paleta de las etapas)

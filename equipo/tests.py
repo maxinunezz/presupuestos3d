@@ -1,10 +1,12 @@
 """Kanban de producción: la tarjeta refleja el pedido real, las acciones respetan los controles y los roles."""
+from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from budgets.models import PagoPresupuesto, Presupuesto, PresupuestoItem, Producto
 from budgets.tests import add_pieza, make_producto
@@ -247,6 +249,41 @@ class PantallaTests(_Base):
         self.assertContains(r, 'id="lista-diseno"')
         self.assertContains(r, "Llaveros de animales")
         self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
+
+    def test_taller_historial(self):
+        from datetime import datetime, time
+        self.client.force_login(self.maxi)
+        self.assertContains(self.client.get("/taller/"), 'href="/taller/historial/"')
+
+        def hecha(titulo, hace=None, area="mantenimiento", cuando=None):
+            t = servicios.crear_taller(titulo, self.maxi)
+            t.area = area; t.save()
+            servicios.mover_taller(t, "hecha", self.maxi)
+            if hace is not None or cuando is not None:
+                Tarjeta.objects.filter(pk=t.pk).update(actualizada=cuando or timezone.now() - timedelta(days=hace))
+            return t
+        inicio_mes = timezone.make_aware(datetime.combine(timezone.localdate().replace(day=1), time.min))
+        hecha("Cambiar boquilla Bambu")                        # recién hecha: en Tareas y en el Historial
+        hecha("Limpiar cama", hace=4)                          # más de 3 días: solo en el Historial
+        hecha("Ordenar filamentos", cuando=inicio_mes - timedelta(hours=1))  # del mes pasado: ya no se ve
+        servicios.crear_taller("Subir fotos nuevas", self.maxi)  # pendiente: no va al historial
+        borrada = hecha("Tarea archivada")
+        Tarjeta.objects.filter(pk=borrada.pk).update(archivada_en=timezone.now())
+
+        tareas = self.client.get("/taller/")
+        self.assertContains(tareas, "Cambiar boquilla Bambu")
+        self.assertNotContains(tareas, "Limpiar cama")
+        r = self.client.get("/taller/historial/")
+        self.assertContains(r, 'id="lista-mantenimiento"')
+        self.assertContains(r, "Cambiar boquilla Bambu")
+        if timezone.now() - timedelta(days=4) >= inicio_mes:
+            self.assertContains(r, "Limpiar cama")
+        self.assertNotContains(r, "Ordenar filamentos")
+        self.assertNotContains(r, "Subir fotos nuevas")
+        self.assertNotContains(r, "Tarea archivada")
+        self.assertNotContains(r, "data-taller")  # solo para mirar: no se arrastra
+        self.client.force_login(self.dana)
+        self.assertNotContains(self.client.get("/taller/historial/?mias=1"), "Cambiar boquilla Bambu")
 
     def test_unir_tarea_de_taller_a_su_pedido(self):
         p = self._pedido()
