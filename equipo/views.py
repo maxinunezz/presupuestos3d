@@ -8,6 +8,8 @@ from datetime import timedelta
 
 from django.contrib import admin
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect
@@ -117,9 +119,21 @@ def configuracion(request):
     return render(request, "equipo/configuracion.html", _ctx(request, "configuracion", items=items))
 
 
+class _EntrarForm(AuthenticationForm):
+    """16/12/2026: el teclado del celular pone la primera letra en mayúscula («Admin») y el usuario se guarda en
+    minúscula, así que desde el celular «usuario o contraseña incorrectos» aunque estuvieran bien. Ahora el usuario
+    no distingue mayúsculas (los espacios de más ya los saca Django)."""
+
+    def clean_username(self):
+        nombre = self.cleaned_data.get("username") or ""
+        real = get_user_model().objects.filter(username__iexact=nombre).values_list("username", flat=True)[:2]
+        return real[0] if len(real) == 1 else nombre
+
+
 class Entrar(LoginView):
     template_name = "equipo/entrar.html"
     redirect_authenticated_user = True
+    authentication_form = _EntrarForm
 
 
 # ---------------------------------------------------------------- tarjetas para mostrar
