@@ -31,6 +31,7 @@ urlpatterns = [
     path("oficina/", oficina.oficina, name="oficina"),
     path("oficina/datos.json", oficina.datos_json, name="oficina_datos"),
     path("taller/", views.taller, name="taller"),
+    path("taller/historial/", views.taller_historial, name="taller_historial"),
     path("taller/nueva/", views.taller_nueva, name="taller_nueva"),
     path("taller/<str:codigo>/mover/<str:estado>/", views.taller_mover, name="taller_mover"),
     path("taller/<str:codigo>/area/<str:area>/", views.taller_area, name="taller_area"),

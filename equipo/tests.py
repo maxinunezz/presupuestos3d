@@ -1,10 +1,12 @@
 """Kanban de producción: la tarjeta refleja el pedido real, las acciones respetan los controles y los roles."""
+from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
 
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from budgets.models import PagoPresupuesto, Presupuesto, PresupuestoItem, Producto
 from budgets.tests import add_pieza, make_producto
@@ -247,6 +249,27 @@ class PantallaTests(_Base):
         self.assertContains(r, 'id="lista-diseno"')
         self.assertContains(r, "Llaveros de animales")
         self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
+
+    def test_taller_historial(self):
+        self.client.force_login(self.maxi)
+        self.assertContains(self.client.get("/taller/"), 'href="/taller/historial/"')
+        vieja = servicios.crear_taller("Cambiar boquilla Bambu", self.maxi)
+        vieja.area = "mantenimiento"; vieja.save()
+        servicios.mover_taller(vieja, "hecha", self.maxi)
+        Tarjeta.objects.filter(pk=vieja.pk).update(actualizada=timezone.now() - timedelta(days=60))
+        servicios.crear_taller("Subir fotos nuevas", self.maxi)  # pendiente: no va al historial
+        borrada = servicios.crear_taller("Tarea archivada", self.maxi)
+        servicios.mover_taller(borrada, "hecha", self.maxi)
+        Tarjeta.objects.filter(pk=borrada.pk).update(archivada_en=timezone.now())
+        self.assertNotContains(self.client.get("/taller/"), "Cambiar boquilla Bambu")  # en Tareas ya no está
+        r = self.client.get("/taller/historial/")
+        self.assertContains(r, 'id="lista-mantenimiento"')
+        self.assertContains(r, "Cambiar boquilla Bambu")
+        self.assertNotContains(r, "Subir fotos nuevas")
+        self.assertNotContains(r, "Tarea archivada")
+        self.assertNotContains(r, "data-taller")  # solo para mirar: no se arrastra
+        self.client.force_login(self.dana)
+        self.assertNotContains(self.client.get("/taller/historial/?mias=1"), "Cambiar boquilla Bambu")
 
     def test_unir_tarea_de_taller_a_su_pedido(self):
         p = self._pedido()
