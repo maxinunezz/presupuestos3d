@@ -94,6 +94,8 @@ html.oscuro .logo-oscuro { display: block !important; }
 .cabecera h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; font-weight: 600; margin: 0 0 8px; }
 .cabecera p { margin: 0; color: var(--texto-2); font-size: 17px; }
 .cabecera .btn--principal { margin-left: auto; }
+.cabecera__acciones { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.cabecera__acciones .btn--principal { margin-left: 0; }
 
 /* ---------------------------------------------------------------- controles */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 20px;
@@ -375,6 +377,7 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 10px; }
   .cabecera h1 { font-size: 32px; }
   .cabecera { flex-direction: column; gap: 10px; }
   .cabecera .btn--principal { margin-left: 0; }
+  .cabecera__acciones { margin-left: 0; }
   .indicador { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px 18px; padding: 0 16px; scrollbar-width: none; }
   .indicador button { flex: none; display: inline-flex; gap: 8px; align-items: center; height: 50px; padding: 0 18px;
                       border-radius: 99px; border: 1px solid var(--borde); background: transparent; font-weight: 500; }
