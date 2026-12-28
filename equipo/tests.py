@@ -250,6 +250,16 @@ class PantallaTests(_Base):
         self.assertContains(r, "Llaveros de animales")
         self.assertNotContains(self.client.get("/taller/?estado=por_hacer"), "Llaveros de animales")
 
+    def test_taller_formulario_apunta_a_algo_que_existe(self):
+        # 28/12/2026: el formulario apuntaba a #lista-por_hacer, que no existe desde que las columnas son por área;
+        # htmx no manda nada si no encuentra el destino, así que «Crear tarea» no hacía nada.
+        import re
+        self.client.force_login(self.maxi)
+        html = self.client.get("/taller/").content.decode()
+        form = re.search(r'<form hx-post="/taller/nueva/"[^>]*>', html).group(0)
+        destino = re.search(r'hx-target="#([^"]+)"', form).group(1)
+        self.assertIn(f'id="{destino}"', html)
+
     def test_taller_historial(self):
         from datetime import datetime, time
         self.client.force_login(self.maxi)
