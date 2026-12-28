@@ -14,7 +14,7 @@
   {% include "equipo/parciales/_tablero_taller.html" %}
 </div>
 <dialog id="nueva-tarea"><h3>{% translate "Nueva tarea" %}</h3>
-  <form hx-post="/taller/nueva/" hx-target="#lista-por_hacer" hx-swap="afterbegin" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('dialog').close()}" style="display:grid;gap:14px">
+  <form hx-post="/taller/nueva/" hx-target="#tablero" hx-swap="afterbegin" hx-on::after-request="if(event.detail.successful){this.reset();this.closest('dialog').close()}" style="display:grid;gap:14px">
     <div class="campo"><label>{% translate "Área" %}</label><select class="entrada" name="area" required>{% for clave, nombre in areas %}<option value="{{ clave }}">{% translate nombre %}</option>{% endfor %}</select></div>
     <div class="campo"><label>{% translate "Estado" %}</label><select class="entrada" name="estado"><option value="por_hacer">{% translate "Por hacer" %}</option><option value="idea">{% translate "Ideas (para más adelante)" %}</option></select></div>
     <div class="campo"><label>{% translate "Qué hay que hacer" %}</label><input class="entrada" name="titulo" required placeholder="{% translate "Ej.: Reparar Ender 3v3" %}"></div>
