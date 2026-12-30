@@ -196,7 +196,7 @@ def _ganancia_item(p, precio):
     recomendado = p.precio_recomendado
     return {
         "precio_recomendado": _dinero(recomendado) if recomendado is not None else None,
-        "ganancia_sobre_precio_pct": str(pct),
+        "ganancia_sobre_precio_pct": str(pct), "ganancia_objetivo_pct": str(GANANCIA_OBJETIVO_DIRECTA),
         "estado_ganancia": estado_ganancia(pct, GANANCIA_OBJETIVO_DIRECTA) if precio > 0 else "sin_precio",
     }
 
