@@ -21,6 +21,33 @@ def _dec(value) -> Decimal:
     return value if isinstance(value, Decimal) else Decimal(str(value or 0))
 
 
+# ---- Precio recomendado (30/12/2026) ----
+# La regla del dueño: el costo tiene que ser como mucho el 35 % del precio, o sea que de cada $100 que se
+# cobran, $65 son ganancia (65 % SOBRE EL PRECIO, no sobre el costo: costo $10.000 → precio $28.571, no $16.500).
+# En cada canal la ganancia objetivo se cuenta DESPUÉS de comisiones, impuestos, cargo fijo y envío, y cada
+# canal tiene la suya (`CanalVenta.ganancia_objetivo_percent`: Mercado Libre 35 %, Página Web 60 %).
+# El precio recomendado es solo una referencia: nunca pisa el precio cargado a mano.
+GANANCIA_OBJETIVO_DIRECTA = Decimal("65")
+# Debajo del objetivo pero a menos de estos puntos = amarillo; más lejos o perdiendo plata = rojo.
+TOLERANCIA_AMARILLO = Decimal("15")
+
+
+def redondear_precio(valor) -> Decimal:
+    """Redondea un precio HACIA ARRIBA a los $100 (redondear para abajo dejaría la ganancia por debajo del objetivo)."""
+    return (Decimal(math.ceil(_dec(valor) / Decimal("100"))) * Decimal("100")).quantize(Decimal("0.01"))
+
+
+def estado_ganancia(margen, objetivo) -> str:
+    """Semáforo de la ganancia sobre el precio: 'ok' (llega al objetivo), 'cerca' (a menos de
+    TOLERANCIA_AMARILLO puntos) o 'bajo' (más lejos, o vendiendo a pérdida)."""
+    margen, objetivo = _dec(margen), _dec(objetivo)
+    if margen >= objetivo:
+        return "ok"
+    if margen > 0 and margen >= objetivo - TOLERANCIA_AMARILLO:
+        return "cerca"
+    return "bajo"
+
+
 # ===========================================================================
 #  COSTEO DE PRODUCTOS  +  PRESUPUESTOS
 #
@@ -580,6 +607,23 @@ class Producto(models.Model):
             (price - self.unit_cost_avg) / price * Decimal("100")
         ).quantize(Decimal("0.01"))
 
+    @property
+    def precio_recomendado(self):
+        """Precio de venta directa (sin canal) para que el costo promedio sea el
+        (100 − GANANCIA_OBJETIVO_DIRECTA) % del precio, redondeado hacia arriba a
+        los $100. None si el producto todavía no tiene costo."""
+        cost = self.unit_cost_avg
+        if cost <= 0:
+            return None
+        return redondear_precio(cost / (Decimal("1") - GANANCIA_OBJETIVO_DIRECTA / Decimal("100")))
+
+    @property
+    def estado_ganancia(self) -> str:
+        """'ok' / 'cerca' / 'bajo' según la ganancia sobre el precio actual; 'sin_precio' si no hay precio."""
+        if self.unit_price <= 0:
+            return "sin_precio"
+        return estado_ganancia(self.margin_on_price_percent, GANANCIA_OBJETIVO_DIRECTA)
+
     # ---- Stock (consumo para una cantidad dada de productos) ----
 
     def aggregated_filament(self):
@@ -720,6 +764,18 @@ class CanalVenta(models.Model):
             "(impuestos, pasarela de pago, etc.)."
         ),
     )
+    ganancia_objetivo_percent = models.DecimalField(
+        _("Ganancia objetivo (%)"),
+        max_digits=5,
+        decimal_places=2,
+        default=GANANCIA_OBJETIVO_DIRECTA,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("99"))],
+        help_text=_(
+            "Qué parte del precio tiene que quedar de ganancia limpia en este canal, después de "
+            "comisión, impuestos, cargo fijo y envío. Con esto se calcula el precio recomendado "
+            "de cada producto en el canal."
+        ),
+    )
     is_active = models.BooleanField(
         _("Activo"),
         default=True,
@@ -756,17 +812,11 @@ class CanalVenta(models.Model):
         precio no cae en ninguno, devuelve el `costo_fijo` plano de
         siempre — no rompe nada en los canales que no usan tramos."""
         precio = _dec(precio)
-        tramo = (
-            self.tramos_cargo_fijo.filter(precio_desde__lte=precio)
-            .filter(
-                models.Q(precio_hasta__isnull=True)
-                | models.Q(precio_hasta__gt=precio)
-            )
-            .order_by("-precio_desde")
-            .first()
-        )
-        if tramo is not None:
-            return _dec(tramo.cargo_fijo)
+        if not hasattr(self, "_tramos_en_memoria"):
+            self._tramos_en_memoria = sorted(self.tramos_cargo_fijo.all(), key=lambda t: t.precio_desde, reverse=True)
+        for tramo in self._tramos_en_memoria:
+            if tramo.precio_desde <= precio and (tramo.precio_hasta is None or tramo.precio_hasta > precio):
+                return _dec(tramo.cargo_fijo)
         return _dec(self.costo_fijo)
 
 
@@ -990,6 +1040,79 @@ class ProductoCanalPrecio(models.Model):
         if precio <= 0:
             return Decimal("0.00")
         return (self.ganancia_neta / precio * Decimal("100")).quantize(Decimal("0.01"))
+
+    @property
+    def ganancia_objetivo(self) -> Decimal:
+        return _dec(self.canal.ganancia_objetivo_percent)
+
+    def _cargo_fijo_para(self, precio) -> Decimal:
+        if self.costo_fijo_override is not None:
+            return _dec(self.costo_fijo_override)
+        return self.canal.cargo_fijo_para_precio(precio)
+
+    def margen_neto_para(self, precio, exacto=False) -> Decimal:
+        """Ganancia neta (% del precio) que dejaría vender a `precio` en este canal (`exacto`: sin redondear)."""
+        precio = _dec(precio)
+        if precio <= 0:
+            return Decimal("0.00")
+        variable = (self.comision_efectiva + self.otros_costos_efectivos) / Decimal("100")
+        ganancia = (
+            precio - self.producto.unit_cost_avg - self.costo_envio_efectivo
+            - self._cargo_fijo_para(precio) - precio * variable
+        )
+        margen = ganancia / precio * Decimal("100")
+        return margen if exacto else margen.quantize(Decimal("0.01"))
+
+    @property
+    def precio_recomendado(self):
+        """Precio en este canal para que, después de comisión, otros costos,
+        cargo fijo y envío, quede `ganancia_objetivo` % del precio de ganancia:
+        precio = (costo + envío + cargo fijo) ÷ (1 − objetivo − comisión − otros).
+        El cargo fijo puede depender del precio (tramos de Mercado Libre): se
+        busca el precio más bajo que llega al objetivo con el cargo de su tramo. None si no
+        hay costo, o si el canal se lleva tanto que no hay precio que llegue al
+        objetivo (ver `objetivo_imposible`)."""
+        cost = self.producto.unit_cost_avg
+        divisor = self._divisor_recomendado()
+        if cost <= 0 or divisor <= 0:
+            return None
+        base = cost + self.costo_envio_efectivo
+        # Con el cargo fijo de cada tramo fijo, la ganancia sube con el precio: el mínimo de cada tramo es su
+        # comienzo o (base + cargo) ÷ divisor. Se prueban todos esos candidatos y se queda el más bajo que llega.
+        if self.costo_fijo_override is not None:
+            cargos, bordes = {_dec(self.costo_fijo_override)}, set()
+        else:
+            self.canal.cargo_fijo_para_precio(0)  # carga los tramos en memoria
+            tramos = self.canal._tramos_en_memoria
+            cargos = {_dec(self.canal.costo_fijo)} | {_dec(t.cargo_fijo) for t in tramos}
+            bordes = {_dec(t.precio_desde) for t in tramos} | {_dec(t.precio_hasta) for t in tramos if t.precio_hasta}
+        candidatos = {redondear_precio((base + cargo) / divisor) for cargo in cargos} | {redondear_precio(b) for b in bordes}
+        validos = [c for c in candidatos if c > 0 and self.margen_neto_para(c, exacto=True) >= self.ganancia_objetivo]
+        if validos:
+            return min(validos)
+        precio = max(candidatos)  # no debería pasar: subir de a $100 hasta que cierre
+        for _ in range(1000):
+            precio += Decimal("100")
+            if self.margen_neto_para(precio, exacto=True) >= self.ganancia_objetivo:
+                return precio
+        return None
+
+    def _divisor_recomendado(self) -> Decimal:
+        return (
+            Decimal("1") - self.ganancia_objetivo / Decimal("100")
+            - (self.comision_efectiva + self.otros_costos_efectivos) / Decimal("100")
+        )
+
+    @property
+    def objetivo_imposible(self) -> bool:
+        """True si comisión + otros costos + objetivo suman 100 % o más: ningún precio alcanza."""
+        return self._divisor_recomendado() <= 0
+
+    @property
+    def estado_ganancia(self) -> str:
+        if self.precio_efectivo <= 0:
+            return "sin_precio"
+        return estado_ganancia(self.margen_neto_percent, self.ganancia_objetivo)
 
 
 class Pieza(models.Model):

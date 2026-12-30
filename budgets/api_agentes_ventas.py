@@ -24,14 +24,15 @@ from inventory.models import Filament
 from production.scheduler import machine_free_times, recommend_machine
 
 from .api_agentes import _VistaAgentes, _dinero
-from .models import Producto, _dec
+from .models import GANANCIA_OBJETIVO_DIRECTA, Producto, _dec, estado_ganancia, redondear_precio
 
 CENT = Decimal("0.01")
 
 
 def _productos_qs():
     return Producto.objects.filter(is_active=True).prefetch_related(
-        "producto_piezas__pieza__filament_lines__filament", "aggregate_lines__aggregate"
+        "producto_piezas__pieza__filament_lines__filament", "aggregate_lines__aggregate",
+        "canal_precios__canal__tramos_cargo_fijo",
     )
 
 
@@ -109,6 +110,32 @@ def _parecidos(q, qs, n=5, minimo=0.45):
     return [p for _, p in puntajes[:n]]
 
 
+def _ganancia(p):
+    """Precio recomendado y ganancia sobre el precio, en venta directa y por canal: los mismos números que
+    muestra la ficha del producto (30/12/2026). `estado`: ok (llega al objetivo) / cerca / bajo / sin_precio."""
+    canales = []
+    for pc in p.canal_precios.all():
+        if not pc.canal.is_active:
+            continue
+        recomendado = None if pc.objetivo_imposible else pc.precio_recomendado
+        canales.append({
+            "canal": pc.canal.nombre, "precio": _dinero(pc.precio_efectivo),
+            "ganancia_objetivo_pct": str(pc.ganancia_objetivo),
+            "precio_recomendado": _dinero(recomendado) if recomendado is not None else None,
+            "objetivo_imposible": pc.objetivo_imposible,
+            "gastos_de_venta": _dinero(pc.gastos_de_venta), "ganancia_neta": _dinero(pc.ganancia_neta),
+            "ganancia_neta_pct": str(pc.margen_neto_percent), "estado": pc.estado_ganancia,
+        })
+    recomendado = p.precio_recomendado
+    return {
+        "ganancia_objetivo_pct": str(GANANCIA_OBJETIVO_DIRECTA),
+        "precio_recomendado": _dinero(recomendado) if recomendado is not None else None,
+        "ganancia_sobre_precio_pct": str(p.margin_on_price_percent),
+        "estado_ganancia": p.estado_ganancia,
+        "canales": canales,
+    }
+
+
 def _costeo(p):
     return {
         **_resumen(p), "precio_general": _dinero(p.sale_price), "costo_unitario": _dinero(p.unit_cost_avg),
@@ -121,6 +148,8 @@ def _costeo(p):
         "costeo": ficha_costeo(p),
         "costo_sin_sobrantes": _dinero(p.unit_cost),
         "ultima_venta": ultima_venta(p),
+        # `margen_pct` (arriba) es sobre el COSTO; esto es lo que muestra la ficha: ganancia sobre el PRECIO.
+        **_ganancia(p),
     }
 
 
@@ -159,6 +188,17 @@ def _leer_items(texto):
         except (ValueError, InvalidOperation):
             raise ValueError(f"Ítem inválido: {parte!r}")
     return items
+
+
+def _ganancia_item(p, precio):
+    """Ganancia sobre el precio vendido (venta directa) y el recomendado, para avisar si un precio queda bajo."""
+    pct = ((precio - p.unit_cost_avg) / precio * 100).quantize(CENT) if precio > 0 else Decimal("0")
+    recomendado = p.precio_recomendado
+    return {
+        "precio_recomendado": _dinero(recomendado) if recomendado is not None else None,
+        "ganancia_sobre_precio_pct": str(pct),
+        "estado_ganancia": estado_ganancia(pct, GANANCIA_OBJETIVO_DIRECTA) if precio > 0 else "sin_precio",
+    }
 
 
 class SimularPedidoAgentes(_VistaAgentes):
@@ -217,6 +257,7 @@ class SimularPedidoAgentes(_VistaAgentes):
                                 "igual" if precio == general else "mayor" if precio > general else "menor"),
                 "total": _dinero(precio * cantidad), "costo": _dinero(costo_item),
                 "ganancia": _dinero(precio * cantidad - costo_item),
+                **_ganancia_item(p, precio),
             })
 
         # Cola: misma recomendación que al aprobar, sobre una copia de los horarios libres (no se guarda nada).
@@ -252,7 +293,9 @@ class SimularPedidoAgentes(_VistaAgentes):
                           "fin": (fin or ahora).isoformat(), "maquinas": sorted(maquinas), "sin_maquina": sin_maquina},
             "horas_post": str(horas_post.quantize(CENT)),
             "totales": {"total": _dinero(total), "costo": _dinero(costo), "ganancia": _dinero(total - costo),
-                        "margen_pct": str(((total - costo) / costo * 100).quantize(CENT)) if costo > 0 else "0"},
+                        "margen_pct": str(((total - costo) / costo * 100).quantize(CENT)) if costo > 0 else "0",
+                        "ganancia_sobre_precio_pct": str(((total - costo) / total * 100).quantize(CENT)) if total > 0 else "0",
+                        "ganancia_objetivo_pct": str(GANANCIA_OBJETIVO_DIRECTA)},
         })
 
 
@@ -283,8 +326,13 @@ class PrecioRapidoAgentes(_VistaAgentes):
         margen = (sum(margenes) / len(margenes)) if margenes else Decimal("100")
         costo = (gramos / 1000 * costo_kg * (1 + merma / 100) + horas * maq + post_min / 60 * mo).quantize(CENT)
         precio = (costo * (1 + margen / 100) / 100).to_integral_value(rounding=ROUND_CEILING) * 100
+        recomendado = redondear_precio(costo / (1 - GANANCIA_OBJETIVO_DIRECTA / 100)) if costo > 0 else None
         return Response({
             "precio": _dinero(precio), "costo": _dinero(costo), "margen_pct": str(margen.quantize(CENT)),
+            # La regla del dueño (30/12/2026): 65 % de ganancia sobre el precio. `precio` sigue siendo el del
+            # margen promedio de los productos, para comparar.
+            "precio_recomendado": _dinero(recomendado) if recomendado is not None else None,
+            "ganancia_objetivo_pct": str(GANANCIA_OBJETIVO_DIRECTA),
             "base": {"material": material, "costo_kg": _dinero(costo_kg), "merma_pct": str(merma.quantize(CENT)),
                      "maquina_hora": _dinero(maq), "mano_obra_hora": _dinero(mo), "productos_para_margen": len(margenes)},
         })
