@@ -688,10 +688,10 @@ class ProductoAggregateLineInline(admin.TabularInline):
 
 # Semáforo del precio recomendado (30/12/2026): verde llega a la ganancia objetivo, amarillo está a
 # menos de 15 puntos, rojo más lejos o vendiendo a pérdida (ver `models.estado_ganancia`).
-_COLORES_GANANCIA = {
-    "ok": ("#1e7e34", "rgba(40,167,69,.14)"),
-    "cerca": ("#8a6100", "rgba(255,193,7,.22)"),
-    "bajo": ("#b02a37", "rgba(220,53,69,.14)"),
+_COLORES_GANANCIA = {  # (texto, fondo): fondos llenos para que se lean igual en modo claro y oscuro
+    "ok": ("#ffffff", "#1e7e34"),
+    "cerca": ("#1a1a1a", "#f2b400"),
+    "bajo": ("#ffffff", "#c62828"),
 }
 
 
@@ -1787,7 +1787,8 @@ class ProductoAdmin(admin.ModelAdmin):
             actual = format_html(
                 "{} {}",
                 gettext("Tu precio actual deja"),
-                _chip_ganancia(gettext("%(n)s %% de ganancia") % {"n": obj.margin_on_price_percent}, obj.estado_ganancia),
+                _chip_ganancia(gettext("%(n)s %% de ganancia") % {"n": str(obj.margin_on_price_percent).replace(".", ",")},
+                               obj.estado_ganancia),
             )
         else:
             actual = gettext("Todavía no cargaste un precio.")
