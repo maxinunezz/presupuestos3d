@@ -23,6 +23,7 @@ from .ecommerce_metrics import available_brands, build_ecommerce_metrics
 from .ecommerce_metrics import template_context as ecommerce_template_context
 from .metrics import PERIODS, build_metrics, export_xlsx, template_context
 from .models import (
+    GANANCIA_OBJETIVO_DIRECTA,
     CanalCargoFijoTramo,
     CanalVenta,
     Cliente,
@@ -685,6 +686,29 @@ class ProductoAggregateLineInline(admin.TabularInline):
         return mostrar(obj.line_cost) if obj.pk else "-"
 
 
+# Semáforo del precio recomendado (30/12/2026): verde llega a la ganancia objetivo, amarillo está a
+# menos de 15 puntos, rojo más lejos o vendiendo a pérdida (ver `models.estado_ganancia`).
+_COLORES_GANANCIA = {  # (texto, fondo): fondos llenos para que se lean igual en modo claro y oscuro
+    "ok": ("#ffffff", "#1e7e34"),
+    "cerca": ("#1a1a1a", "#f2b400"),
+    "bajo": ("#ffffff", "#c62828"),
+}
+
+
+def _chip_ganancia(texto, estado):
+    color, fondo = _COLORES_GANANCIA.get(estado, ("inherit", "transparent"))
+    return format_html(
+        '<span style="color:{};background:{};padding:1px 7px;border-radius:4px;font-weight:600">{}</span>',
+        color, fondo, texto,
+    )
+
+
+def _pct(valor):
+    """65.00 → '65', 35.50 → '35,5' (para mostrar porcentajes sin ceros de más)."""
+    txt = f"{Decimal(valor).normalize():f}"
+    return txt.replace(".", ",")
+
+
 class ProductoCanalPrecioInline(admin.TabularInline):
     """Gastos de venta y precio por canal (Mercado Libre, página web, etc.)
     de un producto. Las filas se crean solas -una por canal activo- al
@@ -702,6 +726,7 @@ class ProductoCanalPrecioInline(admin.TabularInline):
     fields = (
         "canal",
         "sale_price",
+        "recomendado_display",
         "costo_envio_override",
         "comision_override",
         "costo_fijo_override",
@@ -712,10 +737,26 @@ class ProductoCanalPrecioInline(admin.TabularInline):
         "notas",
     )
     readonly_fields = (
+        "recomendado_display",
         "gastos_de_venta_display",
         "ganancia_neta_display",
         "margen_neto_display",
     )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("canal").prefetch_related("canal__tramos_cargo_fijo")
+
+    @admin.display(description=_("Precio recomendado"))
+    def recomendado_display(self, obj):
+        if not obj.pk:
+            return "-"
+        objetivo = _pct(obj.ganancia_objetivo)
+        if obj.objetivo_imposible:
+            return gettext("Este canal se lleva demasiado: ningún precio deja %(n)s %%") % {"n": objetivo}
+        precio = obj.precio_recomendado
+        if precio is None:
+            return "-"
+        return format_html("<b>{}</b> <span class=\"help\">({} %)</span>", mostrar(precio, 0), objetivo)
 
     @admin.display(description=_("Gastos de venta"))
     def gastos_de_venta_display(self, obj):
@@ -727,7 +768,9 @@ class ProductoCanalPrecioInline(admin.TabularInline):
 
     @admin.display(description=_("Margen neto"))
     def margen_neto_display(self, obj):
-        return f"{obj.margen_neto_percent}%" if obj.pk else "-"
+        if not obj.pk:
+            return "-"
+        return _chip_ganancia(f"{obj.margen_neto_percent}%", obj.estado_ganancia)
 
 
 class CanalCargoFijoTramoInline(admin.TabularInline):
@@ -752,6 +795,7 @@ class CanalVentaAdmin(admin.ModelAdmin):
         "costo_fijo",
         "costo_envio",
         "otros_costos_percent",
+        "ganancia_objetivo_percent",
         "is_active",
         "order",
     )
@@ -760,6 +804,7 @@ class CanalVentaAdmin(admin.ModelAdmin):
         "costo_fijo",
         "costo_envio",
         "otros_costos_percent",
+        "ganancia_objetivo_percent",
         "is_active",
         "order",
     )
@@ -1505,6 +1550,43 @@ class ClienteAdmin(admin.ModelAdmin):
         ).count()
 
 
+class GananciaObjetivoFilter(admin.SimpleListFilter):
+    """Productos cuyo precio actual no llega a la ganancia objetivo, en venta directa o en un canal (30/12/2026)."""
+
+    title = _("ganancia objetivo")
+    parameter_name = "ganancia"
+
+    def lookups(self, request, model_admin):
+        opciones = [("directa", gettext("Debajo del %(n)s %% en venta directa") % {"n": _pct(GANANCIA_OBJETIVO_DIRECTA)})]
+        for canal in CanalVenta.objects.filter(is_active=True):
+            opciones.append((
+                f"canal_{canal.pk}",
+                gettext("Debajo del %(n)s %% en %(canal)s") % {"n": _pct(canal.ganancia_objetivo_percent), "canal": canal.nombre},
+            ))
+        return opciones
+
+    def queryset(self, request, queryset):
+        valor = self.value()
+        if not valor:
+            return queryset
+        productos = queryset.prefetch_related(
+            "producto_piezas__pieza__filament_lines__filament",
+            "aggregate_lines__aggregate",
+            "canal_precios__canal__tramos_cargo_fijo",
+        )
+        if valor == "directa":
+            ids = [p.pk for p in productos if p.estado_ganancia in ("cerca", "bajo")]
+        elif valor.startswith("canal_"):
+            canal_id = int(valor.removeprefix("canal_"))
+            ids = [
+                p.pk for p in productos for pc in p.canal_precios.all()
+                if pc.canal_id == canal_id and pc.estado_ganancia in ("cerca", "bajo")
+            ]
+        else:
+            return queryset
+        return queryset.filter(pk__in=ids)
+
+
 @admin.register(Producto)
 class ProductoAdmin(admin.ModelAdmin):
     list_display = (
@@ -1513,6 +1595,7 @@ class ProductoAdmin(admin.ModelAdmin):
         "estado_diseno",
         "unit_cost_display",
         "unit_price_display",
+        "precio_recomendado_display",
         "margin_on_price_display",
         "stock_quantity",
         "min_stock",
@@ -1520,7 +1603,7 @@ class ProductoAdmin(admin.ModelAdmin):
         "is_active",
         "updated_at",
     )
-    list_filter = ("is_active", "estado_diseno", "is_multicolor", "es_producto_ecommerce")
+    list_filter = ("is_active", GananciaObjetivoFilter, "estado_diseno", "is_multicolor", "es_producto_ecommerce")
     list_editable = ("estado_diseno",)
     search_fields = ("name", "description", "sku")
     inlines = (ProductoPiezaInline, ProductoAggregateLineInline, ProductoCanalPrecioInline)
@@ -1645,9 +1728,13 @@ class ProductoAdmin(admin.ModelAdmin):
     def unit_price_display(self, obj):
         return mostrar(obj.unit_price)
 
+    @admin.display(description=_("Recomendado"))
+    def precio_recomendado_display(self, obj):
+        return mostrar(obj.precio_recomendado, 0)
+
     @admin.display(description=_("Margen s/ precio"))
     def margin_on_price_display(self, obj):
-        return f"{obj.margin_on_price_percent}%"
+        return _chip_ganancia(f"{obj.margin_on_price_percent}%", obj.estado_ganancia)
 
     @admin.display(description=_("Resumen de costos"))
     def costs_summary(self, obj):
@@ -1687,12 +1774,45 @@ class ProductoAdmin(admin.ModelAdmin):
             "&nbsp;&nbsp;<b>" + gettext("Costo promedio por producto:") + f" ${obj.unit_cost_avg}</b>"
         )
 
+    def _cartel_recomendado(self, obj):
+        """Cartel con el precio recomendado de venta directa y el semáforo del precio actual (30/12/2026)."""
+        objetivo = _pct(GANANCIA_OBJETIVO_DIRECTA)
+        precio = obj.precio_recomendado
+        if precio is None:
+            return format_html(
+                '<div style="margin:0 0 12px">{}</div>',
+                gettext("Cargá las piezas o los agregados del producto para ver el precio recomendado."),
+            )
+        if obj.unit_price > 0:
+            actual = format_html(
+                "{} {}",
+                gettext("Tu precio actual deja"),
+                _chip_ganancia(gettext("%(n)s %% de ganancia") % {"n": str(obj.margin_on_price_percent).replace(".", ",")},
+                               obj.estado_ganancia),
+            )
+        else:
+            actual = gettext("Todavía no cargaste un precio.")
+        return format_html(
+            '<div style="border:1px solid var(--hairline-color,#ccc);border-radius:6px;padding:10px 12px;margin:0 0 12px">'
+            '<div style="font-size:1.1em">{} <b>{}</b> '
+            '<button type="button" class="button" style="margin-left:8px" '
+            "onclick=\"var c=document.getElementById('id_sale_price');if(c){{c.value='{}';c.dispatchEvent(new Event('change'));c.focus();}}\">{}</button></div>"
+            '<div style="margin-top:6px">{}</div>'
+            '<div class="help" style="margin-top:4px">{}</div></div>',
+            gettext("Precio recomendado (%(n)s %% de ganancia):") % {"n": objetivo},
+            mostrar(precio, 0),
+            f"{precio:.0f}",
+            gettext("Usar este precio"),
+            actual,
+            gettext("Es una referencia: el precio no cambia hasta que lo cargues y toques «Guardar». "
+                    "El de cada canal está en «Gastos de venta y precio por canal»."),
+        )
+
     @admin.display(description=_("Costo y margen"))
     def price_info(self, obj):
         if not obj.pk:
             return gettext("Guardá el producto para ver el costo y el margen.")
-        return mark_safe(
-            "&nbsp;&nbsp;"
+        return mark_safe(self._cartel_recomendado(obj) + "&nbsp;&nbsp;"
             + gettext("Tu costo promedio por producto:")
             + f" <b>${obj.unit_cost_avg}</b>"
             "<br>&nbsp;&nbsp;"
